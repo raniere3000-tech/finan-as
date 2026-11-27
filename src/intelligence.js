@@ -1,6 +1,6 @@
 (function(){
   const main=document.querySelector("main");
-  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Chave de acesso local<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button></form><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios do mês</h3><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
+  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Chave de acesso local<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button></form><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios</h3><label>Período<select id="reportPeriod"><option value="month">Mês selecionado</option><option value="year">Ano selecionado</option><option value="week">Semana</option></select></label><label>Início da semana<input id="reportStart" type="date"></label><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
   const bar=document.querySelector(".tabs") || document.querySelector("nav");
   const open=document.createElement("button");open.textContent="Inteligência";open.type="button";open.id="finanOpen";document.querySelector(".monthbar").append(open);
   open.style.flexShrink="0";
@@ -10,7 +10,9 @@
   const cover=document.getElementById("cvConnect");
   if(cover)cover.insertAdjacentHTML("afterbegin",'<img src="__CAPI__" width="116" height="158" alt="Capi dá as boas-vindas" style="image-rendering:pixelated"><button type="button" id="hideCapi" class="ghost">Ocultar Capi</button>');
   const hide=localStorage.getItem("finan-hide-capi")==="1";
-  if(cover){cover.querySelector("img").hidden=hide;document.getElementById("hideCapi").onclick=()=>{const image=cover.querySelector("img");image.hidden=!image.hidden;localStorage.setItem("finan-hide-capi",image.hidden?"1":"0");};}
+  if(cover){cover.querySelector("img").hidden=hide;document.getElementById("hideCapi").onclick=()=>{const image=cover.querySelector("img");image.hidden=!image.hidden;localStorage.setItem("finan-hide-capi",image.hidden?"1":"0");avatar.hidden=image.hidden;};}
+  const connection=document.createElement("span");connection.className="pill";connection.id="serverConnection";connection.setAttribute("role","status");connection.textContent="Servidor desconectado";document.querySelector(".brand").append(connection);
+  window.addEventListener("offline",()=>{connection.textContent="Offline · funções locais disponíveis";});
   let key="",rev=null;
   const el=id=>document.getElementById(id);
   async function api(url,data){
@@ -20,17 +22,21 @@
   }
   async function refresh(){
     try{
-      const value=await api("status");rev=value.rev;
+      const value=await api("status");
+      if(rev===null)rev=value.rev;
       el("finanStatus").textContent="Servidor conectado · última importação "+(value.lastImport||"ausente");
+      connection.textContent="Servidor conectado";connection.title="Última importação "+(value.lastImport||"ausente");
       el("finanTools").hidden=false;
       el("finanInfo").textContent="Fila com "+value.concurrency+" tarefa simultânea · RAM "+Math.round(value.memory/1048576)+" MB · Drive "+(value.drive.provider||"sem configuração");
       el("finanAgents").replaceChildren();
       for(const agent of value.agents){
         const row=document.createElement("div");row.className="row";row.style.margin="10px 0";
-        const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":"espera");
-        const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{await api("run",{agent:agent.id,month:selMonth});setTimeout(refresh,800);});
+        const job=value.jobs.filter(j=>j.agent===agent.id).at(-1);
+        const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":job?.status||"espera")+" · última execução "+(agent.last||"ausente");
+        const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras"):undefined;if(product===null)return;await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
         const pause=document.createElement("button");pause.textContent=agent.paused?"Ativar":"Pausar";pause.onclick=()=>act(async()=>{await api("pause",{agent:agent.id,paused:!agent.paused});await refresh();});
-        row.append(name,run,pause);el("finanAgents").append(row);
+        const configure=document.createElement("button");configure.textContent="Frequência";configure.onclick=()=>act(async()=>{const input=prompt("Intervalo em minutos. Use 0 para execução manual.",agent.minutes||0);if(input===null)return;await api("settings",{agent:agent.id,minutes:Number(input)});refresh();});
+        row.append(name,run,pause,configure);el("finanAgents").append(row);
       }
       el("learningList").replaceChildren();
       for(const knowledge of value.learning.knowledge){
@@ -45,8 +51,9 @@
       }
       el("learningPause").textContent=value.learning.paused?"Ativar aprendizagem":"Pausar aprendizagem";
       el("learningPause").onclick=()=>act(async()=>{await api("learning",{action:"settings",mode:value.learning.mode,paused:!value.learning.paused});refresh();});
-      el("finanResults").textContent=JSON.stringify(value.jobs.slice(-5),null,2);
-    }catch(error){el("finanStatus").textContent=error.message;}
+      el("finanResults").textContent=value.jobs.slice(-5).map(job=>"Agente "+job.agent+" · "+job.status+"\n"+(job.error||formatResult(job.output||{}))).join("\n\n");
+      renderOperations(value);
+    }catch(error){connection.textContent="Servidor desconectado";el("finanStatus").textContent=error.message;}
   }
   async function act(fn){try{await fn();}catch(e){el("finanStatus").textContent=e.message;}}
   function show(){closeCoverNow();el("finanPanel").hidden=false;el("finanPanel").scrollIntoView({block:"start"});}
@@ -54,27 +61,99 @@
   el("finanClose").onclick=()=>{el("finanPanel").hidden=true;};
   el("finanConnect").onsubmit=e=>{e.preventDefault();key=el("finanKey").value.trim();el("finanKey").value="";refresh();};
   el("finanRefresh").onclick=refresh;
-  el("learningAdd").onclick=()=>act(async()=>{const key=prompt("Nome da preferência");if(!key)return;const value=prompt("Valor da preferência");if(value===null)return;if(confirm("Guardar esta preferência para consultas futuras?")){await api("learning",{action:"record",key,value,confirm:true});refresh();}});
+  el("reportStart").value=isoD(new Date());
+  el("learningAdd").onclick=()=>act(async()=>{const key=prompt("Nome da preferência");if(!key)return;const value=prompt("Valor da preferência");if(value===null)return;if(confirm("Guardar esta preferência para consultas futuras?")){let parsed=value;try{parsed=JSON.parse(value);}catch{}await api("learning",{action:"record",key,value:parsed,confirm:true});refresh();}});
   el("learningDaily").onclick=()=>act(async()=>{await api("learning",{action:"consolidate"});refresh();});
-  document.querySelectorAll("[data-report]").forEach(button=>button.onclick=()=>act(async()=>{const response=await fetch("/api/report?month="+selMonth+"&format="+button.dataset.report,{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha ao gerar relatório.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="relatorio."+button.dataset.report;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
+  document.querySelectorAll("[data-report]").forEach(button=>button.onclick=()=>act(async()=>{const response=await fetch("/api/report?month="+selMonth+"&format="+button.dataset.report+"&period="+el("reportPeriod").value+"&start="+el("reportStart").value,{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha ao gerar relatório.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="relatorio."+button.dataset.report;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
 
   el("finanUpload").onclick=()=>act(async()=>{if(confirm("Salvar o estado deste navegador no servidor? A versão atual será substituída.")){const result=await api("state",{state,rev,confirm:true});rev=result.rev;el("finanStatus").textContent="Cópia salva no banco protegido."; }});
   el("finanDownload").onclick=()=>act(async()=>{if(confirm("Substituir os dados deste navegador pela cópia do servidor? Exporte seu JSON antes de continuar.")){const v=await api("state");state=Object.assign(blank(),v.state);rev=v.rev;applyCfg();save();render();el("finanStatus").textContent="Cópia carregada."; }});
   el("finanBackup").onclick=()=>act(async()=>{const response=await fetch("/api/backup",{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha no backup.");const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download="finan-backup.enc";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-  assistant.onclick=()=>{
-    const query=prompt("Pergunte sobre saldo, despesas, receitas, parcelas ou metas do mês selecionado.");
-    if(!query)return;
-    build();
-    const current=ITEMS.filter(i=>inM(i,selMonth));
-    const incoming=current.filter(i=>!isOut(i)).reduce((sum,i)=>sum+Math.round(i.val*100),0);
-    const outgoing=current.filter(isOut).reduce((sum,i)=>sum+Math.round(i.val*100),0);
-    let answer;
-    if(/parcel/i.test(query))answer="Parcelas futuras conhecidas "+BRL.format(ITEMS.filter(i=>!i.ign&&isOut(i)&&i.mEnd>selMonth).reduce((sum,i)=>sum+i.val*(i.mEnd-Math.max(selMonth,i.m-1)),0));
-    else if(/meta/i.test(query))answer="Metas cadastradas "+Object.keys(state.alvos||{}).length+". Consulte Investir para valores e prazos.";
-    else if(/receita|entrada/i.test(query))answer="Receitas "+BRL.format(incoming/100);
-    else if(/despesa|gasto|saida|saída/i.test(query))answer="Despesas "+BRL.format(outgoing/100);
-    else if(/saldo|sobr/i.test(query))answer="Diferença entre receitas e despesas "+BRL.format((incoming-outgoing)/100);
-    else answer="Posso consultar receitas, despesas, saldo calculado, parcelas e metas.";
-    alert(answer+"\nPeríodo "+fmtMLong(selMonth)+"\nFonte dos cálculos · lançamentos deste navegador\nAtualização "+(state.atualizado||"sem importação")+"\nDados históricos disponíveis. IA externa desligada.");
+
+  function formatResult(value,field=""){
+    const labels={month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
+    const money=new Set(["income","expenses","balance","base","committed","total","contributions","target","saved","remaining","monthlyContribution","cents","nec","des","pou"]);
+    if(value===null||value===undefined)return "Dados ausentes";
+    if(typeof value==="number")return field==="month"?fmtMLong(value):money.has(field)?BRL.format(value/100):String(value);
+    if(Array.isArray(value))return value.length?value.map(item=>formatResult(item)).join("\n\n"):"Sem itens";
+    if(field==="percentages")return Object.entries(value).map(([key,item])=>(labels[key]||key)+" "+item+"%").join(", ");
+    if(typeof value==="object")return Object.entries(value).filter(([key])=>!["id","file","reference"].includes(key)).map(([key,item])=>(labels[key]||key)+" · "+formatResult(item,key)).join("\n");
+    return String(value);
+  }
+  const tools=el("finanTools");
+  tools.insertAdjacentHTML("beforeend",`<h3>Automação e servidor</h3>
+    <div class="row"><button id="driveToggle">Ativar / desconectar Drive</button><button id="driveSync">Sincronizar agora</button><button id="serverSettings">Configurar fila</button></div>
+    <div id="driveFiles"></div><h3>Agentes personalizados</h3><button id="customCreate">Criar agente</button><div id="customList"></div>
+    <h3>Previsões e resultados</h3><button id="freezeForecast">Registrar previsão do mês selecionado</button><div id="forecastsList"></div>
+    <h3>Tarefas em andamento</h3><div id="activeJobs"></div>
+    <h3>Fontes da aprendizagem</h3><select id="learningMode" aria-label="Frequência da aprendizagem"><option>híbrido</option><option>imediato</option><option>diário</option></select><div id="learningSources"></div>`);
+  let latest;
+  function button(label,run){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>act(run);return b;}
+  function renderOperations(value){
+    latest=value;
+    el("driveFiles").replaceChildren();
+    for(const f of value.files||[]){
+      const row=document.createElement("p");row.textContent=f.name+" · "+f.status;
+      if(f.status==="revisão")for(const accept of [true,false])row.append(button(accept?"Aceitar revisão":"Manter original",async()=>{if(confirm("Confirmar a decisão sobre este arquivo?")){await api("files/review",{id:f.id,accept,confirm:true});refresh();}}));
+      el("driveFiles").append(row);
+    }
+    el("customList").replaceChildren();
+    for(const c of value.custom||[]){
+      const row=document.createElement("p");row.textContent=c.name+" · "+(c.paused?"pausado":"ativo")+" · "+c.minutes+" min";
+      row.append(button("Executar",async()=>{await api("custom/run",{id:c.id,month:selMonth});refresh();}),button(c.paused?"Ativar":"Pausar",async()=>{await api("custom",{action:"pause",id:c.id,paused:!c.paused});refresh();}),button("Excluir",async()=>{if(confirm("Excluir agente personalizado?")){await api("custom",{action:"delete",id:c.id});refresh();}}));
+      el("customList").append(row);
+    }
+    el("activeJobs").replaceChildren();
+    for(const j of value.jobs.filter(j=>["fila","executando"].includes(j.status))){
+      const row=document.createElement("p");row.textContent="Agente "+j.agent+" · "+j.status;
+      row.append(button("Cancelar",async()=>{await api("cancel",{id:j.id});refresh();}));el("activeJobs").append(row);
+    }
+    el("forecastsList").replaceChildren();
+    for(const f of value.forecasts||[]){
+      const row=document.createElement("p");row.textContent=fmtMLong(f.month)+" · previsto "+BRL.format(f.predicted/100)+(f.observed===null?" · realizado ausente":" · realizado "+BRL.format(f.observed/100)+" · erro "+BRL.format(f.error/100));
+      row.append(button("Informar realizado",async()=>{const input=prompt("Total realizado em reais, para um mês fechado.");if(input===null)return;const actual=Math.round(parseValue(input,false)*100);if(confirm("O período está fechado e todos os dados foram importados?")){await api("forecast",{action:"observe",id:f.id,actual,complete:true});refresh();}}));el("forecastsList").append(row);
+    }
+    el("learningMode").value=value.learning.mode;
+    el("learningSources").replaceChildren();
+    const labels={imports:"Novos arquivos",corrections:"Correções",commands:"Comandos",approved:"Sugestões aprovadas",rejected:"Sugestões rejeitadas",outcomes:"Resultados reais"};
+    for(const [source,label] of Object.entries(labels)){
+      const wrapper=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.checked=value.learning.sources[source];input.onchange=()=>act(async()=>{await api("learning",{action:"settings",mode:latest.learning.mode,paused:latest.learning.paused,sources:{[source]:input.checked}});refresh();});wrapper.append(input,document.createTextNode(label));el("learningSources").append(wrapper);
+    }
+  }
+  el("learningMode").onchange=()=>act(async()=>{await api("learning",{action:"settings",mode:el("learningMode").value,paused:latest.learning.paused});refresh();});
+  el("driveToggle").onclick=()=>act(async()=>{if(confirm("Alterar a sincronização da pasta configurada no servidor?")){await api("drive",{enabled:!latest.drive.enabled,confirm:true});refresh();}});
+  el("driveSync").onclick=()=>act(async()=>{await api("run",{agent:2});refresh();});
+  el("serverSettings").onclick=()=>act(async()=>{const input=prompt("Concorrência de 1 a 2",latest.settings.concurrency);if(input===null)return;const economic=confirm("Ativar modo econômico com uma tarefa por vez?");await api("settings",{concurrency:Number(input),economic});refresh();});
+  el("freezeForecast").onclick=()=>act(async()=>{await api("forecast",{action:"freeze",month:selMonth});refresh();});
+  el("customCreate").onclick=()=>act(async()=>{
+    const name=prompt("Nome do agente");if(!name)return;
+    const task=Number(prompt("Número da análise local (1, 3 a 9, 11 ou 12)","5"));
+    const category=prompt("Categoria opcional. Deixe em branco para todas.","");if(category===null)return;
+    const input=prompt("Intervalo em minutos, ou 0 para execução manual","0");if(input===null)return;
+    const manifest={name,task,category,minutes:Number(input)};
+    const preview=await api("custom",{action:"preview",manifest});
+    if(confirm("Prévia sintética\n"+formatResult(preview.result)+"\nAtivar "+name+"?")){await api("custom",{action:"save",manifest,confirm:true});refresh();}
+  });
+  const dialog=document.createElement("dialog");dialog.id="assistantDialog";
+  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><p>Modo local · IA externa desligada</p>';
+  document.body.append(dialog);
+  assistant.onclick=()=>dialog.showModal();
+  el("assistantClose").onclick=()=>dialog.close();
+  el("assistantForm").onsubmit=async event=>{
+    event.preventDefault();
+    const text=el("assistantQuestion").value;
+    const entry=document.createElement("p");entry.textContent=text;el("assistantHistory").append(entry);
+    try{
+      if(key){
+        const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked});
+        const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
+      }else{
+        build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);
+        const reply=document.createElement("p");reply.textContent=/receita|entrada/i.test(text)?"Receitas "+BRL.format(sum(false)/100):/saldo|sobra/i.test(text)?"Diferença "+BRL.format((sum(false)-sum(true))/100):"Despesas "+BRL.format(sum(true)/100);
+        reply.append(document.createTextNode(" · Fonte dos cálculos, lançamentos deste navegador · "+fmtMLong(selMonth)+" · atualização "+(state.atualizado||"ausente")));el("assistantHistory").append(reply);
+      }
+    }catch(error){const reply=document.createElement("p");reply.textContent=error.message;el("assistantHistory").append(reply);}
+    el("assistantQuestion").value="";
   };
+  setInterval(()=>{if(key&&!document.hidden&&!el("finanPanel").hidden)refresh();},5000);
 })();

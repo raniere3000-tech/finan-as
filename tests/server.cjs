@@ -63,7 +63,73 @@ test("API recusa acesso anônimo e origem externa e executa fila autenticada",as
   await new Promise(r=>setTimeout(r,100));
   const status=await fetch(url+"status",{headers}).then(r=>r.json());
   assert(status.jobs.some(j=>j.agent===1&&j.status==="concluído"));
+  const post=async(route,value)=>fetch(url+route,{method:"POST",headers:{...headers,"Content-Type":"application/json"},body:JSON.stringify(value)});
+  const preview=await post("custom",{action:"preview",manifest:{name:"Meu resumo",task:1,minutes:0}});
+  assert.equal(preview.status,200);assert.equal((await preview.json()).synthetic,true);
+  assert.equal((await post("custom",{action:"save",manifest:{name:"Meu resumo",task:1,minutes:0},confirm:true})).status,200);
+  const afterCustom=await fetch(url+"status",{headers}).then(r=>r.json());
+  assert.equal((await post("custom/run",{id:afterCustom.custom[0].id,month:24321})).status,202);
+  assert.equal((await post("settings",{concurrency:3})).status,400);
+  assert.equal((await post("settings",{concurrency:2,economic:true})).status,200);
+  assert.equal((await post("assistant",{text:"Quanto gastei?",month:24321,remember:true})).status,200);
+  assert.equal((await post("feedback",{reference:"sugestao-ficticia",approved:false,context:"Avaliar depois"})).status,200);
+
  }finally{child.kill("SIGTERM");await new Promise(r=>child.once("exit",r));}
 });
 
 test.after(()=>fs.rmSync(process.env.FINAN_HOME,{recursive:true,force:true}));
+test("Manifestos personalizados restringem tarefas e usam somente dados sintéticos na prévia",()=>{
+ const ops=require("../server/operations.cjs"),v=initial();ops.init(v);
+ assert.throws(()=>ops.customManifest({name:"Teste",task:2}));
+ assert.throws(()=>ops.customManifest({name:"Teste",task:5,minutes:1}));
+ const result=ops.previewCustom(v,{name:"Economia",task:1,minutes:15});
+ assert.equal(result.synthetic,true);assert.equal(result.result.expenses,2500);
+ assert.equal(v.state.manuais.length,0);
+});
+test("Correções confirmadas geram regra aprendida e duplicação não duplica eventos",()=>{
+ const ops=require("../server/operations.cjs"),v=initial();ops.init(v);
+ const next=structuredClone(v.state);next.regras.push({k:"LOJA FICTÍCIA",t:"Mercado"});
+ ops.changeState(v,next);ops.changeState(v,structuredClone(next));
+ assert.equal(v.learning.events.length,1);assert.equal(v.learning.knowledge[0].status,"ativo");
+});
+test("Previsões congeladas recusam dados futuros e calibração exige amostra temporal",()=>{
+ const ops=require("../server/operations.cjs"),v=initial(),now=require("../server/core.cjs").monthIndex(new Date());ops.init(v);
+ assert.throws(()=>ops.freeze(v,now-1));
+ const f=ops.freeze(v,now+1);assert.equal(ops.freeze(v,now+1).id,f.id);
+ assert.throws(()=>ops.observe(v,f.id,1000,true));
+ for(let i=0;i<6;i++)v.forecasts.push({id:"f"+i,month:now-7+i,predicted:1000,availableThrough:now-8,observed:null,created:"2020-01-01"});
+ for(let i=0;i<6;i++)ops.observe(v,"f"+i,1200,true);
+ assert(v.learning.events.some(e=>e.key==="forecast:adjustment"));
+});
+test("Modo imediato também consolida eventos sem confirmação explícita",()=>{
+ const v=initial();learning.init(v);v.learning.mode="imediato";
+ learning.record(v,{id:"implicit",source:"imports",key:"format:test",agent:2,value:{format:"csv"},type:"episódica"});
+ assert.equal(v.learning.knowledge.length,1);
+ learning.consolidate(v);assert.equal(v.learning.knowledge.length,1);
+});
+test("Pesquisa de preços envia apenas produto ao fornecedor e compara custos em centavos",async()=>{
+ const prices=require("../server/prices.cjs");let called;
+ const out=await prices.research("geladeira fictícia",null,async url=>{called=url;return {ok:true,text:async()=>JSON.stringify({results:[{title:"Exemplo",currency_id:"BRL",price:12.34,permalink:"https://www.mercadolivre.com.br/exemplo"}]})};});
+ assert.equal(called.hostname,"api.mercadolibre.com");assert.equal(out.offers[0].cents,1234);
+ assert.equal(prices.compare([{cents:1000,shipping:500},{cents:1100,shipping:0}])[0].total,1100);
+ assert.throws(()=>prices.productName("1234567890123"));
+ await assert.rejects(prices.research("produto exemplo",null,async()=>({ok:false,status:403})),/Nenhum preço/);
+});
+test("Cancelamento de tarefa na fila não altera lançamentos",async()=>{
+ const vaultStore=vault.openStore(initial);const {createEngine}=require("../server/engine.cjs");const engine=createEngine(vaultStore);
+ const id=engine.enqueue(1,24321);engine.cancel(id);
+ await new Promise(r=>setTimeout(r,40));
+ assert.equal(vaultStore.read().jobs.find(j=>j.id===id).status,"cancelado");
+ vaultStore.close();
+});
+test("Relatórios anuais e semanais respeitam o período solicitado",()=>{
+ const v=initial();v.state.manuais=[
+ {id:"a",date:"2026-10-01",desc:"Compra",val:12.34,tipo:"Saída",cat:"OUTROS"},
+ {id:"b",date:"2026-10-15",desc:"Compra",val:50,tipo:"Saída",cat:"OUTROS"}];
+ const {report}=require("../server/reports.cjs");
+ const annual=report(v,24321,"csv","year").bytes.toString();
+ assert(annual.includes('6234'));
+ const week=report(v,24321,"csv","week","2026-10-01").bytes.toString();
+ assert(week.includes('1234'));assert(!week.includes('6234'));
+ assert.throws(()=>report(v,24321,"html","week","2026-02-31"));
+});

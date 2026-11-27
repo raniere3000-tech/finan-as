@@ -77,7 +77,7 @@ function openStore(initial) {
       if (bytes.length > MAX_STATE + 28) throw Error("Backup excede o limite.");
       const value = unseal(bytes);
       if (value.schema !== 1 || !value.state || !Array.isArray(value.jobs)) throw Error("Backup incompatível.");
-      value.rev += 1;
+      value.rev = Math.max(read().rev || 0, value.rev || 0) + 1;
       put.run(seal(value));
     },
     close: () => db.close()

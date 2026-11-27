@@ -57,7 +57,7 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${nome}: diagnóstico sem rolagem lateral`);
     ok(await page.evaluate(() => { go("orcamento", true); const cat = obCats().find(c => (obGasto(selMonth)["c:" + c] || 0) > 1); const inp = document.querySelector(`#obList input[data-k="c:${CSS.escape(cat)}"]`); inp.value = "1"; inp.dispatchEvent(new Event("change"));
       const ok1 = !document.getElementById("obAlert").hidden && document.getElementById("obAlert").textContent.includes(cat); const i2 = document.querySelector(`#obList input[data-k="c:${CSS.escape(cat)}"]`); i2.value = ""; i2.dispatchEvent(new Event("change")); return ok1 && !("c:" + cat in state.orc); }), `${nome}: orçamento avisa quando passa do limite`);
-    ok(await page.evaluate(() => { const r = document.querySelector('.tab.add').getBoundingClientRect(); return innerWidth > 700 || Math.abs((r.left + r.width / 2) - innerWidth / 2) < 12; }), `${nome}: botão + no centro da barra`);
+    ok(await page.evaluate(() => { const r = document.querySelector(innerWidth<900?'#primaryNav .add':'.tab.add').getBoundingClientRect(); return innerWidth > 700 || Math.abs((r.left + r.width / 2) - innerWidth / 2) < 12; }), `${nome}: botão + no centro da barra`);
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${nome}: aba Orçamento sem rolagem lateral`);
     await page.evaluate(() => { go("invest", true); document.getElementById("ivAddBox").open = true; });
     ok(await page.evaluate(() => !document.getElementById("v-invest").hidden && document.querySelector('.tab[data-tab="invest"]').getAttribute("aria-selected") === "true"), `${nome}: aba Investir abre`);
@@ -97,7 +97,7 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     await page.fill("#caDesc", "Notebook antigo"); await page.fill("#caVal", "250"); await page.selectOption("#caValTipo", "p"); await page.fill("#caParc", "12"); await page.fill("#caPat", "5");
     await page.click("#caSave"); await page.waitForTimeout(150);
     ok(await page.evaluate(() => { const it = ITEMS.find(i => i.desc === "Notebook antigo"); return it && it.m === selMonth && it.n === 5 && it.mEnd === selMonth + 7 && it.val === 250; }), `${nome}: compra antiga pela parcela atual`);
-    for (const t of ["resumo", "cartoes", "analise", "dados", "lancamentos"]) { await page.click(`[data-tab=${t}]`); await page.waitForTimeout(120); }
+    for (const t of ["resumo", "cartoes", "analise", "dados", "lancamentos"]) { await page.evaluate(t=>go(t,true),t); await page.waitForTimeout(120); }
     await page.fill("#lTx tr.newrow [data-f=desc]", "Conta de luz"); await page.press("#lTx tr.newrow [data-f=desc]", "Tab");
     await page.fill("#lTx tr.newrow [data-f=val]", "120,00"); await page.press("#lTx tr.newrow [data-f=val]", "Tab"); await page.waitForTimeout(200);
     ok(await page.evaluate(() => !state.manuais.some(m => m.desc === "Conta de luz") && document.activeElement.dataset.f === "date"), `${nome}: Tab segue para a data sem lançar ainda`);

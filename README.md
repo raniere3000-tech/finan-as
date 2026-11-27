@@ -98,9 +98,64 @@ O motor atual usa uma tarefa simultânea. A instalação no Termux, suspensão
 Android, pressão de memória e coexistência com renderização do EstúdioClip
 ainda precisam de validação no aparelho. O serviço escuta somente loopback.
 
-A implementação está parcial. Os perfis de agentes possuem análises básicas.
-Pesquisa pública de preços está indisponível. Ainda faltam o catálogo completo
-de habilidades, agentes personalizados, calibração de previsões, integração
-automática de todas as fontes da aprendizagem, navegação final de cinco áreas,
-assistente em painel com histórico protegido e validação visual completa.
-Open Finance e IA externa permanecem desativados.
+O motor executa até duas tarefas simultâneas e limita a uma no modo econômico.
+A área Inteligência permite cancelar tarefas, configurar frequências, criar
+agentes personalizados com prévia sintética, revisar arquivos alterados e
+consultar os resultados. Os agentes personalizados usam análises permitidas e
+filtro de categoria. Nenhum código fornecido pelo usuário é executado.
+
+A aprendizagem recebe eventos de importação, correções de regras, metas e
+conversas autorizadas. As fontes e os modos imediato, diário e híbrido são
+configuráveis. Previsões congeladas podem receber resultados de períodos
+fechados e completos. A calibração usa seis amostras, com quatro para ajuste
+e duas posteriores para validação, preservando o parâmetro anterior quando
+a comparação não melhora. A aprovação de uma sugestão não registra economia
+como comprovada.
+
+O assistente possui painel de conversa e consultas locais. Guardar a conversa
+no banco privado é opcional. O modo sem servidor mantém a conversa apenas
+durante a sessão. Os dados financeiros permanecem nas funções locais quando
+o servidor está desconectado.
+
+A navegação móvel oferece Início, Finanças, + Lançar, Inteligência e Mais.
+O desktop usa menu lateral. Lançamento por texto exige prévia e confirmação.
+O assistente usa o avatar original da Capi. A opção de ocultar Capi também
+oculta o avatar. Open Finance, IA externa, voz e foto permanecem desativados.
+
+A pesquisa pública consulta somente o nome do produto no fornecedor Mercado
+Livre. A disponibilidade depende da API pública, que pode recusar acesso.
+Falhas são exibidas explicitamente e nenhum preço é simulado.
+
+Comandos de operação do serviço independente
+
+```sh
+node server/manage.cjs start
+node server/manage.cjs status
+node server/manage.cjs backup /caminho/privado/backup.enc
+node server/manage.cjs stop
+node server/manage.cjs restore /caminho/privado/backup.enc --confirm
+```
+
+A execução dos comandos foi validada em Linux com dados sintéticos. Android,
+suspensão, recuperação no aparelho e coexistência com o EstúdioClip continuam
+dependendo de teste no Termux. O serviço usa diretório, porta, banco e chaves
+próprios. Não altera processos ou arquivos do EstúdioClip.
+
+A entrega ainda exige complementos para cobrir todo o catálogo de habilidades.
+Continuam pendentes o OAuth interativo do Drive, validação real de permissões e
+revogação, cenários financeiros avançados e regras
+tributárias brasileiras verificadas. A comparação de preços foi testada com
+respostas sintéticas. A calibração depende de resultados completos confirmados
+pelo usuário e permanece uma estimativa.
+
+Testes
+
+```sh
+npm run test:server
+CHROME_PATH=/caminho/do/chromium npm test
+CHROME_PATH=/caminho/do/chromium node tests/features.cjs
+```
+
+Os testes visuais e funcionais foram executados em 390 px e 1280 px com
+Chromium Headless Shell compatível. A suíte preserva faturas, estornos,
+parcelas, cartões, orçamento, investimentos, metas e PIN.

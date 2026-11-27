@@ -91,6 +91,7 @@ function reconcile(v, source, hash, file, now) {
   v.state.atualizado = now;
   v.rev++;
   v.lastImport = now;
+  require("./operations.cjs").learnImport(v,source,hash);
   v.files[source.id] = {...meta, status:"processado"};
   return "processado";
 }

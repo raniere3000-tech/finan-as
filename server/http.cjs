@@ -9,6 +9,7 @@ vault.setup();
 const store=vault.openStore(initial);
 const engine=createEngine(store);
 const learning=require("./learning.cjs");
+const operations=require("./operations.cjs");
 store.update(v=>learning.init(v));
 const port=Number(process.env.FINAN_PORT||8793);
 const origin="http://127.0.0.1:"+port;
@@ -35,13 +36,13 @@ const server=http.createServer(async(req,res)=>{
       if(req.headers.origin&&req.headers.origin!==origin)return reply(403,{error:"Origem inválida."});
       if(!auth(req))return reply(401,{error:"Informe a chave de acesso local."});
       if(req.method==="GET"&&url.pathname==="/api/status"){
-        const v=store.read();return reply(200,{rev:v.rev,lastImport:v.lastImport,agents:v.agents,jobs:v.jobs,alerts:v.alerts,drive:{...v.drive,provider:require("./drive.cjs").provider},learning:v.learning,concurrency:1,memory:process.memoryUsage().rss});
+        const v=store.read();return reply(200,{rev:v.rev,lastImport:v.lastImport,agents:v.agents,jobs:v.jobs,alerts:v.alerts,drive:{...v.drive,provider:require("./drive.cjs").provider},learning:v.learning,custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:v.settings.economic?1:v.settings.concurrency,memory:process.memoryUsage().rss});
       }
       if(req.method==="GET"&&url.pathname==="/api/state"){const v=store.read();return reply(200,{state:v.state,rev:v.rev});}
       if(req.method==="POST"&&url.pathname==="/api/state"){
         const b=await body(req);
         if(!b.confirm||!b.state||b.state.versao!==3||!Array.isArray(b.state.arquivos)||!Array.isArray(b.state.manuais)||!b.state.cartoes||!b.state.edicoes)throw Error("Estado inválido ou confirmação ausente.");
-        store.update(v=>{if(b.rev!==v.rev)throw Error("Conflito de versão. Revise as duas cópias.");v.state=b.state;v.rev++;});return reply(200,{rev:store.read().rev});
+        store.update(v=>{if(b.rev!==v.rev)throw Error("Conflito de versão. Revise as duas cópias.");operations.changeState(v,b.state);});return reply(200,{rev:store.read().rev});
       }
       if(req.method==="POST"&&url.pathname==="/api/learning"){
         const b=await body(req);
@@ -52,13 +53,60 @@ const server=http.createServer(async(req,res)=>{
           else learning.change(v,b.id,b.action,b.value);
         });return reply(200,{learning:store.read().learning});
       }
-      if(req.method==="POST"&&url.pathname==="/api/run"){const b=await body(req);return reply(202,{id:engine.enqueue(b.agent,b.month)});}
+      if(req.method==="POST"&&url.pathname==="/api/feedback"){
+        const b=await body(req);
+        if(typeof b.reference!=="string"||b.reference.length>120||typeof b.approved!=="boolean")throw Error("Feedback inválido.");
+        store.update(v=>learning.record(v,{source:b.approved?"approved":"rejected",agent:1,reference:b.reference,key:"feedback:"+b.reference,value:{approved:b.approved,context:String(b.context||"").slice(0,300)},type:"episódica"}));
+        return reply(200,{ok:true});
+      }
+      if(req.method==="POST"&&url.pathname==="/api/assistant"){
+        const b=await body(req);if(!Number.isInteger(b.month)||b.month<22800||b.month>26400)throw Error("Mês inválido.");return reply(200,store.update(v=>operations.assistant(v,b.text,b.month,!!b.remember)));
+      }
+      if(req.method==="POST"&&url.pathname==="/api/cancel"){const b=await body(req);engine.cancel(b.id);return reply(200,{ok:true});}
+      if(req.method==="POST"&&url.pathname==="/api/settings"){
+        const b=await body(req);
+        store.update(v=>{
+          if(b.concurrency!==undefined){if(![1,2].includes(b.concurrency))throw Error("Limite permitido de 1 ou 2 tarefas.");v.settings.concurrency=b.concurrency;}
+          if(typeof b.economic==="boolean")v.settings.economic=b.economic;
+          if(b.driveMinutes!==undefined){if(!Number.isInteger(b.driveMinutes)||b.driveMinutes<15||b.driveMinutes>1440)throw Error("Intervalo entre 15 e 1440 minutos.");v.settings.driveMinutes=b.driveMinutes;}
+          if(b.agent!==undefined){const a=v.agents.find(a=>a.id===b.agent);if(!a||a.id===10||a.id===2)throw Error("Configure a importação pelo intervalo do Drive. A pesquisa de preços exige um produto.");if(!Number.isInteger(b.minutes)||b.minutes<0||(b.minutes>0&&b.minutes<15))throw Error("Intervalo mínimo de 15 minutos.");a.minutes=b.minutes;}
+        });return reply(200,{ok:true});
+      }
+      if(req.method==="POST"&&url.pathname==="/api/custom"){
+        const b=await body(req);
+        if(b.action==="preview")return reply(200,operations.previewCustom(store.read(),b.manifest));
+        store.update(v=>{
+          const old=v.custom.find(c=>c.id===b.id);
+          if(b.action==="delete"){v.custom=v.custom.filter(c=>c.id!==b.id);return;}
+          if(b.action==="pause"){if(!old)throw Error("Agente ausente.");old.paused=!!b.paused;return;}
+          if(!b.confirm)throw Error("Confirme o manifesto após o teste.");
+          const manifest=operations.customManifest(b.manifest);
+          if(old)Object.assign(old,manifest);else {if(v.custom.length>=30)throw Error("Limite de agentes personalizados atingido.");v.custom.push({...manifest,id:require("node:crypto").randomUUID(),paused:false,last:null});}
+        });return reply(200,{custom:store.read().custom});
+      }
+      if(req.method==="POST"&&url.pathname==="/api/custom/run"){
+        const b=await body(req),c=store.read().custom.find(c=>c.id===b.id);
+        if(!c||c.paused)throw Error("Agente ausente ou pausado.");
+        return reply(202,{id:engine.enqueue(c.task,b.month,c.id)});
+      }
+      if(req.method==="POST"&&url.pathname==="/api/forecast"){
+        const b=await body(req);return reply(200,store.update(v=>b.action==="freeze"?operations.freeze(v,b.month):operations.observe(v,b.id,b.actual,b.complete)));
+      }
+      if(req.method==="POST"&&url.pathname==="/api/files/review"){
+        const b=await body(req);if(!b.confirm)throw Error("Confirme a revisão.");
+        store.update(v=>{
+          const f=v.files[b.id];if(!f||f.status!=="revisão")throw Error("Revisão ausente.");
+          if(b.accept){v.state.arquivos=v.state.arquivos.filter(a=>a.nome!==f.previousName);v.state.arquivos.push(f.candidate);v.rev++;f.status="processado";}else f.status="rejeitado";
+          delete f.candidate;
+        });return reply(200,{ok:true});
+      }
+      if(req.method==="POST"&&url.pathname==="/api/run"){const b=await body(req);return reply(202,{id:engine.enqueue(b.agent,b.month,undefined,b.product)});}
       if(req.method==="POST"&&url.pathname==="/api/pause"){const b=await body(req);store.update(v=>{const a=v.agents.find(a=>a.id===b.agent);if(!a)throw Error("Agente inválido.");a.paused=!!b.paused;});return reply(200,{ok:true});}
       if(req.method==="POST"&&url.pathname==="/api/drive"){const b=await body(req);if(!b.confirm)throw Error("Confirme a alteração.");store.update(v=>{v.drive.enabled=!!b.enabled;});return reply(200,{ok:true});}
       if(req.method==="GET"&&url.pathname==="/api/report"){
         const month=Number(url.searchParams.get("month")),format=url.searchParams.get("format");
         if(!Number.isInteger(month)||month<22800||month>26400)throw Error("Período inválido.");
-        const out=require("./reports.cjs").report(store.read(),month,format);res.writeHead(200,{"Content-Type":out.type,"Content-Disposition":'attachment; filename="relatorio.'+format+'"'});return res.end(out.bytes);
+        const out=require("./reports.cjs").report(store.read(),month,format,url.searchParams.get("period")||"month",url.searchParams.get("start"));res.writeHead(200,{"Content-Type":out.type,"Content-Disposition":'attachment; filename="relatorio.'+format+'"'});return res.end(out.bytes);
       }
       if(req.method==="GET"&&url.pathname==="/api/backup"){res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="finan-backup.enc"'});return res.end(store.backup());}
       return reply(404,{error:"Operação indisponível."});
@@ -75,6 +123,6 @@ const server=http.createServer(async(req,res)=>{
 });
 server.listen(port,"127.0.0.1",()=>console.log("Finan-as disponível em "+origin));
 let lastLearningDay="";
-const poll=setInterval(()=>{const day=new Date().toISOString().slice(0,10);if(day!==lastLearningDay&&!store.read().jobs.some(j=>j.status==="executando")){store.update(v=>learning.consolidate(v));lastLearningDay=day;}const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>900000)engine.enqueue(2);},60000);
+const poll=setInterval(()=>{engine.tick();const day=new Date().toISOString().slice(0,10);if(day!==lastLearningDay&&!store.read().jobs.some(j=>j.status==="executando")){store.update(v=>learning.consolidate(v));lastLearningDay=day;}const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>v.settings.driveMinutes*60000&&!v.agents[1].paused)engine.enqueue(2);},60000);
 function stop(){clearInterval(poll);server.close(()=>{store.close();process.exit(0);});}
 process.on("SIGTERM",stop);process.on("SIGINT",stop);
