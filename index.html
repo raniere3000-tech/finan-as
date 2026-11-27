@@ -1334,7 +1334,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.5";
+const VERSAO="3.6";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -2826,8 +2826,99 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
 })();
 
 (function(){
+ const DB="finan-as-devices-v1",URL_KEY="finan-remote-url",enc=new TextEncoder();
+ const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
+ const random=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+ const b64=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+ const unb64=text=>Uint8Array.from(atob(text.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+ const digest=async bytes=>hex(await crypto.subtle.digest("SHA-256",bytes));
+ let credential=null,meta=null,offset=0,retry=null,delay=1000,connecting=null,base="",generation=0;
+ const emit=(state,message)=>window.dispatchEvent(new CustomEvent("finan:connection",{detail:{state,message,hasSession:!!credential,url:base}}));
+ function normalize(value){
+  const u=new URL(value);if(u.username||u.password||u.search||u.hash||u.pathname!=="/")throw Error("Informe somente o endereço do servidor, sem caminhos, parâmetros ou credenciais.");
+  const local=u.protocol==="http:"&&u.hostname==="127.0.0.1";
+  if(!local&&!(u.protocol==="https:"&&u.hostname.includes(".")&&!u.port&&!/^(localhost|127\.|0\.|\[|.*\.local$)/.test(u.hostname)))throw Error("Use o endereço HTTPS do túnel ou o endereço local 127.0.0.1.");
+  if(location.protocol==="https:"&&local)throw Error("No GitHub Pages, informe o túnel HTTPS.");return u.origin;
+ }
+ async function db(action,value){
+  return new Promise((resolve,reject)=>{
+   const open=indexedDB.open(DB,1);open.onupgradeneeded=()=>open.result.createObjectStore("device");open.onerror=()=>reject(Error("Não foi possível acessar o armazenamento do dispositivo."));
+   open.onsuccess=()=>{const database=open.result,tx=database.transaction("device",action==="get"?"readonly":"readwrite"),s=tx.objectStore("device");let result;
+    const req=action==="get"?s.get("current"):action==="delete"?s.delete("current"):s.put(value,"current");req.onsuccess=()=>{result=req.result;};tx.oncomplete=()=>{database.close();resolve(result);};tx.onerror=()=>{database.close();reject(Error("Não foi possível guardar o dispositivo."));};
+   };
+  });
+ }
+ function schedule(){clearTimeout(retry);if(!credential)return;retry=setTimeout(()=>reconnect().catch(()=>{}),delay);delay=Math.min(60000,delay*2);}
+ async function fetchSafe(url,options={}){
+  return fetch(url,{...options,credentials:"omit",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(20000)});
+ }
+ async function handshake(expected){
+  if(!base)throw Error("Informe o endereço HTTPS do túnel.");
+  const address=base,version=generation;
+  const challenge=random(),r=await fetchSafe(address+"/api/connection?challenge="+challenge),data=await r.json();if(!r.ok)throw Error(data.error||"Servidor indisponível.");
+  if(data.protocol!==1||data.audience!==base||typeof data.epoch!=="string"||!Number.isSafeInteger(data.serverTime))throw Error("O servidor não confirmou este endereço.");
+  const j=data.publicKey;if(!j||j.kty!=="EC"||j.crv!=="P-256"||j.d)throw Error("Identidade do servidor inválida.");
+  const fingerprint=await digest(enc.encode(JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y})));
+  if(expected&&(fingerprint!==expected.fingerprint||data.serverId!==expected.serverId))throw Error("Servidor diferente do dispositivo autorizado. Confira o endereço e autorize novamente com sua chave.");
+  const key=await crypto.subtle.importKey("jwk",j,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+  const message=["finan-server-v1",challenge,data.serverId,data.audience,data.epoch,data.serverTime].join("\n");
+  if(!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,unb64(data.proof),enc.encode(message)))throw Error("O servidor não comprovou sua identidade.");
+  if(version!==generation||address!==base)throw Error("O endereço foi alterado durante a conexão.");
+  meta=data;offset=data.serverTime-Date.now();return {...data,fingerprint};
+ }
+ async function request(target,options={},repeated=false){
+  if(!credential)throw Error("Conecte e autorize este dispositivo.");
+  const endpoint=new URL(target,base);if(endpoint.origin!==base||!endpoint.pathname.startsWith("/api/")||endpoint.hash||/[\r\n\\]/.test(target))throw Error("Operação inválida.");target=endpoint.pathname+endpoint.search;
+  if(!meta)await handshake(credential);
+  const address=base,version=generation;
+  const method=options.method||"GET",body=options.body===undefined?undefined:options.body instanceof Blob?await options.body.arrayBuffer():typeof options.body==="string"?enc.encode(options.body):options.body;
+  const time=String(Date.now()+offset),nonce=random(),bodyHash=await digest(body||new Uint8Array());
+  const message=["finan-request-v1",method,target,address,meta.epoch,time,nonce,bodyHash].join("\n");
+  const proof=b64(await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},credential.privateKey,enc.encode(message)));
+  let r;
+  if(version!==generation)throw Error("O endereço mudou; repita a ação.");
+  try{r=await fetchSafe(address+target,{...options,method,body,headers:{...(options.headers||{}),Authorization:"FinanSession "+credential.session,"X-Finan-Time":time,"X-Finan-Nonce":nonce,"X-Finan-Epoch":meta.epoch,"X-Finan-Audience":address,"X-Finan-Proof":proof}});}
+  catch{emit("offline","Sem conexão com o servidor. O modo local permanece disponível.");schedule();throw Error("Sem conexão com o servidor. Confira o túnel e a internet.");}
+  if(r.status===401){const error=await r.json();if(error.code==="EPOCH_CHANGED"&&!repeated){await handshake(credential);if(method==="GET")return request(target,options,true);throw Error("Servidor reconectado. Repita a ação para confirmá-la.");}
+   credential=null;meta=null;await db("delete").catch(()=>{});emit("expired",error.error||"Autorize o dispositivo novamente.");throw Error(error.error||"Sessão expirada ou revogada.");}
+  if(r.status===429){emit("limited","Limite de uso atingido. Aguarde antes de tentar novamente.");throw Error("Limite de uso atingido. Aguarde.");}
+  return r;
+ }
+ async function reconnect(){
+  if(connecting)return connecting;if(!credential)return false;
+  const current=generation;
+  connecting=(async()=>{try{emit("connecting","Reconectando ao servidor…");await handshake(credential);if(current!==generation)return false;const response=await request("/api/security/check");if(!response.ok)throw Error("Não foi possível validar a sessão.");clearTimeout(retry);delay=1000;emit("connected","Servidor conectado");return true;}
+   catch(e){emit("offline",e.message);schedule();throw e;}finally{connecting=null;}})();return connecting;
+ }
+ async function setURL(value){const next=normalize(value);generation++;clearTimeout(retry);base=next;meta=null;localStorage.setItem(URL_KEY,next);emit("configured","Endereço salvo. Conecte ou reconecte o dispositivo.");if(credential)return reconnect();}
+ async function connect({url,key,name,remember}){
+  if(!crypto?.subtle)throw Error("Use uma página HTTPS ou o endereço local seguro.");
+  await ready;await setURLWithoutReconnect(url);
+  const identity=await handshake(credential),keys=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]),publicKey=await crypto.subtle.exportKey("jwk",keys.publicKey);
+  const version=generation;let r;try{r=await fetchSafe(base+"/api/session",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({publicKey,name,remember:!!remember})});}finally{key="";}
+  const result=await r.json();if(!r.ok)throw Error(result.error||"Não foi possível autorizar.");
+  if(version!==generation)throw Error("O endereço mudou durante a autorização. Reconecte.");
+  if(result.serverId!==identity.serverId)throw Error("O servidor mudou durante a autorização.");
+  credential={session:result.session,id:result.id,expires:result.expires,privateKey:keys.privateKey,fingerprint:identity.fingerprint,serverId:result.serverId};
+  if(remember){try{await db("put",credential);}catch(e){await logout();throw e;}}else await db("delete").catch(()=>{});
+  delay=1000;emit("connected","Servidor conectado");return result;
+ }
+ async function setURLWithoutReconnect(url){generation++;clearTimeout(retry);base=normalize(url);meta=null;localStorage.setItem(URL_KEY,base);}
+ async function logout(){
+  let error;try{if(credential){const r=await request("/api/devices/revoke",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:credential.id,confirm:true})});if(!r.ok)throw Error("O servidor não confirmou a revogação.");}}
+  catch(e){error=e;}finally{credential=null;meta=null;generation++;clearTimeout(retry);await db("delete").catch(()=>{});emit("disconnected",error?"Dispositivo esquecido neste navegador. Revogue-o no servidor quando a conexão voltar.":"Dispositivo revogado e desconectado.");}if(error)throw error;
+ }
+ const ready=(async()=>{
+  try{base=window.FINAN_SERVER?location.origin:localStorage.getItem(URL_KEY)||"";if(base)base=normalize(base);credential=await db("get")||null;if(credential&&credential.expires<=Date.now()){credential=null;await db("delete");}return !!credential;}catch{return false;}
+ })();
+ window.finanConnection={ready,connect,setURL,reconnect,request,logout,get url(){return base;},get hasSession(){return !!credential;},get deviceId(){return credential?.id;}};
+ window.addEventListener("online",()=>{if(credential)reconnect().catch(()=>{});});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&credential)reconnect().catch(()=>{});});
+})();
+
+(function(){
   const main=document.querySelector("main");
-  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Chave de acesso local<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button></form><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios</h3><label>Período<select id="reportPeriod"><option value="month">Mês selecionado</option><option value="year">Ano selecionado</option><option value="week">Semana</option><option value="custom">Personalizado</option></select></label><label>Início da semana<input id="reportStart" type="date"></label><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><label>Fim do relatório personalizado<input id="reportEnd" type="date"></label><label>Categoria opcional<input id="reportCategory"></label><label>Responsável opcional<input id="reportPerson"></label><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><p id="learningMetrics"></p><div class="row"><label>Tipo de memória<select id="learningType"><option value="">Todos</option><option>episódica</option><option>semântica</option><option>procedimental</option><option>preferências</option><option>desempenho</option><option>estratégica</option></select></label><label>Estado<select id="learningStatus"><option value="">Todos</option><option>ativo</option><option>revisão</option><option>conflito</option><option>rejeitado</option></select></label></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
+  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Endereço do servidor / túnel HTTPS<input id="finanServerURL" type="url" placeholder="https://seu-tunel.trycloudflare.com"></label><label>Nome deste dispositivo<input id="finanDeviceName" maxlength="80" value="Meu dispositivo" required></label><label><input id="finanRemember" type="checkbox">Lembrar este dispositivo (até 30 dias)</label><label>Chave de autorização inicial<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button><button type="button" id="finanSaveURL">Salvar / atualizar endereço</button><button type="button" id="finanReconnect">Reconectar</button><button type="button" id="finanLogout">Sair e revogar este dispositivo</button></form><p>A chave original é usada somente na autorização e não é guardada. Cada sessão usa uma chave de dispositivo não exportável.</p><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios</h3><label>Período<select id="reportPeriod"><option value="month">Mês selecionado</option><option value="year">Ano selecionado</option><option value="week">Semana</option><option value="custom">Personalizado</option></select></label><label>Início da semana<input id="reportStart" type="date"></label><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><label>Fim do relatório personalizado<input id="reportEnd" type="date"></label><label>Categoria opcional<input id="reportCategory"></label><label>Responsável opcional<input id="reportPerson"></label><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><p id="learningMetrics"></p><div class="row"><label>Tipo de memória<select id="learningType"><option value="">Todos</option><option>episódica</option><option>semântica</option><option>procedimental</option><option>preferências</option><option>desempenho</option><option>estratégica</option></select></label><label>Estado<select id="learningStatus"><option value="">Todos</option><option>ativo</option><option>revisão</option><option>conflito</option><option>rejeitado</option></select></label></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
   const bar=document.querySelector(".tabs") || document.querySelector("nav");
   const open=document.createElement("button");open.textContent="Inteligência";open.type="button";open.id="finanOpen";document.querySelector(".monthbar").append(open);
   open.style.flexShrink="0";
@@ -2844,20 +2935,19 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   let key="",rev=null,assistantContext=null,reportPreferenceLoaded=false;
   const el=id=>document.getElementById(id);
   async function api(url,data){
-    if(!window.FINAN_SERVER)throw Error("Abra a interface pelo servidor local para usar esta função.");
-    const r=await fetch("/api/"+url,{method:data?"POST":"GET",headers:{Authorization:"Bearer "+key,...(data?{"Content-Type":"application/json"}:{})},body:data?JSON.stringify(data):undefined,cache:"no-store"});
+    const r=await window.finanConnection.request("/api/"+url,{method:data?"POST":"GET",headers:data?{"Content-Type":"application/json"}:{},body:data?JSON.stringify(data):undefined});
     const value=await r.json();if(!r.ok)throw Error(value.error);return value;
   }
   window.finanAPI=api;
   window.finanDownload=async(path,name)=>{
-    const response=await fetch("/api/"+path,{headers:{Authorization:"Bearer "+key},cache:"no-store"});
+    const response=await window.finanConnection.request("/api/"+path);
     if(!response.ok)throw Error("Não foi possível baixar o arquivo.");
     const url=URL.createObjectURL(await response.blob()),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
   window.finanRestore=async(file)=>{
-    if(!window.FINAN_SERVER||!key)throw Error("Conecte o servidor para restaurar o cofre.");
+    if(!window.finanConnection.hasSession)throw Error("Conecte o servidor para restaurar o cofre.");
     if(!file||file.size>24*1024*1024+28)throw Error("Selecione um backup criptografado de até 24 MiB.");
-    const response=await fetch("/api/restore",{method:"POST",headers:{Authorization:"Bearer "+key,"X-Finan-Confirm":"restore","Content-Type":"application/octet-stream"},body:file,cache:"no-store"});
+    const response=await window.finanConnection.request("/api/restore",{method:"POST",headers:{"X-Finan-Confirm":"restore","Content-Type":"application/octet-stream"},body:file});
     const result=await response.json();if(!response.ok)throw Error(result.error);rev=null;renderedChats.clear();assistantContext=null;el("assistantHistory").replaceChildren();return result;
   };
   function renderMemory(value){
@@ -2932,16 +3022,21 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   function show(){closeCoverNow();el("finanPanel").hidden=false;el("finanPanel").scrollIntoView({block:"start"});}
   open.onclick=show;
   el("finanClose").onclick=()=>{el("finanPanel").hidden=true;};
-  el("finanConnect").onsubmit=e=>{e.preventDefault();key=el("finanKey").value.trim();el("finanKey").value="";refresh();};
+  el("finanConnect").onsubmit=e=>{e.preventDefault();act(async()=>{let master=el("finanKey").value.trim();el("finanKey").value="";try{await window.finanConnection.connect({url:el("finanServerURL").value,key:master,name:el("finanDeviceName").value,remember:el("finanRemember").checked});key="session";await refresh();}finally{master="";}});};
+  el("finanSaveURL").onclick=()=>act(async()=>{await window.finanConnection.setURL(el("finanServerURL").value);if(window.finanConnection.hasSession){key="session";await refresh();}});
+  el("finanReconnect").onclick=()=>act(async()=>{await window.finanConnection.reconnect();if(window.finanConnection.hasSession){key="session";await refresh();}});
+  el("finanLogout").onclick=()=>act(async()=>{if(confirm("Revogar a sessão e esquecer este dispositivo?"))await window.finanConnection.logout();});
+  window.addEventListener("finan:connection",event=>{key=event.detail.hasSession?"session":"";connection.textContent=event.detail.state==="connected"?(el("finanTools").hidden?"Carregando dados do servidor…":"Servidor conectado"):event.detail.message;el("finanStatus").textContent=event.detail.message;if(!key)el("finanTools").hidden=true;});
+  window.finanConnection.ready.then(async remembered=>{el("finanServerURL").value=window.finanConnection.url;if(remembered){try{await window.finanConnection.reconnect();key="session";await refresh();}catch(e){el("finanStatus").textContent=e.message;}}});
   el("finanRefresh").onclick=refresh;
   el("reportStart").value=isoD(new Date());el("reportEnd").value=isoD(new Date());
   el("learningAdd").onclick=()=>act(async()=>{const key=prompt("Nome da preferência");if(!key)return;const value=prompt("Valor da preferência");if(value===null)return;if(confirm("Guardar esta preferência para consultas futuras?")){let parsed=value;try{parsed=JSON.parse(value);}catch{}await api("learning",{action:"record",key,value:parsed,confirm:true});refresh();}});
   el("learningDaily").onclick=()=>act(async()=>{await api("learning",{action:"consolidate"});refresh();});
-  document.querySelectorAll("[data-report]").forEach(button=>button.onclick=()=>act(async()=>{const response=await fetch("/api/report?month="+selMonth+"&format="+button.dataset.report+"&period="+el("reportPeriod").value+"&start="+el("reportStart").value+"&end="+el("reportEnd").value+"&category="+encodeURIComponent(el("reportCategory").value)+"&person="+encodeURIComponent(el("reportPerson").value),{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha ao gerar relatório.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="relatorio."+button.dataset.report;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
+  document.querySelectorAll("[data-report]").forEach(button=>button.onclick=()=>act(async()=>{const response=await window.finanConnection.request("/api/report?month="+selMonth+"&format="+button.dataset.report+"&period="+el("reportPeriod").value+"&start="+el("reportStart").value+"&end="+el("reportEnd").value+"&category="+encodeURIComponent(el("reportCategory").value)+"&person="+encodeURIComponent(el("reportPerson").value));if(!response.ok)throw Error("Falha ao gerar relatório.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="relatorio."+button.dataset.report;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
 
   el("finanUpload").onclick=()=>act(async()=>{if(confirm("Salvar o estado deste navegador no servidor? A versão atual será substituída.")){const result=await api("state",{state,rev,confirm:true});rev=result.rev;el("finanStatus").textContent="Cópia salva no banco protegido."; }});
   el("finanDownload").onclick=()=>act(async()=>{if(confirm("Substituir os dados deste navegador pela cópia do servidor? Exporte seu JSON antes de continuar.")){const v=await api("state");state=Object.assign(blank(),v.state);rev=v.rev;applyCfg();save();render();el("finanStatus").textContent="Cópia carregada."; }});
-  el("finanBackup").onclick=()=>act(async()=>{const response=await fetch("/api/backup",{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha no backup.");const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download="finan-backup.enc";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+  el("finanBackup").onclick=()=>act(async()=>{const response=await window.finanConnection.request("/api/backup");if(!response.ok)throw Error("Falha no backup.");const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download="finan-backup.enc";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 
   function formatResult(value,field=""){
     const labels={quality:"Avaliação das execuções",evaluated:"Execuções concluídas",failed:"Falhas de execução",agentOutputs:"Conferência das saídas dos agentes",valid:"Valores válidos",issues:"Problemas",baselineMonth:"Mês da referência",reductionPlans:"Planos de redução de despesas",monthlyTarget:"Despesa mensal pretendida",withinTarget:"Dentro do valor planejado",periodComplete:"Período completo conferido",startMonth:"Início do plano",pattern:"Evidência do padrão",variationCoefficient:"Variação relativa dos valores",availableMonthlyMargin:"Margem mensal conhecida",contributionWithinKnownIncome:"Aporte cabe na renda conhecida",suggestedLimits:"Limites sugeridos pelo histórico",monthlyCents:"Limite mensal sugerido",adjustments:"Ajustes de orçamento para confirmação",declaredLimit:"Limite declarado",observed:"Resultado observado",proposed:"Limite proposto",requiresConfirmation:"Exige confirmação",commitmentsEnding:"Compromissos que se encerram",lastMonth:"Último mês",monthlyReleased:"Valor liberado por mês",household:"Família ou responsável",seasonalEvidence:"Anos usados para sazonalidade",adjustment:"Ajuste validado",riskNegative:"Risco de diferença negativa",archive:"Relatório arquivado",created:"Gerado em",period:"Periodicidade",duplicateReviews:"Duplicidades a revisar",suppressed:"Alertas suprimidos por feedback",classified:"Classificação",merchant:"Estabelecimento",flow:"Movimentação",payment:"Forma de pagamento",frequency:"Padrão observado",person:"Responsável",suggested:"Sugestão",plan:"Plano de análises",paused:"Pausado",system:"Sistema",pending:"Tarefas pendentes",knowledgeUsed:"Conhecimentos utilizados",version:"Versão",analyses:"Análises",priorities:"Prioridades",agent:"Agente",recommendations:"Recomendações",potentialMonthly:"Economia mensal simulada",potentialAnnual:"Economia anual simulada",baseline:"Referência congelada",actual:"Realizado informado",outcomes:"Resultados observados",observedChange:"Variação observada",attribution:"Interpretação",zeroBased:"Orçamento base zero",household:"Família",householdRemaining:"Disponibilidade familiar declarada",debtPlan:"Plano de quitação",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro",totalPaid:"Total pago",complete:"Concluído",scenarios:"Cenários",adherence:"Aderência ao orçamento",overBudget:"Limites ultrapassados",covered:"Limites conferidos",monthlyEssentials:"Necessidades mensais",emergencyReserve:"Reserva de emergência",months:"Meses",estimatedMonths:"Meses estimados",acceleratedMonths:"Prazo com aporte 10% maior",overdue:"Prazo ultrapassado",liquidity:"Liquidez e prazos",liquidityDays:"Prazo de liquidez em dias",maturity:"Vencimento",declaredRisk:"Risco declarado",concentration:"Concentração",concentrationIndex:"Índice de concentração",institution:"Instituição",fees:"Juros, multas e tarifas",invoices:"Conferência de faturas",balances:"Conciliação de saldos",installments:"Inconsistências de parcelas",unknownRecurring:"Recorrências a conferir",periodComparison:"Comparação de períodos",current:"Atual",previous:"Anterior",difference:"Diferença",calculated:"Calculado",opening:"Saldo inicial",closing:"Saldo final",start:"Início",end:"Fim",status:"Estado",history:"Histórico",watches:"Produtos monitorados",promotions:"Reduções de preço observadas",affordability:"Capacidade de compra",historicalMonthlyMargin:"Margem mensal histórica",withinKnownMargin:"Comparação com a margem conhecida",within:"Dentro da margem histórica",specifications:"Especificações públicas",value:"Informação",dailyLimit:"Disponível por dia",estimatedExpenses:"Despesas estimadas",optimistic:"Despesas no cenário otimista",conservative:"Despesas no cenário conservador",history:"Histórico usado",count:"Registros",anomalies:"Movimentações incomuns a revisar",transfers:"Possíveis transferências próprias",median:"Mediana histórica",evidence:"Registros usados como evidência",variation:"Variação patrimonial",estimatedReturn:"Rendimento estimado",distribution:"Distribuição patrimonial",type:"Tipo",percentage:"Percentual",month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
@@ -3519,6 +3614,12 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
    for(const day of v.learning.statistics?.timeline||[]){const p=document.createElement("p");p.textContent=day.day+" · "+day.count+" eventos";el("learningEvolution").append(p);}
    for(const a of v.learning.statistics?.agents||[]){const p=document.createElement("p");p.textContent="Agente "+a.agent+" · "+a.completed+" execuções concluídas · "+a.failed+" falhas · "+a.rejections+" rejeições · "+a.falsePositives+" falsos positivos de auditoria informados";el("learningEvolution").append(p);}
  });
+ section("intel-overview","Dispositivos autorizados",'<p>Revogue um dispositivo para bloquear suas próximas solicitações. Sessões têm expiração absoluta e por inatividade.</p><button id="devicesRefresh" type="button">Atualizar dispositivos</button><div id="authorizedDevices"></div>');
+ async function devices(){
+   const result=await api("devices");el("authorizedDevices").replaceChildren();
+   for(const d of result.devices){const row=document.createElement("p");row.textContent=d.name+(d.current?" · este dispositivo":"")+" · "+(d.revoked?"revogado":d.expired?"expirado":"autorizado")+" · expira "+new Date(d.expires).toLocaleString("pt-BR")+" · visto "+new Date(d.lastSeen).toLocaleString("pt-BR");if(!d.revoked)row.append(button("Revogar dispositivo",async()=>{if(confirm("Revogar o acesso de "+d.name+"?")){await api("devices/revoke",{id:d.id,confirm:true});if(d.current){await window.finanConnection.logout().catch(()=>{});}else await devices();}}));el("authorizedDevices").append(row);}
+ }
+ el("devicesRefresh").onclick=()=>action(devices);
  window.addEventListener("finan:status",event=>render(event.detail));
 })();
 

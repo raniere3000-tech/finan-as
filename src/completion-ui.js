@@ -147,5 +147,11 @@
    for(const day of v.learning.statistics?.timeline||[]){const p=document.createElement("p");p.textContent=day.day+" · "+day.count+" eventos";el("learningEvolution").append(p);}
    for(const a of v.learning.statistics?.agents||[]){const p=document.createElement("p");p.textContent="Agente "+a.agent+" · "+a.completed+" execuções concluídas · "+a.failed+" falhas · "+a.rejections+" rejeições · "+a.falsePositives+" falsos positivos de auditoria informados";el("learningEvolution").append(p);}
  });
+ section("intel-overview","Dispositivos autorizados",'<p>Revogue um dispositivo para bloquear suas próximas solicitações. Sessões têm expiração absoluta e por inatividade.</p><button id="devicesRefresh" type="button">Atualizar dispositivos</button><div id="authorizedDevices"></div>');
+ async function devices(){
+   const result=await api("devices");el("authorizedDevices").replaceChildren();
+   for(const d of result.devices){const row=document.createElement("p");row.textContent=d.name+(d.current?" · este dispositivo":"")+" · "+(d.revoked?"revogado":d.expired?"expirado":"autorizado")+" · expira "+new Date(d.expires).toLocaleString("pt-BR")+" · visto "+new Date(d.lastSeen).toLocaleString("pt-BR");if(!d.revoked)row.append(button("Revogar dispositivo",async()=>{if(confirm("Revogar o acesso de "+d.name+"?")){await api("devices/revoke",{id:d.id,confirm:true});if(d.current){await window.finanConnection.logout().catch(()=>{});}else await devices();}}));el("authorizedDevices").append(row);}
+ }
+ el("devicesRefresh").onclick=()=>action(devices);
  window.addEventListener("finan:status",event=>render(event.detail));
 })();

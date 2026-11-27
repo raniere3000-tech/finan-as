@@ -56,7 +56,7 @@ npm test              # build + teste no computador e no celular
 
 Detalhes de arquitetura, regras do domínio e convenções: [CLAUDE.md](CLAUDE.md). Histórico das decisões: [docs/HISTORICO.md](docs/HISTORICO.md).
 
-## Servidor local Finan-as 3.5.0
+## Servidor local Finan-as 3.6.0
 
 Requer Node.js 24 ou superior e Python 3 para montar a interface.
 
@@ -68,8 +68,8 @@ npm start
 ```
 
 Abra http://127.0.0.1:8793. A chave de acesso fica em
-`~/.finan-as/access.key` e é informada na área Inteligência. Ela permanece
-somente em memória na interface. Para encerrar, use Ctrl+C no terminal do
+`~/.finan-as/access.key` e é informada na área Inteligência. Ela é usada uma vez para autorizar a chave pública do dispositivo e não é
+guardada no navegador. As solicitações seguintes usam provas da sessão. Para encerrar, use Ctrl+C no terminal do
 servidor. A porta pode ser definida por `FINAN_PORT`.
 
 O diretório privado pode ser definido por `FINAN_HOME`. O SQLite armazena um
@@ -292,3 +292,80 @@ da aplicação. Python 3 gera o HTML. Caso o runtime atual seja incompatível,
 use um runtime separado para o Finan-as. Defina `FINAN_HOME` em diretório privado
 e `FINAN_PORT` para uma porta livre distinta dos outros serviços. Validação
 no aparelho, desempenho, suspensão e permissões Android permanecem obrigatórios.
+
+## Acesso remoto seguro · 3.6.0
+
+A interface fixa continua em https://raniere3000-tech.github.io/finan-as/.
+Em Inteligência, informe o endereço HTTPS impresso pelo túnel do Finan-as,
+um nome para o dispositivo e a chave de autorização inicial de `access.key`.
+A chave original é apagada do campo e não é guardada em localStorage,
+sessionStorage ou IndexedDB. Marque **Lembrar este dispositivo** para reconectar
+após fechar o navegador. O endereço do túnel pode ser salvo e atualizado;
+a atualização confere a identidade do mesmo servidor antes de reutilizar a sessão.
+Não há serviço externo de descoberta nem compartilhamento com EstúdioClip.
+
+Cada dispositivo gera uma chave ECDSA P-256 não exportável. Quando lembrado,
+o navegador guarda a CryptoKey em IndexedDB e um identificador de sessão;
+o identificador sozinho não autentica solicitações. Toda chamada assina método,
+caminho, corpo, destino, época do servidor, horário e nonce de uso único.
+As sessões lembradas duram até 30 dias, com sete dias de inatividade; as outras
+duram até oito horas, com duas horas de inatividade, e não sobrevivem à recarga.
+A lista de dispositivos permite consultar e revogar acessos. Sair revoga a sessão
+e apaga a credencial local; se o servidor estiver offline, a interface informa
+que a revogação ainda precisa ser feita por outro dispositivo autorizado.
+
+O registro privado `device-auth.json` é independente do backup financeiro:
+guarda hashes dos identificadores, chaves públicas dos dispositivos e a identidade
+do servidor, com permissão 600. Restaurar um backup financeiro não ressuscita
+sessões revogadas. Não compartilhe esse arquivo nem a pasta privada do serviço.
+O navegador confia no código servido pela origem GitHub Pages; repositórios sob
+o mesmo domínio de usuário compartilham essa origem. A não exportabilidade da
+chave não protege contra scripts maliciosos executados nessa mesma origem.
+
+No Termux, com o servidor atualizado em execução na porta 8793 e `cloudflared`
+instalado, use somente os comandos independentes do Finan-as:
+
+```sh
+npm run tunnel:check
+npm run tunnel:start
+npm run tunnel:status
+npm run tunnel:stop
+```
+
+Equivalente: `bash scripts/termux.sh tunnel start` (ou check/status/stop).
+Nenhum comando usa `pkill`, encerra túneis de outro projeto ou altera EstúdioClip.
+O processo tem configuração, estado e log próprios dentro de `FINAN_HOME`.
+`start` retorna enquanto valida; `status` mostra a URL somente depois do sucesso.
+Antes de iniciar, o comando verifica identidade, autenticação local, bloqueio
+anônimo e CORS. Depois verifica o caminho HTTPS real, CORS e uma sessão temporária
+assinada pelo túnel e a revoga. Falhas encerram o túnel e desativam o acesso remoto.
+`stop` também reconhece e encerra um filho órfão identificado pela configuração
+exclusiva, sem selecionar processos pelo nome global.
+
+O backend permanece em loopback. O túnel encaminha a porta configurada com
+Host local; requisições remotas exigem HTTPS, política ativa e prova da sessão.
+CORS permite apenas https://raniere3000-tech.github.io e a própria interface local;
+não permite cookies entre origens nem libera `*`. A chave original não é aceita
+em endpoints privados através do túnel, somente na autorização inicial limitada.
+Há limites de tentativas de autorização e de solicitações; provas repetidas,
+alteradas, expiradas ou de outro destino são recusadas antes das operações.
+Os endpoints de identidade e preflight são públicos e não devolvem dados financeiros.
+
+Quick Tunnels mudam de endereço ao reiniciar e não têm garantia de disponibilidade;
+o endereço fixo é o da interface. Atualize o endereço salvo quando necessário.
+Referências: [Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+e [parâmetros de origem](https://developers.cloudflare.com/tunnel/reference/origin-parameters/).
+A primeira autorização do Google Drive deve ser feita pela interface local do
+Termux, para que o retorno OAuth loopback ocorra no mesmo aparelho; a sessão remota
+pode usar as integrações já autorizadas. Falhas de rede mantêm o modo offline e
+acionam reconexão com espera progressiva, sem repetir alterações financeiras.
+
+Validação automatizada: sessões, expiração, revogação, replay, corpo alterado,
+reinício, limitação, CORS, proxy HTTPS sintético, chave não exportável, recarga,
+reconexão e atualização de túnel com a origem GitHub Pages simulada. O teste do
+comando usa processos fictícios para comprovar isolamento. A conexão real com
+Cloudflare e o Android é conferida pelo comando ao iniciar no seu aparelho.
+
+```sh
+CHROME_PATH=/caminho/do/chromium node tests/remote-ui.cjs
+```

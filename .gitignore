@@ -27,3 +27,10 @@ __pycache__/
 credentials.json
 client_secret*.json
 *oauth*credentials*.json
+
+# Estado de autenticação e túnel privados
+device-auth.json
+remote.json
+tunnel-state.json
+tunnel-*.yml
+tunnel.log

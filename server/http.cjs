@@ -18,23 +18,21 @@ const token=vault.secret(vault.authPath);
 const oauth = require("./oauth.cjs").createOAuth(store, origin);
 const drive = require("./drive.cjs");
 drive.configure(oauth);
-function auth(req) {
-  const value=String(req.headers.authorization||"").replace(/^Bearer /,"");
-  return value.length===token.length&&timingSafeEqual(Buffer.from(value),Buffer.from(token));
+const sessions=require("./session.cjs").createSessions({home:vault.home,master:token,port});
+async function rawBody(req,limit=12*1024*1024){
+ if(req.finanBody)return req.finanBody;
+ if(Number(req.headers["content-length"]||0)>limit)throw Error("Requisição acima do limite.");
+ let length=0;const chunks=[];for await(const chunk of req){length+=chunk.length;if(length>limit)throw Error("Requisição acima do limite.");chunks.push(chunk);}return req.finanBody=Buffer.concat(chunks);
 }
-async function body(req) {
-  let length=0;const chunks=[];
-  for await(const chunk of req){length+=chunk.length;if(length>12*1024*1024)throw Error("Requisição acima do limite.");chunks.push(chunk);}
-  return JSON.parse(Buffer.concat(chunks).toString()||"{}");
-}
+async function body(req){return JSON.parse((await rawBody(req)).toString()||"{}");}
 const server=http.createServer(async(req,res)=>{
   res.setHeader("Cache-Control","no-store");
   res.setHeader("X-Content-Type-Options","nosniff");
   res.setHeader("Referrer-Policy","no-referrer");
   res.setHeader("X-Frame-Options","DENY");
-  const reply=(status,data)=>{res.writeHead(status,{"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(data));};
+  const reply=(status,data)=>{if(status>=400&&!req.complete)res.setHeader("Connection","close");res.writeHead(status,{"Content-Type":"application/json; charset=utf-8"});res.end(JSON.stringify(data));};
   try {
-    if(req.headers.host!=="127.0.0.1:"+port)return reply(403,{error:"Endereço inválido."});
+    const denied=sessions.cors(req,res);if(denied)return reply(denied.status,denied.status===204?undefined:denied);
     const url=new URL(req.url,origin);
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
       const cookie = String(req.headers.cookie || "").split(";").map(part=>part.trim()).find(part=>part.startsWith("finan-oauth="))?.slice(12);
@@ -43,12 +41,21 @@ const server=http.createServer(async(req,res)=>{
       return res.end();
     }
     if(url.pathname.startsWith("/api/")){
-      if(req.headers.origin&&req.headers.origin!==origin)return reply(403,{error:"Origem inválida."});
-      if(!auth(req))return reply(401,{error:"Informe a chave de acesso local."});
+      if(req.method==="GET"&&url.pathname==="/api/connection")return reply(200,sessions.metadata(req,url.searchParams.get("challenge")));
+      if(req.method==="POST"&&url.pathname==="/api/session"){
+        const b=JSON.parse((await rawBody(req,8192)).toString()||"{}");const result=sessions.pair(req,b);return reply(result.status,result);
+      }
+      const invalidCredential=sessions.precheck(req);if(invalidCredential){if(invalidCredential.status===429)res.setHeader("Retry-After","60");return reply(invalidCredential.status,invalidCredential);}
+      const requestBody=req.method==="POST"?await rawBody(req,url.pathname==="/api/restore"?vault.MAX_STATE+28:12*1024*1024):Buffer.alloc(0);
+      const authorization=sessions.authorize(req,requestBody);if(authorization.status){if(authorization.status===429)res.setHeader("Retry-After","60");return reply(authorization.status,authorization);}
+      if(req.method==="GET"&&url.pathname==="/api/security/check")return reply(200,{protocol:1,serverId:sessions.serverId,sessionProof:true,corsOrigin:require("./session.cjs").SITE,remote:sessions.context(req).remote});
+      if(req.method==="GET"&&url.pathname==="/api/devices")return reply(200,{devices:sessions.devices(authorization.id)});
+      if(req.method==="POST"&&url.pathname==="/api/devices/revoke"){const b=await body(req);if(!b.confirm)throw Error("Confirme a revogação.");sessions.revoke(b.id);return reply(200,{revoked:true});}
       if(req.method==="GET"&&url.pathname==="/api/status"){
         const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,statistics:learning.statistics(v),skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
       }
       if (req.method === "POST" && url.pathname === "/api/oauth/start") {
+        if(sessions.context(req).remote)throw Error("Autorize o Google Drive pela interface local do Termux para concluir o retorno OAuth no mesmo dispositivo.");
         const b = await body(req);
         if (!b.confirm) throw Error("Confirme o acesso mínimo aos arquivos autorizados no Drive.");
         const authorization = oauth.start();
@@ -66,10 +73,9 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==="POST"&&url.pathname==="/api/restore"){
         if(req.headers["x-finan-confirm"]!=="restore")throw Error("Confirme a restauração do cofre.");
         if(engine.busy())throw Error("Cancele ou aguarde as tarefas antes de restaurar.");
-        const chunks=[];let length=0;
-        for await(const chunk of req){length+=chunk.length;if(length>vault.MAX_STATE+28)throw Error("Backup acima do limite.");chunks.push(chunk);}
+        const restoredBody=await rawBody(req,vault.MAX_STATE+28);
         if(engine.busy())throw Error("Uma tarefa iniciou durante a leitura. Aguarde e tente novamente.");
-        store.restore(Buffer.concat(chunks),()=>{
+        store.restore(restoredBody,()=>{
           const file=path.join(vault.home,"before-restore.enc");
           const fd=fs.openSync(file,fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_TRUNC|fs.constants.O_NOFOLLOW,0o600);
           try{fs.writeFileSync(fd,store.backup());}finally{fs.closeSync(fd);}
@@ -268,6 +274,7 @@ const server=http.createServer(async(req,res)=>{
     res.end(data);
   }catch(error){reply(400,{error:error.message});}
 });
+server.requestTimeout=30000;server.headersTimeout=10000;server.maxRequestsPerSocket=200;
 server.listen(port,"127.0.0.1",()=>console.log("Finan-as disponível em "+origin));
 let lastLearningDay="";
 const poll=setInterval(()=>{engine.tick();const day=require("./calendar.cjs").dateToday();if(day!==lastLearningDay&&!store.read().jobs.some(j=>j.status==="executando")&&!require("./resources.cjs").policy(store.read().settings,require("./resources.cjs").snapshot()).learningDeferred){store.update(v=>learning.consolidate(v));lastLearningDay=day;}const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>v.settings.driveMinutes*60000&&!v.agents[1].paused){try{engine.enqueue(2);}catch(error){store.update(current=>{current.schedulerError=error.message;});}}},60000);

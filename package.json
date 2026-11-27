@@ -1,13 +1,17 @@
 {
   "name": "leitor-faturas",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "private": true,
   "description": "Leitor de faturas de cartão que roda no navegador (HTML único).",
   "scripts": {
     "build": "python3 build.py",
     "test": "python3 build.py && node tests/smoke.js",
     "start": "node server/http.cjs",
-    "test:server": "node --test tests/server.cjs tests/oauth.cjs tests/simulations.cjs tests/calendar.cjs tests/drive.cjs tests/allocations.cjs tests/completion.cjs tests/catalog.cjs tests/consolidation.cjs"
+    "test:server": "node --test tests/server.cjs tests/oauth.cjs tests/simulations.cjs tests/calendar.cjs tests/drive.cjs tests/allocations.cjs tests/completion.cjs tests/catalog.cjs tests/consolidation.cjs tests/remote.cjs tests/tunnel.cjs",
+    "tunnel:check": "node server/tunnel.cjs check",
+    "tunnel:start": "node server/tunnel.cjs start",
+    "tunnel:status": "node server/tunnel.cjs status",
+    "tunnel:stop": "node server/tunnel.cjs stop"
   },
   "devDependencies": {
     "playwright": "1.62.0"
