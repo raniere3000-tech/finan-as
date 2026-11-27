@@ -20,9 +20,9 @@ def build(data_path, out_path):
     data = json.load(open(data_path, encoding="utf-8"))
     data.setdefault("cards", {}); data.setdefault("seed", {"arquivos": [], "manuais": []})
     emb = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    tpl = tpl.replace("/*CORE-END*/", rd("src/ofx.js") + "\n/*CORE-END*/")
+    tpl = tpl.replace("/*CORE-END*/", rd("src/ofx.js") + "\n" + rd("src/allocations.js") + "\n/*CORE-END*/")
     pdf = pdf[pdf.index("/*PDF-START*/"):pdf.index("/*PDF-END*/") + len("/*PDF-END*/")]
-    out = tpl.replace("__EMB__", emb).replace("/*PDF-PLACEHOLDER*/", pdf).replace("/*APP-PLACEHOLDER*/", app + "\n" + (rd("src/intelligence.js") + "\n" + rd("src/navigation.js") + "\n" + rd("src/free-entry.js") + "\n" + rd("src/simulations.js")).replace("__CAPI_AVATAR__", "data:image/png;base64," + base64.b64encode(open(os.path.join(ROOT,"app/capi-avatar.png"),"rb").read()).decode()).replace("__CAPI__", "data:image/png;base64," + base64.b64encode(open(os.path.join(ROOT,"app/capi.png"),"rb").read()).decode()))
+    out = tpl.replace("__EMB__", emb).replace("/*PDF-PLACEHOLDER*/", pdf).replace("/*APP-PLACEHOLDER*/", app + "\n" + (rd("src/intelligence.js") + "\n" + rd("src/navigation.js") + "\n" + rd("src/free-entry.js") + "\n" + rd("src/simulations.js") + "\n" + rd("src/allocation-ui.js") + "\n" + rd("src/investment-details.js") + "\n" + rd("src/intelligence-tabs.js")).replace("__CAPI_AVATAR__", "data:image/png;base64," + base64.b64encode(open(os.path.join(ROOT,"app/capi-avatar.png"),"rb").read()).decode()).replace("__CAPI__", "data:image/png;base64," + base64.b64encode(open(os.path.join(ROOT,"app/capi.png"),"rb").read()).decode()))
     # caracteres invisíveis viram escapes para o arquivo ficar limpo
     for ch, esc in (("�", "\\uFFFD"), ("﻿", "\\ufeff"), ("­", "\\u00ad"), (" ", "\\u00a0")):
         out = out.replace(ch, esc)

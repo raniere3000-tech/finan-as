@@ -15,24 +15,25 @@ function analyze(v,id,month) {
     case 1: return {...summary,balance:summary.income-summary.expenses};
     case 3: return {review:list.filter(i=>["padrao","palpite"].includes(i.how)&&!i.edited).map(i=>({id:i.id,description:i.desc,category:i.cat,confidence:i.how==="palpite"?0.5:0}))};
     case 4: {
+      const auditList=s.rawItems.filter(i=>!i.ign&&i.m<=m&&i.mEnd>=m);
       const groups=new Map();
-      for(const i of list){const key=[core.isoD(i.date),i.desc,cents(i.val)].join("|");groups.set(key,[...(groups.get(key)||[]),i.id]);}
+      for(const i of auditList){const key=[core.isoD(i.date),i.desc,cents(i.val)].join("|");groups.set(key,[...(groups.get(key)||[]),i.id]);}
       const byCategory=new Map();
       for(const item of s.items.filter(i=>!i.ign&&i.tipo!=="Entrada"&&i.m<m&&i.m>=m-3)){
         const values=byCategory.get(item.cat)||[];values.push(cents(item.val));byCategory.set(item.cat,values);
       }
-      const anomalies=list.filter(i=>i.tipo!=="Entrada").flatMap(item=>{
+      const anomalies=auditList.filter(i=>i.tipo!=="Entrada").flatMap(item=>{
         const values=byCategory.get(item.cat)||[];
         if(values.length<5)return [];
         const ordered=[...values].sort((a,b)=>a-b),median=ordered[Math.floor(ordered.length/2)];
         return cents(item.val)>Math.max(50000,median*3)?[{id:item.id,description:item.desc,cents:cents(item.val),median,category:item.cat,evidence:values.length}]:[];
       });
       const incoming=new Map();
-      for(const item of list.filter(i=>i.kind==="extrato"&&i.tipo==="Entrada")){
+      for(const item of auditList.filter(i=>i.kind==="extrato"&&i.tipo==="Entrada")){
         const key=cents(item.val),bucket=incoming.get(key)||[];bucket.push(item);incoming.set(key,bucket);
       }
       const transfers=[];
-      for(const item of list.filter(i=>i.kind==="extrato"&&i.tipo!=="Entrada")){
+      for(const item of auditList.filter(i=>i.kind==="extrato"&&i.tipo!=="Entrada")){
         for(const counterpart of incoming.get(cents(item.val))||[]){
           if(item.file!==counterpart.file&&Math.abs(item.date-counterpart.date)<=2*86400000)transfers.push({ids:[item.id,counterpart.id],cents:cents(item.val),status:"revisão"});
           if(transfers.length>=100)break;

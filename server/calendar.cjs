@@ -40,6 +40,12 @@ function alerts(v, today = dateToday()) {
       add("reminder:"+reminder.id+":"+date,reminder.title,"Lembrete pessoal",date,date<=today?"alta":"normal");
     }
   }
+  for(const investment of v.state.invest||[]){
+    const date=investment.maturity;
+    if(validDate(date)&&date<=new Date(now.getTime()+7*86400000).toISOString().slice(0,10)){
+      add("investment:"+investment.id+":"+date,"Vencimento de "+investment.nome,"Investimentos",date,date<=today?"alta":"normal");
+    }
+  }
   const expenses = snapshot.limits;
   for (const [key,limit] of Object.entries(v.state.orc||{})) {
     if (Number.isFinite(limit) && limit>0 && (expenses[key]||0)>limit) {

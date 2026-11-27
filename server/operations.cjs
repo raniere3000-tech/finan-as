@@ -105,6 +105,23 @@ function observe(v,id,actual,complete){
   }
   return {samples:samples.length,baseline,adjusted,status:adjusted<baseline?"ajuste em revisão":"versão anterior preservada"};
 }
+function applyLearnedRule(v,id,confirm,revision){
+  init(v);
+  const knowledge=v.learning.knowledge.find(k=>k.id===id);
+  if(!knowledge||knowledge.status!=="ativo"||!knowledge.key.startsWith("category:")||knowledge.key.includes(":candidate:"))throw Error("Aprove uma regra de categoria antes de aplicá-la.");
+  const key=knowledge.key.slice(9).toLowerCase(),target=knowledge.value?.target;
+  const snapshot=core.snapshot(v.state,core.monthIndex(new Date()));
+  const valid=snapshot.configuration.cats.some(c=>c.nome===target)||snapshot.configuration.subs.some(s=>s[0]===target);
+  if(!valid||!key.trim()||key.length>160)throw Error("A categoria da regra precisa existir nos cadastros.");
+  const preview={merchant:key,target,affected:snapshot.rawItems.filter(i=>i.desc.toLowerCase().includes(key)&&!i.edited).length,rev:v.rev};
+  if(!confirm)return preview;
+  if(revision!==v.rev)throw Error("Os dados mudaram. Revise a prévia novamente.");
+  const old=(v.state.regras||[]).find(r=>r.k===key);
+  v.state.regras=(v.state.regras||[]).filter(r=>r.k!==key);
+  v.state.regras.unshift({k:key,t:target,ex:old?.ex||[],em:require("./calendar.cjs").dateToday()});
+  v.rev++;
+  return {...preview,applied:true,rev:v.rev};
+}
 function assistant(v,text,month,remember){
   init(v);
   if(typeof text!=="string"||!text.trim()||text.length>500)throw Error("Escreva uma pergunta de até 500 caracteres.");
@@ -119,4 +136,4 @@ function assistant(v,text,month,remember){
   }
   return result;
 }
-module.exports={init,validateState,customManifest,previewCustom,changeState,learnImport,freeze,observe,assistant};
+module.exports={init,validateState,customManifest,previewCustom,changeState,learnImport,freeze,observe,applyLearnedRule,assistant};

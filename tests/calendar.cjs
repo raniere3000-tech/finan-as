@@ -23,3 +23,7 @@ test("Política de recursos reduz concorrência e adia trabalho pesado sob press
  const low=policy({economic:false,concurrency:2},{rendering:false,pressure:true});
  assert.equal(low.deferHeavy,true);assert.equal(low.learningDeferred,true);
 });
+test("Vencimento de investimento usa a data declarada",()=>{
+ const v=initial();v.state.invest=[{id:"fiction",nome:"Aplicação fictícia",v:{},maturity:"2026-02-04",liquidityDays:2,declaredRisk:"baixo"}];
+ assert(calendar.alerts(v,"2026-02-02").some(a=>a.id==="investment:fiction:2026-02-04"));
+});

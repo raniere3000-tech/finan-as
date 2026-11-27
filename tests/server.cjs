@@ -72,6 +72,13 @@ test("API recusa acesso anônimo e origem externa e executa fila autenticada",as
   assert.equal((await post("settings",{concurrency:3})).status,400);
   assert.equal((await post("settings",{concurrency:2,economic:true})).status,200);
   assert.equal((await post("assistant",{text:"Quanto gastei?",month:24321,remember:true})).status,200);
+  await post("learning",{action:"consolidate"});
+  assert.equal((await post("chat/clear",{confirm:true})).status,200);
+  const cleared=await fetch(url+"status",{headers}).then(r=>r.json());
+  assert.equal(cleared.chat.length,0);
+  assert(!cleared.learning.events.some(e=>e.source==="commands"));
+  assert(!cleared.learning.knowledge.some(k=>k.key.startsWith("command:")));
+
   assert.equal((await post("feedback",{reference:"sugestao-ficticia",approved:false,context:"Avaliar depois"})).status,200);
 
  }finally{child.kill("SIGTERM");await new Promise(r=>child.once("exit",r));}

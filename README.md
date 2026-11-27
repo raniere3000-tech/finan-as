@@ -148,8 +148,28 @@ no banco privado é opcional. O modo sem servidor mantém a conversa apenas
 durante a sessão. Os dados financeiros permanecem nas funções locais quando
 o servidor está desconectado.
 
+A divisão de compras por categoria funciona no quadro de Cartões, com prévia
+e confirmação. As partes conservam o valor total, o prazo das parcelas e a
+distribuição proporcional de estornos parciais, incluindo arredondamentos.
+As compras continuam inteiras na tabela de edição. Orçamento, análise,
+relatórios e agentes usam as partes categorizadas. Alterar o valor exige
+revisar uma divisão cuja soma deixou de coincidir. Estados antigos continuam
+compatíveis. Clientes anteriores à versão 3.3 ignoram as divisões e apresentam
+os totais originais por categoria.
+
+Regras de categoria na aprendizagem podem ser aplicadas explicitamente após
+prévia. A confirmação verifica a revisão do servidor e preserva correções
+manuais dos lançamentos. A regra passa pelo categorizador já existente nas
+importações seguintes. O assistente recupera conversas autorizadas do cofre e
+oferece exclusão do histórico e das memórias derivadas correspondentes.
+Backups anteriores conservam seu conteúdo até serem excluídos pelo titular.
+
+Investimentos aceitam vencimento, prazo de liquidez e risco declarado pelo
+usuário. O Secretário inclui os vencimentos informados nos alertas. O risco
+permanece ausente até ser declarado.
+
 A navegação móvel oferece Início, Finanças, + Lançar, Inteligência e Mais.
-O desktop usa menu lateral. Lançamento por texto exige prévia e confirmação.
+O desktop usa menu lateral. Inteligência organiza Visão geral, Agentes, Alertas e Aprendizagem em subabas. Lançamento por texto exige prévia e confirmação.
 O assistente usa o avatar original da Capi. A opção de ocultar Capi também
 oculta o avatar. Open Finance, IA externa, voz e foto permanecem desativados.
 

@@ -1224,6 +1224,36 @@ function parseOfx(text) {
   return { card, account, bank, entries, balance:number(field(text,"BALAMT")), balanceDate:date(field(text,"DTASOF")) };
 }
 
+function validateAllocations(parts,total){
+  if(!Array.isArray(parts)||parts.length<2||parts.length>20)throw Error("Divida a compra em 2 a 20 partes.");
+  if(!Number.isSafeInteger(total)||total<=0)throw Error("A compra precisa ter valor positivo.");
+  const normalized=parts.map(part=>{
+    if(typeof part.cat!=="string"||!part.cat.trim()||!Number.isSafeInteger(part.cents)||part.cents<=0)throw Error("Confira categoria e valor de cada parte.");
+    return {cat:part.cat.trim(),sub:String(part.sub||""),cents:part.cents};
+  });
+  if(normalized.reduce((sum,part)=>sum+part.cents,0)!==total)throw Error("A soma das partes precisa coincidir com o valor da compra.");
+  return normalized;
+}
+function expandAllocations(items,edits){
+  return items.flatMap(item=>{
+    if(item.ign)return [item];
+    const purchase=item.val<0&&item.est==="parcial"?item.estPar:item;
+    const parts=(edits[purchase.id]||{}).allocations;
+    if(!parts)return [item];
+    let validated;
+    try{validated=validateAllocations(parts,Math.round(purchase.val*100));}
+    catch{return [{...item,allocationError:"Revise a divisão após a alteração do valor da compra."}];}
+    const amount=Math.round(Math.abs(item.val)*100);
+    let assigned=0;
+    return validated.map((part,index)=>{
+      const value=index===validated.length-1?amount-assigned:Math.floor(amount*part.cents/Math.round(purchase.val*100));
+      assigned+=value;
+      return {...item,id:item.id+"::split:"+index,allocationSource:item.id,cat:part.cat,sub:part.sub,val:(item.val<0?-value:value)/100,desc:item.desc+" · parte "+(index+1),how:"divisao"};
+    });
+  });
+}
+if(typeof module!=="undefined")module.exports={validateAllocations,expandAllocations};
+
 /*CORE-END*/
 /*PDF-START*/
 // Group pdf.js text items into visual lines (top to bottom, left to right)
@@ -1304,7 +1334,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.2";
+const VERSAO="3.3";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -1560,7 +1590,7 @@ function cardName(key){ const c=state.cartoes[key]||{}; if(c.alias) return c.ali
 const isCardKey=k=>String(k||"").includes("|");
 const isCardItem=i=>i.kind==="cartao" || (i.kind==="manual" && isCardKey(i.cardKey) && i.tipo!=="Entrada");
 function catColor(cat){ const i=cfg.cats.findIndex(c=>c.nome===cat); return PALETTE[(i<0?11:i)%PALETTE.length]; }
-let ITEMS=[], INFO=[];
+let ITEMS=[], RAW_ITEMS=[], INFO=[];
 function build(){
   let items=[]; INFO=[]; const ofxIds=new Set();
   for(const f of state.arquivos){
@@ -1601,7 +1631,15 @@ function build(){
   items.forEach(it=>{ const c=isCardItem(it) && state.cartoes[it.cardKey]; if(c && c.terceiro && !it.ign){ it.ign=true; it.terc=true; } });
   // estornos: compra devolvida e o estorno ficam zerados
   matchEstornos(items);
-  ITEMS=items;
+  for(const item of items){
+    const parts=(state.edicoes[item.id]||{}).allocations;
+    if(parts&&!item.ign){
+      try{validateAllocations(parts,Math.round(item.val*100));item.edited=true;item.how="divisao";}
+      catch{item.allocationError="Revise a divisão após mudar o valor.";}
+    }
+  }
+  RAW_ITEMS=items;
+  ITEMS=expandAllocations(items,state.edicoes);
 }
 const inM=(i,m)=>!i.ign && i.m<=m && i.mEnd>=m;
 const isOut=i=>i.tipo!=="Entrada";
@@ -1633,7 +1671,7 @@ function catOptions(selCat, selSub, entrada){
     opts.push(`<optgroup label="${esc(c.nome)}">`+(subs.length?subs:[""]).map(s=>{ const on=!found && selCat===c.nome && (selSub==null || (selSub||"")===s); if(on) found=true; return `<option value="${esc(c.nome+"||"+s)}"${on?" selected":""}>${esc(s||c.nome)}</option>`; }).join("")+`</optgroup>`); }
   return opts.join("");
 }
-function catSubSelect(it){ return `<select data-cs="${esc(it.id)}" aria-label="Categoria e subcategoria">${catOptions(it.cat, it.sub||"")}</select>`; }
+function catSubSelect(it){ if((state.edicoes[it.id]||{}).allocations)return `<span>${it.allocationError?"Revisar divisão":"Compra dividida · edite no quadro de divisão"}</span>`; return `<select data-cs="${esc(it.id)}" aria-label="Categoria e subcategoria">${catOptions(it.cat, it.sub||"")}</select>`; }
 function targetOf(t){ const s2c=subToCat(cfg); if(s2c[t]) return {cat:s2c[t],sub:t}; return {cat:t,sub:null}; }
 function ruleKey(desc){ const mk=merchant(desc).trim(); return mk.length>=3? mk : ""; }
 // grava (ou atualiza) uma regra a partir de uma descrição; devolve a chave usada
@@ -2252,20 +2290,20 @@ function rCartoes(){
   $("cFiltNote").textContent= resps.length? "Escolha o responsável e o cartão" : "Para filtrar por pessoa, preencha o responsável em Dados › Cartões";
   $("cResp").onchange=()=>{ selResp=$("cResp").value; selCard=""; render(); };
   $("cCard").onchange=()=>{ selCard=$("cCard").value; render(); };
-  const list=ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m));
+  const list=RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m));
   const tot=list.reduce((s,i)=>s+i.val,0);
   $("cTot").textContent=BRL.format(tot); $("cTotSub").textContent=selCards.size===keys.length?"todos os cartões":[...selCards].map(cardName).join(", ")||"nenhum cartão escolhido";
   $("cQtd").textContent=list.filter(i=>i.m===m && i.val>0).length;
   $("cParc").textContent=BRL.format(list.filter(i=>i.N>1).reduce((s,i)=>s+i.val,0));
-  $("cNext").textContent=BRL.format(ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m+1)).reduce((s,i)=>s+i.val,0));
-  const ccats=group(list,i=>i.cat,null,i=>catColor(i.cat));
+  $("cNext").textContent=BRL.format(RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m+1)).reduce((s,i)=>s+i.val,0));
+  const ccats=group(ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m)),i=>i.cat,null,i=>catColor(i.cat));
   $("cCats").innerHTML=barsHTML(ccats, tot);
   $("cDonut").innerHTML=donutSVG(ccats.map(c=>Object.assign({},c,{k:c.k,label:c.label||c.k,c:c.c||catColor(c.k)})), tot).replace("total de saídas","fatura do mês");
   $("cDonut").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ selCat=b.dataset.k; go("analise",true); });
   $("cCats").querySelectorAll("[data-k]").forEach(b=>{ b.style.cursor="pointer"; b.onclick=()=>{ selCat=b.dataset.k; go("analise",true); }; });
   const q=$("cQ").value.trim().toLowerCase();
   caRender(keys);
-  const base=ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&(i.ign? i.m===m : inM(i,m)));
+  const base=RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&(i.ign? i.m===m : inM(i,m)));
   const nRev=base.filter(needsReview).length; $("cRevN").textContent=nRev; if(revMode&&!nRev) revMode=false;
   const nEst=base.filter(i=>i.est).length; $("cEstN").textContent=nEst; $("cEst").hidden=!nEst; if(estMode&&!nEst) estMode=false;
   $("cAll").setAttribute("aria-pressed",!revMode&&!estMode); $("cRev").setAttribute("aria-pressed",revMode); $("cEst").setAttribute("aria-pressed",estMode);
@@ -2290,11 +2328,11 @@ function rCartoes(){
   bindCatSelects($("cTx"));
   $("cTx").querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mdel, rec=state.manuais.find(x=>x.id===id); if(!rec) return;
     state.manuais=state.manuais.filter(x=>x.id!==id); save(); render(); toast(`Excluído: ${esc(rec.desc)}.`,[{label:"Desfazer",run:()=>{ state.manuais.push(rec); save(); render(); }}]); });
-  $("cTx").querySelectorAll("[data-ne],[data-se]").forEach(b=>b.onclick=()=>{ const id=b.dataset.ne||b.dataset.se, it=ITEMS.find(x=>x.id===id); if(!it) return;
-    const ids=b.dataset.ne? ITEMS.filter(x=>x.estGrp&&x.estGrp===it.estGrp).map(x=>x.id) : [id]; if(!ids.length) ids.push(id);
+  $("cTx").querySelectorAll("[data-ne],[data-se]").forEach(b=>b.onclick=()=>{ const id=b.dataset.ne||b.dataset.se, it=RAW_ITEMS.find(x=>x.id===id); if(!it) return;
+    const ids=b.dataset.ne? RAW_ITEMS.filter(x=>x.estGrp&&x.estGrp===it.estGrp).map(x=>x.id) : [id]; if(!ids.length) ids.push(id);
     ids.forEach(k=>{ state.edicoes[k]=state.edicoes[k]||{}; if(b.dataset.ne) state.edicoes[k].naoEst=true; else delete state.edicoes[k].naoEst; });
     save(); render(); toast(b.dataset.ne? "Ok, não é estorno: voltou a contar normalmente." : "Vou procurar o estorno desta compra de novo.",[{label:"Desfazer",run:()=>{ ids.forEach(k=>{ const e=state.edicoes[k]; if(!e) return; if(b.dataset.ne) delete e.naoEst; else e.naoEst=true; }); save(); render(); }}]); });
-  $("cTx").querySelectorAll("[data-v]").forEach(inp=>inp.onchange=()=>{ const id=inp.dataset.v, it=ITEMS.find(x=>x.id===id); if(!it) return; const v=parseValue(inp.value,false);
+  $("cTx").querySelectorAll("[data-v]").forEach(inp=>inp.onchange=()=>{ const id=inp.dataset.v, it=RAW_ITEMS.find(x=>x.id===id); if(!it) return; const v=parseValue(inp.value,false);
     if(isNaN(v)||v<0){ inp.value=fmtNum(it.val); return; }
     state.edicoes[id]=state.edicoes[id]||{}; if(Math.abs(v-it.val0)<0.005) delete state.edicoes[id].val; else state.edicoes[id].val=Math.round(v*100)/100;
     if(v===0){ delete state.edicoes[id].val; state.edicoes[id].ign=true; }
@@ -2802,6 +2840,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   if(cover){cover.querySelector("img").hidden=hide;document.getElementById("hideCapi").onclick=()=>{const image=cover.querySelector("img");image.hidden=!image.hidden;localStorage.setItem("finan-hide-capi",image.hidden?"1":"0");avatar.hidden=image.hidden;};}
   const connection=document.createElement("span");connection.className="pill";connection.id="serverConnection";connection.setAttribute("role","status");connection.textContent="Servidor desconectado";document.querySelector(".brand").append(connection);
   window.addEventListener("offline",()=>{connection.textContent="Offline · funções locais disponíveis";});
+  const renderedChats=new Set();
   let key="",rev=null;
   const el=id=>document.getElementById(id);
   async function api(url,data){
@@ -2824,6 +2863,15 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
         for(const [action,label] of [["approve","Aprovar"],["reject","Rejeitar"],["edit","Editar"],["rollback","Desfazer"],["delete","Excluir"]]){
           const button=document.createElement("button");button.textContent=label;
           button.onclick=()=>act(async()=>{if(action==="delete"&&!confirm("Excluir este aprendizado e bloquear sua reaprendizagem?"))return;const edited=action==="edit"?prompt("Novo valor"):undefined;if(action==="edit"&&edited===null)return;await api("learning",{action,id:knowledge.id,value:edited});refresh();});row.append(button);
+        }
+        if(knowledge.key.startsWith("category:")&&knowledge.status==="ativo"){
+          const apply=document.createElement("button");apply.type="button";apply.textContent="Aplicar regra com prévia";
+          apply.onclick=()=>act(async()=>{
+            const preview=await api("learning/apply",{id:knowledge.id});
+            if(confirm("Aplicar "+preview.target+" para "+preview.merchant+"? "+preview.affected+" lançamentos sem correção manual podem ser reclassificados.")){
+              await api("learning/apply",{id:knowledge.id,confirm:true,rev:preview.rev});refresh();
+            }
+          });row.append(apply);
         }
         el("learningList").append(row);
       }
@@ -2851,6 +2899,13 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
       el("learningPause").onclick=()=>act(async()=>{await api("learning",{action:"settings",mode:value.learning.mode,paused:!value.learning.paused});refresh();});
       el("finanResults").textContent=value.jobs.slice(-5).map(job=>"Agente "+job.agent+" · "+job.status+"\n"+(job.error||formatResult(job.output||{}))).join("\n\n");
       renderOperations(value);
+      for(const chat of value.chat||[]){
+        if(renderedChats.has(chat.id))continue;
+        renderedChats.add(chat.id);
+        const question=document.createElement("p");question.textContent=chat.query;
+        const answer=document.createElement("pre");answer.style.whiteSpace="pre-wrap";answer.textContent=formatResult(chat.output)+"\n"+chat.source+" · "+fmtMLong(chat.month);
+        el("assistantHistory").append(question,answer);
+      }
     }catch(error){connection.textContent="Servidor desconectado";el("finanStatus").textContent=error.message;}
   }
   async function act(fn){try{await fn();}catch(e){el("finanStatus").textContent=e.message;}}
@@ -2972,10 +3027,15 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     if(confirm("Prévia sintética\n"+formatResult(preview.result)+"\nAtivar "+name+"?")){await api("custom",{action:"save",manifest,confirm:true});refresh();}
   });
   const dialog=document.createElement("dialog");dialog.id="assistantDialog";
-  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><p>Modo local · IA externa desligada</p>';
+  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><button id="assistantClear" type="button">Limpar histórico</button><p>Modo local · IA externa desligada</p>';
   document.body.append(dialog);
   assistant.onclick=()=>dialog.showModal();
   el("assistantClose").onclick=()=>dialog.close();
+  el("assistantClear").onclick=()=>act(async()=>{
+    if(!confirm("Apagar o histórico desta sessão e a conversa guardada no servidor? Backups antigos conservam versões anteriores."))return;
+    if(key)await api("chat/clear",{confirm:true});
+    renderedChats.clear();el("assistantHistory").replaceChildren();
+  });
   el("assistantForm").onsubmit=async event=>{
     event.preventDefault();
     const text=el("assistantQuestion").value;
@@ -2983,6 +3043,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     try{
       if(key){
         const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked});
+        renderedChats.add(result.id);
         const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
       }else{
         build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);
@@ -3155,6 +3216,122 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     catch(error){el("simulationResult").textContent=error.message;}
   };
   render();
+})();
+
+(function(){
+ const section=document.createElement("section");section.className="panel";
+ section.innerHTML='<header><h2>Dividir compra por categoria</h2></header><p>A divisão mantém o total e as parcelas. Estornos parciais são distribuídos proporcionalmente.</p><label>Compra do mês<select id="allocationItem"></select></label><form id="allocationForm"><div id="allocationRows"></div><button type="button" id="allocationAdd">Adicionar parte</button><button type="submit">Ver prévia</button><button type="button" id="allocationRemove">Remover divisão</button></form><div id="allocationPreview" role="status"></div>';
+ document.getElementById("v-cartoes").append(section);
+ const el=id=>document.getElementById(id);
+ function add(part={}){
+  if(el("allocationRows").children.length>=20)return;
+  const row=document.createElement("div");row.className="form";
+  const category=document.createElement("select");category.setAttribute("aria-label","Categoria da parte");category.innerHTML=catOptions(part.cat,part.sub);
+  const input=document.createElement("input");input.setAttribute("aria-label","Valor da parte em reais");input.inputMode="decimal";input.placeholder="Valor em R$";input.value=part.cents?fmtNum(part.cents/100):"";
+  const remove=document.createElement("button");remove.type="button";remove.textContent="Remover parte";remove.onclick=()=>row.remove();
+  row.append(category,input,remove);el("allocationRows").append(row);
+ }
+ function current(){return RAW_ITEMS.find(i=>i.id===el("allocationItem").value);}
+ function load(){
+  const item=current();el("allocationRows").replaceChildren();el("allocationPreview").replaceChildren();
+  const parts=item&&(state.edicoes[item.id]||{}).allocations;
+  if(parts)parts.forEach(add);else {add({cat:item?.cat,sub:item?.sub});add();}
+ }
+ function update(){
+  const before=el("allocationItem").value;
+  el("allocationItem").replaceChildren();
+  for(const item of RAW_ITEMS.filter(i=>inM(i,selMonth)&&i.val>0)){
+   const option=document.createElement("option");option.value=item.id;option.textContent=item.desc+" · "+BRL.format(item.val);el("allocationItem").append(option);
+  }
+  if([...el("allocationItem").options].some(o=>o.value===before))el("allocationItem").value=before;
+  load();
+ }
+ el("allocationItem").onchange=load;el("allocationAdd").onclick=()=>add();
+ el("allocationForm").onsubmit=event=>{
+  event.preventDefault();
+  const item=current(),out=el("allocationPreview");out.replaceChildren();
+  if(!item){out.textContent="Escolha uma compra.";return;}
+  try{
+   const parts=validateAllocations([...el("allocationRows").children].map(row=>{
+    const [cat,sub]=row.querySelector("select").value.split("||");
+    return {cat,sub,cents:Math.round(parseValue(row.querySelector("input").value,false)*100)};
+   }),Math.round(item.val*100));
+   const text=document.createElement("p");text.textContent=parts.map(p=>(p.sub||p.cat)+" "+BRL.format(p.cents/100)).join(" · ");
+   const button=document.createElement("button");button.type="button";button.textContent="Confirmar divisão";
+   button.onclick=()=>{state.edicoes[item.id]={...(state.edicoes[item.id]||{}),allocations:parts};save();render();toast("Divisão aplicada. Salve a cópia no servidor para atualizar os agentes.");};
+   out.append(text,button);
+  }catch(error){out.textContent=error.message;}
+ };
+ el("allocationRemove").onclick=()=>{
+  const item=current();if(!item||!confirm("Remover a divisão desta compra?"))return;
+  if(state.edicoes[item.id])delete state.edicoes[item.id].allocations;
+  save();render();
+ };
+ const original=window.render;window.render=function(){original();if(tab==="cartoes")update();};
+ update();
+})();
+
+(function(){
+ const panel=document.createElement("section");panel.className="panel";
+ panel.innerHTML='<header><h2>Liquidez e vencimento</h2></header><p>Preencha os dados declarados do investimento para acompanhar prazos e alertas.</p><form id="investmentDetails" class="form"><label>Investimento<select id="investmentDetailId"></select></label><label>Vencimento opcional<input id="investmentMaturity" type="date"></label><label>Prazo de liquidez em dias<input id="investmentLiquidity" type="number" min="0" max="36500" step="1"></label><label>Risco declarado<select id="investmentRisk"><option value="">Não informado</option><option value="baixo">Baixo</option><option value="medio">Médio</option><option value="alto">Alto</option></select></label><button>Salvar dados declarados</button></form><p id="investmentDetailStatus" role="status"></p>';
+ document.getElementById("v-invest").append(panel);
+ const el=id=>document.getElementById(id);
+ function load(){
+  const item=(state.invest||[]).find(i=>i.id===el("investmentDetailId").value);
+  el("investmentMaturity").value=item?.maturity||"";el("investmentLiquidity").value=item?.liquidityDays??"";el("investmentRisk").value=item?.declaredRisk||"";
+ }
+ function update(){
+  const selected=el("investmentDetailId").value;
+  el("investmentDetailId").replaceChildren();
+  for(const item of state.invest||[]){const option=document.createElement("option");option.value=item.id;option.textContent=item.nome;el("investmentDetailId").append(option);}
+  if((state.invest||[]).some(i=>i.id===selected))el("investmentDetailId").value=selected;
+  load();
+ }
+ el("investmentDetailId").onchange=load;
+ el("investmentDetails").onsubmit=event=>{
+  event.preventDefault();const item=(state.invest||[]).find(i=>i.id===el("investmentDetailId").value);
+  if(!item){el("investmentDetailStatus").textContent="Cadastre um investimento primeiro.";return;}
+  const liquidity=el("investmentLiquidity").value;
+  if(liquidity!==""&&(!Number.isInteger(Number(liquidity))||Number(liquidity)<0)){el("investmentDetailStatus").textContent="Confira o prazo de liquidez.";return;}
+  if(!confirm("Salvar os dados declarados deste investimento?"))return;
+  item.maturity=el("investmentMaturity").value||null;item.liquidityDays=liquidity===""?null:Number(liquidity);item.declaredRisk=el("investmentRisk").value||null;
+  save();el("investmentDetailStatus").textContent="Dados salvos. Atualize a cópia no servidor para gerar os alertas.";
+ };
+ const original=window.render;window.render=function(){original();if(tab==="invest")update();};
+ update();
+})();
+
+(function(){
+ const tools=document.getElementById("finanTools");
+ const tabs=document.createElement("nav");tabs.className="row";tabs.setAttribute("aria-label","Áreas da inteligência");
+ const names={overview:"Visão geral",agents:"Agentes",alerts:"Alertas",learning:"Aprendizagem"};
+ const panels={};
+ for(const [key,name] of Object.entries(names)){
+  const panel=document.createElement("div");panel.id="intel-"+key;panels[key]=panel;
+  const button=document.createElement("button");button.type="button";button.textContent=name;button.dataset.intel=key;button.onclick=()=>select(key);tabs.append(button);
+ }
+ const headings={"Relatórios":"overview","Aprendizagem":"learning","Resultados":"agents","Automação e servidor":"overview","Alertas":"alerts","Lembretes pessoais":"alerts","Agentes personalizados":"agents","Previsões e resultados":"overview","Tarefas em andamento":"agents","Fontes da aprendizagem":"learning"};
+ let current="overview";
+ for(const child of [...tools.children]){
+  if(child.tagName==="H3")current=headings[child.textContent]||"overview";
+  const target=child.id==="finanAgents"?"agents":child.querySelector("#simulationForm")?"overview":current;
+  panels[target].append(child);
+ }
+ tools.append(...Object.values(panels));tools.before(tabs);
+ function select(key){
+  for(const [name,panel] of Object.entries(panels))panel.hidden=name!==key;
+  for(const button of tabs.children)button.setAttribute("aria-pressed",String(button.dataset.intel===key));
+ }
+ function report(){
+  document.getElementById("finanOpen").click();select("overview");
+  document.getElementById("reportPeriod").scrollIntoView({block:"center"});
+ }
+ document.getElementById("moreReports").onclick=report;
+ for(const button of document.querySelectorAll("nav.tabs button"))if(button.textContent==="Relatórios")button.onclick=report;
+ const agents=document.createElement("button");agents.type="button";agents.textContent="Agentes";agents.onclick=()=>{document.getElementById("finanOpen").click();select("agents");};document.querySelector("nav.tabs .wrap").append(agents);
+ tabs.hidden=tools.hidden;
+ new MutationObserver(()=>{tabs.hidden=tools.hidden;}).observe(tools,{attributes:true,attributeFilter:["hidden"]});
+ select("overview");
 })();
 
 </script>

@@ -14,6 +14,7 @@ const code = [
   base.replace("__EMB__", JSON.stringify(defaults)),
   src("pdf-lines.js").split("/*PDF-START*/")[1].split("/*PDF-END*/")[0],
   src("ofx.js"),
+  src("allocations.js"),
   'const isoD=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");',
   snippet("const blank=", "// dados de exemplo"),
   snippet("function descM", "// ---------------- render"),
@@ -21,7 +22,7 @@ const code = [
   snippet("function orc()", "function rOrc"),
   snippet("function invs()", "function ivChart"),
   snippet("const GRP=", "let selGrp=null"),
-  'globalThis.core = { blank, parseRows, linesToRows, parseOfx, pdfItemsToLines, pdfLinesToCsv, merchant, monthIndex, isoD, snapshot(s, m) { state=JSON.parse(JSON.stringify(s)); applyCfg(); build(); return {items:ITEMS, info:INFO, budget:calcMetas(m), limits:obGasto(m), economy:diagCalc(m), investments:ivTotal(m), contributions:ivAportes(m), holdings:invs().map(iv=>({name:iv.nome,type:iv.tipo,goal:iv.meta,...ivAt(iv,m)}))}; } };'
+  'globalThis.core = { blank, parseRows, linesToRows, parseOfx, pdfItemsToLines, pdfLinesToCsv, merchant, monthIndex, isoD, snapshot(s, m) { state=JSON.parse(JSON.stringify(s)); applyCfg(); build(); return {items:ITEMS, rawItems:RAW_ITEMS, configuration:{cats:cfg.cats,subs:cfg.subs}, info:INFO, budget:calcMetas(m), limits:obGasto(m), economy:diagCalc(m), investments:ivTotal(m), contributions:ivAportes(m), holdings:invs().map(iv=>({name:iv.nome,type:iv.tipo,goal:iv.meta,maturity:iv.maturity||null,liquidityDays:iv.liquidityDays??null,declaredRisk:iv.declaredRisk||null,...ivAt(iv,m)}))}; } };'
 ].join("\n");
 vm.runInContext(code, context, { filename: "núcleo-compatível.js" });
 

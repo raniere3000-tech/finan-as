@@ -39,6 +39,7 @@ const assert=require("node:assert/strict");
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Simulador "+kind+" respeita a largura do celular");
   }
 
+  await page.click('[data-intel="learning"]');
   await page.click("#learningMode");
   await page.selectOption("#learningMode","diário");
   await page.waitForTimeout(200);

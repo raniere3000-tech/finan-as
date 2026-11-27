@@ -18,7 +18,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.2";
+const VERSAO="3.3";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -274,7 +274,7 @@ function cardName(key){ const c=state.cartoes[key]||{}; if(c.alias) return c.ali
 const isCardKey=k=>String(k||"").includes("|");
 const isCardItem=i=>i.kind==="cartao" || (i.kind==="manual" && isCardKey(i.cardKey) && i.tipo!=="Entrada");
 function catColor(cat){ const i=cfg.cats.findIndex(c=>c.nome===cat); return PALETTE[(i<0?11:i)%PALETTE.length]; }
-let ITEMS=[], INFO=[];
+let ITEMS=[], RAW_ITEMS=[], INFO=[];
 function build(){
   let items=[]; INFO=[]; const ofxIds=new Set();
   for(const f of state.arquivos){
@@ -315,7 +315,15 @@ function build(){
   items.forEach(it=>{ const c=isCardItem(it) && state.cartoes[it.cardKey]; if(c && c.terceiro && !it.ign){ it.ign=true; it.terc=true; } });
   // estornos: compra devolvida e o estorno ficam zerados
   matchEstornos(items);
-  ITEMS=items;
+  for(const item of items){
+    const parts=(state.edicoes[item.id]||{}).allocations;
+    if(parts&&!item.ign){
+      try{validateAllocations(parts,Math.round(item.val*100));item.edited=true;item.how="divisao";}
+      catch{item.allocationError="Revise a divisão após mudar o valor.";}
+    }
+  }
+  RAW_ITEMS=items;
+  ITEMS=expandAllocations(items,state.edicoes);
 }
 const inM=(i,m)=>!i.ign && i.m<=m && i.mEnd>=m;
 const isOut=i=>i.tipo!=="Entrada";
@@ -347,7 +355,7 @@ function catOptions(selCat, selSub, entrada){
     opts.push(`<optgroup label="${esc(c.nome)}">`+(subs.length?subs:[""]).map(s=>{ const on=!found && selCat===c.nome && (selSub==null || (selSub||"")===s); if(on) found=true; return `<option value="${esc(c.nome+"||"+s)}"${on?" selected":""}>${esc(s||c.nome)}</option>`; }).join("")+`</optgroup>`); }
   return opts.join("");
 }
-function catSubSelect(it){ return `<select data-cs="${esc(it.id)}" aria-label="Categoria e subcategoria">${catOptions(it.cat, it.sub||"")}</select>`; }
+function catSubSelect(it){ if((state.edicoes[it.id]||{}).allocations)return `<span>${it.allocationError?"Revisar divisão":"Compra dividida · edite no quadro de divisão"}</span>`; return `<select data-cs="${esc(it.id)}" aria-label="Categoria e subcategoria">${catOptions(it.cat, it.sub||"")}</select>`; }
 function targetOf(t){ const s2c=subToCat(cfg); if(s2c[t]) return {cat:s2c[t],sub:t}; return {cat:t,sub:null}; }
 function ruleKey(desc){ const mk=merchant(desc).trim(); return mk.length>=3? mk : ""; }
 // grava (ou atualiza) uma regra a partir de uma descrição; devolve a chave usada
@@ -966,20 +974,20 @@ function rCartoes(){
   $("cFiltNote").textContent= resps.length? "Escolha o responsável e o cartão" : "Para filtrar por pessoa, preencha o responsável em Dados › Cartões";
   $("cResp").onchange=()=>{ selResp=$("cResp").value; selCard=""; render(); };
   $("cCard").onchange=()=>{ selCard=$("cCard").value; render(); };
-  const list=ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m));
+  const list=RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m));
   const tot=list.reduce((s,i)=>s+i.val,0);
   $("cTot").textContent=BRL.format(tot); $("cTotSub").textContent=selCards.size===keys.length?"todos os cartões":[...selCards].map(cardName).join(", ")||"nenhum cartão escolhido";
   $("cQtd").textContent=list.filter(i=>i.m===m && i.val>0).length;
   $("cParc").textContent=BRL.format(list.filter(i=>i.N>1).reduce((s,i)=>s+i.val,0));
-  $("cNext").textContent=BRL.format(ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m+1)).reduce((s,i)=>s+i.val,0));
-  const ccats=group(list,i=>i.cat,null,i=>catColor(i.cat));
+  $("cNext").textContent=BRL.format(RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m+1)).reduce((s,i)=>s+i.val,0));
+  const ccats=group(ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m)),i=>i.cat,null,i=>catColor(i.cat));
   $("cCats").innerHTML=barsHTML(ccats, tot);
   $("cDonut").innerHTML=donutSVG(ccats.map(c=>Object.assign({},c,{k:c.k,label:c.label||c.k,c:c.c||catColor(c.k)})), tot).replace("total de saídas","fatura do mês");
   $("cDonut").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{ selCat=b.dataset.k; go("analise",true); });
   $("cCats").querySelectorAll("[data-k]").forEach(b=>{ b.style.cursor="pointer"; b.onclick=()=>{ selCat=b.dataset.k; go("analise",true); }; });
   const q=$("cQ").value.trim().toLowerCase();
   caRender(keys);
-  const base=ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&(i.ign? i.m===m : inM(i,m)));
+  const base=RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&(i.ign? i.m===m : inM(i,m)));
   const nRev=base.filter(needsReview).length; $("cRevN").textContent=nRev; if(revMode&&!nRev) revMode=false;
   const nEst=base.filter(i=>i.est).length; $("cEstN").textContent=nEst; $("cEst").hidden=!nEst; if(estMode&&!nEst) estMode=false;
   $("cAll").setAttribute("aria-pressed",!revMode&&!estMode); $("cRev").setAttribute("aria-pressed",revMode); $("cEst").setAttribute("aria-pressed",estMode);
@@ -1004,11 +1012,11 @@ function rCartoes(){
   bindCatSelects($("cTx"));
   $("cTx").querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mdel, rec=state.manuais.find(x=>x.id===id); if(!rec) return;
     state.manuais=state.manuais.filter(x=>x.id!==id); save(); render(); toast(`Excluído: ${esc(rec.desc)}.`,[{label:"Desfazer",run:()=>{ state.manuais.push(rec); save(); render(); }}]); });
-  $("cTx").querySelectorAll("[data-ne],[data-se]").forEach(b=>b.onclick=()=>{ const id=b.dataset.ne||b.dataset.se, it=ITEMS.find(x=>x.id===id); if(!it) return;
-    const ids=b.dataset.ne? ITEMS.filter(x=>x.estGrp&&x.estGrp===it.estGrp).map(x=>x.id) : [id]; if(!ids.length) ids.push(id);
+  $("cTx").querySelectorAll("[data-ne],[data-se]").forEach(b=>b.onclick=()=>{ const id=b.dataset.ne||b.dataset.se, it=RAW_ITEMS.find(x=>x.id===id); if(!it) return;
+    const ids=b.dataset.ne? RAW_ITEMS.filter(x=>x.estGrp&&x.estGrp===it.estGrp).map(x=>x.id) : [id]; if(!ids.length) ids.push(id);
     ids.forEach(k=>{ state.edicoes[k]=state.edicoes[k]||{}; if(b.dataset.ne) state.edicoes[k].naoEst=true; else delete state.edicoes[k].naoEst; });
     save(); render(); toast(b.dataset.ne? "Ok, não é estorno: voltou a contar normalmente." : "Vou procurar o estorno desta compra de novo.",[{label:"Desfazer",run:()=>{ ids.forEach(k=>{ const e=state.edicoes[k]; if(!e) return; if(b.dataset.ne) delete e.naoEst; else e.naoEst=true; }); save(); render(); }}]); });
-  $("cTx").querySelectorAll("[data-v]").forEach(inp=>inp.onchange=()=>{ const id=inp.dataset.v, it=ITEMS.find(x=>x.id===id); if(!it) return; const v=parseValue(inp.value,false);
+  $("cTx").querySelectorAll("[data-v]").forEach(inp=>inp.onchange=()=>{ const id=inp.dataset.v, it=RAW_ITEMS.find(x=>x.id===id); if(!it) return; const v=parseValue(inp.value,false);
     if(isNaN(v)||v<0){ inp.value=fmtNum(it.val); return; }
     state.edicoes[id]=state.edicoes[id]||{}; if(Math.abs(v-it.val0)<0.005) delete state.edicoes[id].val; else state.edicoes[id].val=Math.round(v*100)/100;
     if(v===0){ delete state.edicoes[id].val; state.edicoes[id].ign=true; }

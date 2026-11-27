@@ -68,6 +68,10 @@ const server=http.createServer(async(req,res)=>{
         if(!b.confirm||!b.state||b.state.versao!==3||!Array.isArray(b.state.arquivos)||!Array.isArray(b.state.manuais)||!b.state.cartoes||!b.state.edicoes)throw Error("Estado inválido ou confirmação ausente.");
         store.update(v=>{if(b.rev!==v.rev)throw Error("Conflito de versão. Revise as duas cópias.");operations.changeState(v,b.state);});return reply(200,{rev:store.read().rev});
       }
+      if(req.method==="POST"&&url.pathname==="/api/learning/apply"){
+        const b=await body(req);
+        return reply(200,store.update(v=>operations.applyLearnedRule(v,b.id,!!b.confirm,b.rev)));
+      }
       if(req.method==="POST"&&url.pathname==="/api/learning"){
         const b=await body(req);
         store.update(v=>{
@@ -96,6 +100,18 @@ const server=http.createServer(async(req,res)=>{
         if(typeof b.reference!=="string"||b.reference.length>120||typeof b.approved!=="boolean")throw Error("Feedback inválido.");
         store.update(v=>learning.record(v,{source:b.approved?"approved":"rejected",agent:1,reference:b.reference,key:"feedback:"+b.reference,value:{approved:b.approved,context:String(b.context||"").slice(0,300)},type:"episódica"}));
         return reply(200,{ok:true});
+      }
+      if(req.method==="POST"&&url.pathname==="/api/chat/clear"){
+        const b=await body(req);if(!b.confirm)throw Error("Confirme a exclusão do histórico.");
+        store.update(v=>{
+          const references=new Set(v.chat.map(c=>c.id)),l=learning.init(v);
+          const removed=l.events.filter(e=>e.source==="commands"&&references.has(e.reference));
+          const ids=new Set(removed.map(e=>e.id)),consumed=new Set(l.events.slice(0,l.cursor).map(e=>e.id));
+          l.events=l.events.filter(e=>!ids.has(e.id));
+          l.cursor=l.events.filter(e=>consumed.has(e.id)).length;
+          l.knowledge=l.knowledge.filter(k=>!k.evidence.some(id=>ids.has(id)));
+          l.blocked.push(...removed.map(e=>e.key));v.chat=[];
+        });return reply(200,{ok:true});
       }
       if(req.method==="POST"&&url.pathname==="/api/assistant"){
         const b=await body(req);if(!Number.isInteger(b.month)||b.month<22800||b.month>26400)throw Error("Mês inválido.");return reply(200,store.update(v=>operations.assistant(v,b.text,b.month,!!b.remember)));

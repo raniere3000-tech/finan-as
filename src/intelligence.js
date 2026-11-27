@@ -13,6 +13,7 @@
   if(cover){cover.querySelector("img").hidden=hide;document.getElementById("hideCapi").onclick=()=>{const image=cover.querySelector("img");image.hidden=!image.hidden;localStorage.setItem("finan-hide-capi",image.hidden?"1":"0");avatar.hidden=image.hidden;};}
   const connection=document.createElement("span");connection.className="pill";connection.id="serverConnection";connection.setAttribute("role","status");connection.textContent="Servidor desconectado";document.querySelector(".brand").append(connection);
   window.addEventListener("offline",()=>{connection.textContent="Offline · funções locais disponíveis";});
+  const renderedChats=new Set();
   let key="",rev=null;
   const el=id=>document.getElementById(id);
   async function api(url,data){
@@ -35,6 +36,15 @@
         for(const [action,label] of [["approve","Aprovar"],["reject","Rejeitar"],["edit","Editar"],["rollback","Desfazer"],["delete","Excluir"]]){
           const button=document.createElement("button");button.textContent=label;
           button.onclick=()=>act(async()=>{if(action==="delete"&&!confirm("Excluir este aprendizado e bloquear sua reaprendizagem?"))return;const edited=action==="edit"?prompt("Novo valor"):undefined;if(action==="edit"&&edited===null)return;await api("learning",{action,id:knowledge.id,value:edited});refresh();});row.append(button);
+        }
+        if(knowledge.key.startsWith("category:")&&knowledge.status==="ativo"){
+          const apply=document.createElement("button");apply.type="button";apply.textContent="Aplicar regra com prévia";
+          apply.onclick=()=>act(async()=>{
+            const preview=await api("learning/apply",{id:knowledge.id});
+            if(confirm("Aplicar "+preview.target+" para "+preview.merchant+"? "+preview.affected+" lançamentos sem correção manual podem ser reclassificados.")){
+              await api("learning/apply",{id:knowledge.id,confirm:true,rev:preview.rev});refresh();
+            }
+          });row.append(apply);
         }
         el("learningList").append(row);
       }
@@ -62,6 +72,13 @@
       el("learningPause").onclick=()=>act(async()=>{await api("learning",{action:"settings",mode:value.learning.mode,paused:!value.learning.paused});refresh();});
       el("finanResults").textContent=value.jobs.slice(-5).map(job=>"Agente "+job.agent+" · "+job.status+"\n"+(job.error||formatResult(job.output||{}))).join("\n\n");
       renderOperations(value);
+      for(const chat of value.chat||[]){
+        if(renderedChats.has(chat.id))continue;
+        renderedChats.add(chat.id);
+        const question=document.createElement("p");question.textContent=chat.query;
+        const answer=document.createElement("pre");answer.style.whiteSpace="pre-wrap";answer.textContent=formatResult(chat.output)+"\n"+chat.source+" · "+fmtMLong(chat.month);
+        el("assistantHistory").append(question,answer);
+      }
     }catch(error){connection.textContent="Servidor desconectado";el("finanStatus").textContent=error.message;}
   }
   async function act(fn){try{await fn();}catch(e){el("finanStatus").textContent=e.message;}}
@@ -183,10 +200,15 @@
     if(confirm("Prévia sintética\n"+formatResult(preview.result)+"\nAtivar "+name+"?")){await api("custom",{action:"save",manifest,confirm:true});refresh();}
   });
   const dialog=document.createElement("dialog");dialog.id="assistantDialog";
-  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><p>Modo local · IA externa desligada</p>';
+  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><button id="assistantClear" type="button">Limpar histórico</button><p>Modo local · IA externa desligada</p>';
   document.body.append(dialog);
   assistant.onclick=()=>dialog.showModal();
   el("assistantClose").onclick=()=>dialog.close();
+  el("assistantClear").onclick=()=>act(async()=>{
+    if(!confirm("Apagar o histórico desta sessão e a conversa guardada no servidor? Backups antigos conservam versões anteriores."))return;
+    if(key)await api("chat/clear",{confirm:true});
+    renderedChats.clear();el("assistantHistory").replaceChildren();
+  });
   el("assistantForm").onsubmit=async event=>{
     event.preventDefault();
     const text=el("assistantQuestion").value;
@@ -194,6 +216,7 @@
     try{
       if(key){
         const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked});
+        renderedChats.add(result.id);
         const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
       }else{
         build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);
