@@ -134,6 +134,7 @@
     if(typeof value==="object")return Object.entries(value).filter(([key])=>!["id","file","reference"].includes(key)).map(([key,item])=>(labels[key]||key)+" · "+formatResult(item,key)).join("\n");
     return String(value);
   }
+  window.finanFormatResult=formatResult;
   const tools=el("finanTools");
   tools.insertAdjacentHTML("beforeend",`<h3>Automação e servidor</h3>
     <div class="row"><button id="googleConnect">Conectar Google Drive</button><button id="googleFolder">Selecionar pasta por ID</button><button id="googleDisconnect">Desconectar Google</button><button id="driveToggle">Ativar / desconectar Drive</button><button id="driveSync">Sincronizar agora</button><button id="serverSettings">Configurar fila</button></div>
@@ -248,14 +249,14 @@
       if(key){
         const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked,useAI:!!document.getElementById("assistantUseAI")?.checked,context:assistantContext});
         el("assistantMode").textContent=result.aiUsed?"IA externa auxiliou a interpretação; valores calculados localmente.":"Resposta calculada no modo local.";renderedChats.add(result.id);assistantContext={agents:result.agents,month:result.month,filters:result.filters};
-        const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=(result.message?result.message+"\n":"")+(result.externalError?result.externalError+"\n":"")+formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
+        const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=(result.message?result.message+"\n":"")+(result.externalError?result.externalError+"\n":"")+(result.agents?.length?"Agentes consultados: "+result.agents.map(a=>"A"+a).join(", ")+"\n":"")+(result.output?.participations?"Recuperado: "+BRL.format((result.output.sharing?.received||0)/100)+" · A receber: "+BRL.format((result.output.sharing?.pending||0)/100)+"\nÚltima importação: "+(result.output.lastImport||"não informada"):formatResult(result.output))+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);window.dispatchEvent(new CustomEvent("finan:answer",{detail:result}));
         if(result.actionProposal){const run=document.createElement("button");run.type="button";run.textContent=result.actionProposal==="research"?"Pesquisar produto público":"Sincronizar pasta configurada";run.onclick=()=>act(async()=>{const product=result.actionProposal==="research"?prompt("Nome público do produto que deseja pesquisar. Não informe dados pessoais."):undefined;if(product===null)return;if(confirm("Executar esta consulta externa com os parâmetros informados?")){await api("run",{agent:result.actionProposal==="research"?10:2,month:result.month,product});run.textContent="Consulta adicionada à fila";refresh();}});el("assistantHistory").append(run);}
         if(result.preferenceProposal){const save=document.createElement("button");save.type="button";save.textContent="Confirmar preferência: "+result.preferenceProposal.description;save.onclick=()=>act(async()=>{if(confirm(result.preferenceProposal.description+" nas próximas análises?")){await api("assistant-preference",{text,confirm:true});save.disabled=true;save.textContent="Preferência guardada";refresh();}});el("assistantHistory").append(save);}
       }else{
         build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);
         const shared=window.FinanSharing?.conversation(state,RAW_ITEMS,text,{month:selMonth});
-        const reply=document.createElement("p");reply.textContent=shared?shared.message+"\n"+formatResult({participations:shared.participations,lastImport:shared.lastImport,coverage:shared.coverage}):/receita|entrada/i.test(text)?"Receitas "+BRL.format(sum(false)/100):/saldo|sobra/i.test(text)?"Diferença "+BRL.format((sum(false)-sum(true))/100):"Despesas "+BRL.format(sum(true)/100);
-        reply.append(document.createTextNode(" · Fonte dos cálculos, lançamentos deste navegador · "+fmtMLong(selMonth)+" · atualização "+(state.atualizado||"ausente")));el("assistantHistory").append(reply);
+        const reply=document.createElement("p");reply.className="fx-answer";reply.textContent=shared?shared.message+"\nÚltima importação: "+(shared.lastImport||"não informada")+"\n"+shared.coverage:/receita|entrada/i.test(text)?"Receitas "+BRL.format(sum(false)/100):/saldo|sobra/i.test(text)?"Diferença "+BRL.format((sum(false)-sum(true))/100):"Despesas "+BRL.format(sum(true)/100);
+        reply.append(document.createTextNode(" · Fonte dos cálculos, lançamentos deste navegador · "+fmtMLong(selMonth)+" · atualização "+(state.atualizado||"ausente")));el("assistantHistory").append(reply);if(shared)window.dispatchEvent(new CustomEvent("finan:answer",{detail:{output:shared}}));
       }
     }catch(error){const reply=document.createElement("p");reply.textContent=error.message;el("assistantHistory").append(reply);}
     el("assistantQuestion").value="";

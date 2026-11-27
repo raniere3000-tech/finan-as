@@ -60,6 +60,7 @@
     if(special){history.pushState(null,"","#"+route);update();}
     else {go(route,true);update();if(route==="lancamentos")lFocoNovo();}
   }
+  window.finanNavigate=navigate;
   el("finanOpen").onclick=()=>navigate("inteligencia");
   el("finanClose").onclick=()=>navigate("resumo");
   window.addEventListener("hashchange",()=>{const route=location.hash.slice(1);special=["inteligencia","mais"].includes(route)?route:null;update();});

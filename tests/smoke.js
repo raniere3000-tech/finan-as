@@ -15,6 +15,7 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
   let fails = 0; const ok = (c, msg) => { console.log((c ? "ok   " : "FALHA") + " " + msg); if (!c) fails++; };
   for (const [w, h, nome] of [[1280, 900, "computador"], [390, 844, "celular"]]) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
+    page.on("dialog", dialog => dialog.accept());
     const erros = []; page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", r => { const u = r.request().url(); for (const k in local) if (u.endsWith("/" + k)) return r.fulfill({ path: local[k], contentType: "application/javascript" }); return r.continue(); });
     await page.goto("file://" + HTML); await page.waitForTimeout(800);

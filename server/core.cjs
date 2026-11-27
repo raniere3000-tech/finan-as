@@ -13,6 +13,7 @@ const context = vm.createContext({ localStorage: { getItem: () => null }, TextDe
 const code = [
   base.replace("__EMB__", JSON.stringify(defaults)),
   src("pdf-lines.js").split("/*PDF-START*/")[1].split("/*PDF-END*/")[0],
+  src("companies.js"),
   src("ofx.js"),
   src("allocations.js"),
   src("sharing.js"),

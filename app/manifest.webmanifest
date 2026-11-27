@@ -1,14 +1,14 @@
 {
-  "name": "Finanças",
-  "short_name": "Finanças",
+  "name": "Finan-as",
+  "short_name": "Finan-as",
   "description": "Cartões, Pix e boletos num lugar só. Lê as faturas de uma pasta do seu computador e salva tudo nela.",
   "lang": "pt-BR",
   "id": "../",
   "start_url": "../",
   "scope": "../",
   "display": "standalone",
-  "background_color": "#f7f9f8",
-  "theme_color": "#17806b",
+  "background_color": "#F5F5F0",
+  "theme_color": "#134E4A",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},

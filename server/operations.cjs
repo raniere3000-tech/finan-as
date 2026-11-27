@@ -48,6 +48,7 @@ function validateState(value) {
   }
   inspect(value);
   require("../src/sharing.js").validate(value);
+  require("../src/companies.js").validate(value);
   for (const entry of value.manuais) {
     const date = typeof entry.date==="string" ? new Date(entry.date+"T12:00:00Z") : null;
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==entry.date) throw Error("Lançamento manual com data inválida.");
@@ -67,6 +68,7 @@ function changeState(v,next){
       learning.record(v,{id,source:"corrections",agent:3,reference:rule.k,key:"category:"+(rule.k.length>140?"hash:"+createHash("sha256").update(rule.k).digest("hex"):rule.k),value:{target:rule.t,merchant:rule.k},explicit:true,type:"procedimental"});
     }
   }
+  for(const company of next.companies||[]){if(JSON.stringify(company)!==JSON.stringify((before.companies||[]).find(c=>c.id===company.id)))learning.record(v,{source:"corrections",agent:3,key:"merchant:company:"+company.id,value:{id:company.id,name:company.name,aliases:company.aliases.slice(0,8)},explicit:true,type:"procedimental"});}
   for(const [name,goal] of Object.entries(next.alvos||{})){
     if(JSON.stringify(goal)!==JSON.stringify((before.alvos||{})[name])){
       const id="goal:"+createHash("sha256").update(JSON.stringify([name,goal])).digest("hex");

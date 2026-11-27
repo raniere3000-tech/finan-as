@@ -19,7 +19,7 @@ function analyzeBase(v,id,month) {
       const merchants=new Map();
       for(const i of s.items.filter(i=>!i.ign&&i.m<=m&&i.N<=1)){const key=core.merchant(i.desc);const observations=merchants.get(key)||[];observations.push({month:i.m,cents:cents(i.val)});merchants.set(key,observations);}
       const pattern=i=>{const rows=merchants.get(core.merchant(i.desc))||[],months=new Set(rows.map(r=>r.month)).size,values=rows.map(r=>r.cents),average=values.length?values.reduce((a,b)=>a+b,0)/values.length:0;return {months,variationCoefficient:average?Math.sqrt(values.reduce((a,n)=>a+(n-average)**2,0)/values.length)/average:null};};
-      const classified=list.map(i=>({id:i.id,merchant:core.merchant(i.desc),flow:i.tipo==="Entrada"?"receita":"despesa",payment:/\bpix\b/i.test(i.desc)?"Pix":i.meio||i.cardKey,
+      const classified=list.map(i=>({id:i.id,merchant:core.merchant(i.desc),company:require("../src/companies.js").identity(i.desc,v.state,i.cat),flow:i.tipo==="Entrada"?"receita":"despesa",payment:/\bpix\b/i.test(i.desc)?"Pix":i.meio||i.cardKey,
         frequency:pattern(i).months>=3?(pattern(i).variationCoefficient<=0.1?"fixa observada":"recorrente variável"):i.N>1?"parcelada":"variável ou histórico insuficiente",person:(v.state.cartoes[i.cardKey]||{}).resp||null,
         pattern:pattern(i),household:(v.state.cartoes[i.cardKey]||{}).resp?"responsável declarado":"sem responsável declarado",category:i.cat,confidence:i.edited||i.how==="regra"?1:i.how==="palavra"?0.8:i.how==="palpite"?0.5:0}));
       return {classified,review:list.filter(i=>["padrao","palpite"].includes(i.how)&&!i.edited).map(i=>{

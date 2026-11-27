@@ -413,3 +413,53 @@ Testes específicos: `node --test tests/sharing.cjs tests/sharing-api.cjs` e
 A validação com extratos pessoais, Drive real, Android/Termux e coexistência com
 o EstúdioClip permanece para o aparelho do usuário; nenhum dado real é necessário
 para executar os testes automatizados.
+
+## Interface 4.1.0 · reformulação visual Finan-as 4.0
+
+A interface usa componentes leves compartilhados, com tema claro, escuro ou
+seguindo o aparelho, navegação inferior de cinco áreas e menu lateral recolhível.
+A Central Finanças reúne movimentos, extratos, cartões, orçamento, investimentos,
+metas, assinaturas, compartilhamentos, parcelas, previsões, simuladores e análises.
+Inteligência, aprendizagem, pesquisa, relatórios, integrações, servidor, segurança
+e personalização têm páginas próprias, reaproveitando os formulários existentes.
+
+A biblioteca local `src/companies.js` reconhece marcas e aliases sem requisições
+externas de imagens. Os identificadores gráficos são criações locais; não são
+logotipos oficiais nem indicam vínculo com as marcas. Personalizações aceitam
+PNG/JPEG/WebP locais de até 128 KiB. Correções sincronizadas alimentam o A3 e a
+memória procedimental. Ícones personalizados e aliases acompanham o JSON e o
+cofre. Imagens de produtos, quando fornecidas na pesquisa pública autorizada,
+são identificadas separadamente e limitadas ao domínio do fornecedor.
+
+Gráficos expõem dados reais e tabelas acessíveis; valores desconhecidos permanecem
+não informados. A variação patrimonial não é apresentada como rentabilidade.
+Os cartões distinguem limite declarado de disponibilidade bancária em tempo real.
+Transferências manuais próprias são registradas em duas pontas, excluídas da
+renda e despesa do orçamento. Os totais e a conciliação do módulo compartilhado
+permanecem no motor existente. A Capi mantém os sprites originais e usa o mesmo
+protocolo autenticado; nenhuma integração externa é ativada pela atualização.
+
+Testes visuais e capturas sintéticas em 390, 768 e 1440 pixels, nos temas claro
+e escuro:
+
+```sh
+CHROME_PATH=/caminho/do/chromium node tests/visual.cjs
+```
+
+As capturas são gravadas fora do código de produção, em `../visual-screenshots`
+ou no diretório indicado por `FINAN_SCREENSHOTS`.
+
+Atualização de uma instalação Termux gerenciada pelos comandos do projeto:
+
+```sh
+cd ~/finan-as
+bash scripts/termux.sh stop
+git pull --ff-only origin main
+bash scripts/termux.sh install
+bash scripts/termux.sh start
+bash scripts/termux.sh status
+```
+
+Se o processo foi iniciado com `npm start`, encerre-o pelo terminal que o iniciou
+antes de usar o gerenciamento acima. O túnel do Finan-as tem comandos separados;
+os comandos deste repositório não encerram processos ou túneis do EstúdioClip.

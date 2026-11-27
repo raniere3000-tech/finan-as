@@ -19,6 +19,7 @@
   for(const [name,panel] of Object.entries(panels))panel.hidden=name!==key;
   for(const button of tabs.children)button.setAttribute("aria-pressed",String(button.dataset.intel===key));
  }
+ window.finanSelectIntel=select;
  function report(){
   document.getElementById("finanOpen").click();select("overview");
   document.getElementById("reportPeriod").scrollIntoView({block:"center"});

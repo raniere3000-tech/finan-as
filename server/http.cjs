@@ -265,6 +265,9 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==="POST"&&url.pathname==="/api/run"){const b=await body(req);return reply(202,{id:engine.enqueue(b.agent,b.month,undefined,b.product)});}
       if(req.method==="POST"&&url.pathname==="/api/pause"){const b=await body(req);store.update(v=>{const a=v.agents.find(a=>a.id===b.agent);if(!a)throw Error("Agente inválido.");a.paused=!!b.paused;});return reply(200,{ok:true});}
       if(req.method==="POST"&&url.pathname==="/api/drive"){const b=await body(req);if(!b.confirm)throw Error("Confirme a alteração.");store.update(v=>{v.drive.enabled=!!b.enabled;});return reply(200,{ok:true});}
+      if(req.method==="GET"&&url.pathname==="/api/analysis-report"){
+        const out=require("./reports.cjs").analysisReport(store.read(),Number(url.searchParams.get("agent")),Number(url.searchParams.get("month")),url.searchParams.get("format")||"html");res.writeHead(200,{"Content-Type":out.type,"Content-Disposition":'attachment; filename="analise.'+(url.searchParams.get("format")||"html")+'"'});return res.end(out.bytes);
+      }
       if(req.method==="GET"&&url.pathname==="/api/report"){
         const month=Number(url.searchParams.get("month")),format=url.searchParams.get("format");
         if(!Number.isInteger(month)||month<22800||month>26400)throw Error("Período inválido.");

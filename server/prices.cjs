@@ -12,9 +12,10 @@ async function research(product,signal,request=fetch){
   const raw=await require("./network.cjs").readText(response,300000);
   const data=JSON.parse(raw),date=new Date().toISOString();
   const offers=(data.results||[]).filter(r=>r.currency_id==="BRL"&&Number.isFinite(r.price)&&r.price>0).map(r=>{
-    let link;
+    let link,image;
     try{const parsed=new URL(r.permalink);if(parsed.protocol==="https:"&&/(^|\.)mercadolivre\.com\.br$/.test(parsed.hostname))link=parsed.href;}catch{}
-    return {title:String(r.title||"").slice(0,200),cents:Math.round(r.price*100),source:String(r.seller?.nickname||"Mercado Livre").slice(0,100),url:link,date,specifications:(r.attributes||[]).slice(0,30).map(a=>({name:String(a.name||"").slice(0,100),value:String(a.value_name||"").slice(0,200)})),shipping:"Frete e condições devem ser confirmados na loja."};
+    try{const parsed=new URL(r.thumbnail);if(parsed.protocol==="https:"&&/(^|\.)mlstatic\.com$/.test(parsed.hostname))image=parsed.href;}catch{}
+    return {image,title:String(r.title||"").slice(0,200),cents:Math.round(r.price*100),source:String(r.seller?.nickname||"Mercado Livre").slice(0,100),url:link,date,specifications:(r.attributes||[]).slice(0,30).map(a=>({name:String(a.name||"").slice(0,100),value:String(a.value_name||"").slice(0,200)})),shipping:"Frete e condições devem ser confirmados na loja."};
   }).sort((a,b)=>a.cents-b.cents);
   return {product:query,date,offers,coverage:"Resultados públicos disponíveis no fornecedor consultado."};
 }
