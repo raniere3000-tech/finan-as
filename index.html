@@ -1334,7 +1334,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.4";
+const VERSAO="3.5";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -2854,6 +2854,12 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     if(!response.ok)throw Error("Não foi possível baixar o arquivo.");
     const url=URL.createObjectURL(await response.blob()),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
+  window.finanRestore=async(file)=>{
+    if(!window.FINAN_SERVER||!key)throw Error("Conecte o servidor para restaurar o cofre.");
+    if(!file||file.size>24*1024*1024+28)throw Error("Selecione um backup criptografado de até 24 MiB.");
+    const response=await fetch("/api/restore",{method:"POST",headers:{Authorization:"Bearer "+key,"X-Finan-Confirm":"restore","Content-Type":"application/octet-stream"},body:file,cache:"no-store"});
+    const result=await response.json();if(!response.ok)throw Error(result.error);rev=null;renderedChats.clear();assistantContext=null;el("assistantHistory").replaceChildren();return result;
+  };
   function renderMemory(value){
       el("learningList").replaceChildren();
       const memories=value.learning.knowledge;
@@ -2902,7 +2908,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
         const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":job?.status||"espera")+" · última execução "+(agent.last||"ausente")+" · próxima "+(agent.nextExecution||"manual / por evento");
         const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras"):undefined;if(product===null)return;await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
         const pause=document.createElement("button");pause.textContent=agent.paused?"Ativar":"Pausar";pause.onclick=()=>act(async()=>{await api("pause",{agent:agent.id,paused:!agent.paused});await refresh();});
-        const configure=document.createElement("button");configure.textContent="Frequência";configure.onclick=()=>act(async()=>{const input=prompt("Intervalo em minutos. Use 0 para execução manual.",agent.minutes||0);if(input===null)return;await api("settings",{agent:agent.id,minutes:Number(input)});refresh();});
+        const configure=document.createElement("button");configure.textContent=agent.id===10?"Monitoramento":"Frequência";configure.onclick=()=>act(async()=>{if(agent.id===10){document.querySelector('[data-intel="overview"]').click();el("watchProduct").focus();return;}const input=prompt(agent.id===2?"Intervalo de leitura do Drive em minutos (15 a 1440).":"Intervalo em minutos. Use 0 para execução manual.",agent.id===2?value.settings.driveMinutes:agent.minutes??(agent.id===12?1440:0));if(input===null)return;await api("settings",agent.id===2?{driveMinutes:Number(input)}:{agent:agent.id,minutes:Number(input)});refresh();});
         row.append(name,run,pause,configure);
         const skills=document.createElement("details"),summary=document.createElement("summary");summary.textContent="Competências vinculadas";skills.append(summary);for(const skill of agent.skills||[]){const p=document.createElement("p");p.textContent=skill.name;skills.append(p);}row.append(skills);el("finanAgents").append(row);
       }
@@ -2970,6 +2976,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     el("driveFiles").replaceChildren();
     for(const f of value.files||[]){
       const row=document.createElement("p");row.textContent=f.name+" · "+f.status;
+      if(f.status==="erro")row.append(button("Tentar leitura novamente",async()=>{await api("files/retry",{id:f.id});await api("run",{agent:2});refresh();}));
       if(f.status==="revisão")for(const accept of [true,false])row.append(button(accept?"Aceitar revisão":"Manter original",async()=>{if(confirm("Confirmar a decisão sobre este arquivo?")){await api("files/review",{id:f.id,accept,confirm:true});refresh();}}));
       el("driveFiles").append(row);
     }
@@ -2982,13 +2989,14 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     for(const item of value.reminders||[]){
       const row=document.createElement("p");row.textContent=item.title+" · "+item.date+(item.monthly?" · mensal":"");
       row.append(button("Marcar obrigação conferida",async()=>{if(confirm("Confirmar que esta obrigação foi atendida?")){await api("domain",{action:"reminder-paid",id:item.id,confirm:true});refresh();}}));
+      row.append(button("Editar",async()=>{const title=prompt("Título",item.title);if(title===null)return;const date=prompt("Data AAAA-MM-DD",item.date);if(date===null)return;if(confirm("Salvar alterações do lembrete?")){await api("reminders",{id:item.id,title,date,monthly:item.monthly,confirm:true});refresh();}}));
       row.append(button("Excluir",async()=>{if(confirm("Excluir este lembrete?")){await api("reminders",{action:"delete",id:item.id,confirm:true});refresh();}}));el("remindersList").append(row);
     }
     el("customList").replaceChildren();
     for(const c of value.custom||[]){
       const row=document.createElement("p");row.textContent=c.name+" · "+(c.paused?"pausado":"ativo")+" · "+c.minutes+" min";
       row.append(button("Executar",async()=>{await api("custom/run",{id:c.id,month:selMonth});refresh();}),button(c.paused?"Ativar":"Pausar",async()=>{await api("custom",{action:"pause",id:c.id,paused:!c.paused});refresh();}),button("Excluir",async()=>{if(confirm("Excluir agente personalizado?")){await api("custom",{action:"delete",id:c.id});refresh();}}));
-      el("customList").append(row);
+      row.append(button("Editar",async()=>{const name=prompt("Nome do agente",c.name);if(name===null)return;const category=prompt("Categoria opcional",c.category);if(category===null)return;const minutes=prompt("Intervalo em minutos (0 para manual)",c.minutes);if(minutes===null)return;const manifest={name,task:c.task,category,minutes:Number(minutes)};const preview=await api("custom",{action:"preview",manifest});if(confirm("Prévia sintética\n"+formatResult(preview.result)+"\nSalvar alterações?")){await api("custom",{action:"save",id:c.id,manifest,confirm:true});refresh();}}));el("customList").append(row);
     }
     el("activeJobs").replaceChildren();
     for(const j of value.jobs.filter(j=>["fila","executando"].includes(j.status))){
@@ -3002,7 +3010,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     }
     el("learningMode").value=value.learning.mode;
     el("learningSources").replaceChildren();
-    const labels={quality:"Avaliação das execuções",evaluated:"Execuções concluídas",failed:"Falhas de execução",agentOutputs:"Conferência das saídas dos agentes",valid:"Valores válidos",issues:"Problemas",baselineMonth:"Mês da referência",reductionPlans:"Planos de redução de despesas",monthlyTarget:"Despesa mensal pretendida",withinTarget:"Dentro do valor planejado",periodComplete:"Período completo conferido",startMonth:"Início do plano",pattern:"Evidência do padrão",variationCoefficient:"Variação relativa dos valores",availableMonthlyMargin:"Margem mensal conhecida",contributionWithinKnownIncome:"Aporte cabe na renda conhecida",suggestedLimits:"Limites sugeridos pelo histórico",monthlyCents:"Limite mensal sugerido",adjustments:"Ajustes de orçamento para confirmação",declaredLimit:"Limite declarado",observed:"Resultado observado",proposed:"Limite proposto",requiresConfirmation:"Exige confirmação",commitmentsEnding:"Compromissos que se encerram",lastMonth:"Último mês",monthlyReleased:"Valor liberado por mês",household:"Família ou responsável",seasonalEvidence:"Anos usados para sazonalidade",adjustment:"Ajuste validado",riskNegative:"Risco de diferença negativa",archive:"Relatório arquivado",created:"Gerado em",period:"Periodicidade",duplicateReviews:"Duplicidades a revisar",suppressed:"Alertas suprimidos por feedback",classified:"Classificação",merchant:"Estabelecimento",flow:"Movimentação",payment:"Forma de pagamento",frequency:"Padrão observado",person:"Responsável",suggested:"Sugestão",plan:"Plano de análises",paused:"Pausado",system:"Sistema",pending:"Tarefas pendentes",knowledgeUsed:"Conhecimentos utilizados",version:"Versão",analyses:"Análises",priorities:"Prioridades",agent:"Agente",recommendations:"Recomendações",potentialMonthly:"Economia mensal simulada",potentialAnnual:"Economia anual simulada",baseline:"Referência congelada",actual:"Realizado informado",outcomes:"Resultados observados",observedChange:"Variação observada",attribution:"Interpretação",zeroBased:"Orçamento base zero",household:"Família",householdRemaining:"Disponibilidade familiar declarada",debtPlan:"Plano de quitação",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro",totalPaid:"Total pago",complete:"Concluído",scenarios:"Cenários",adherence:"Aderência ao orçamento",overBudget:"Limites ultrapassados",covered:"Limites conferidos",monthlyEssentials:"Necessidades mensais",emergencyReserve:"Reserva de emergência",months:"Meses",estimatedMonths:"Meses estimados",acceleratedMonths:"Prazo com aporte 10% maior",overdue:"Prazo ultrapassado",liquidity:"Liquidez e prazos",liquidityDays:"Prazo de liquidez em dias",maturity:"Vencimento",declaredRisk:"Risco declarado",concentration:"Concentração",concentrationIndex:"Índice de concentração",institution:"Instituição",fees:"Juros, multas e tarifas",invoices:"Conferência de faturas",balances:"Conciliação de saldos",installments:"Inconsistências de parcelas",unknownRecurring:"Recorrências a conferir",periodComparison:"Comparação de períodos",current:"Atual",previous:"Anterior",difference:"Diferença",calculated:"Calculado",opening:"Saldo inicial",closing:"Saldo final",start:"Início",end:"Fim",status:"Estado",history:"Histórico",watches:"Produtos monitorados",promotions:"Reduções de preço observadas",affordability:"Capacidade de compra",historicalMonthlyMargin:"Margem mensal histórica",withinKnownMargin:"Comparação com a margem conhecida",within:"Dentro da margem histórica",specifications:"Especificações públicas",value:"Informação",imports:"Novos arquivos",corrections:"Correções",commands:"Comandos",approved:"Sugestões aprovadas",rejected:"Sugestões rejeitadas",outcomes:"Resultados reais"};
+    const labels={imports:"Novos arquivos",corrections:"Correções",commands:"Comandos",approved:"Sugestões aprovadas",rejected:"Sugestões rejeitadas",outcomes:"Resultados reais"};
     for(const [source,label] of Object.entries(labels)){
       const wrapper=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.checked=value.learning.sources[source];input.onchange=()=>act(async()=>{await api("learning",{action:"settings",mode:latest.learning.mode,paused:latest.learning.paused,sources:{[source]:input.checked}});refresh();});wrapper.append(input,document.createTextNode(label));el("learningSources").append(wrapper);
     }
@@ -3045,7 +3053,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     if(confirm("Prévia sintética\n"+formatResult(preview.result)+"\nAtivar "+name+"?")){await api("custom",{action:"save",manifest,confirm:true});refresh();}
   });
   const dialog=document.createElement("dialog");dialog.id="assistantDialog";
-  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><button id="assistantClear" type="button">Limpar histórico</button><p>Modo local · IA externa desligada</p>';
+  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><button id="assistantClear" type="button">Limpar histórico</button><p id="assistantMode">Modo local · IA externa desligada</p>';
   document.body.append(dialog);
   assistant.onclick=()=>dialog.showModal();
   el("assistantClose").onclick=()=>dialog.close();
@@ -3061,8 +3069,9 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     try{
       if(key){
         const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked,useAI:!!document.getElementById("assistantUseAI")?.checked,context:assistantContext});
-        renderedChats.add(result.id);assistantContext={agents:result.agents,month:result.month};
+        el("assistantMode").textContent=result.aiUsed?"IA externa auxiliou a interpretação; valores calculados localmente.":"Resposta calculada no modo local.";renderedChats.add(result.id);assistantContext={agents:result.agents,month:result.month,filters:result.filters};
         const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=(result.message?result.message+"\n":"")+(result.externalError?result.externalError+"\n":"")+formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
+        if(result.actionProposal){const run=document.createElement("button");run.type="button";run.textContent=result.actionProposal==="research"?"Pesquisar produto público":"Sincronizar pasta configurada";run.onclick=()=>act(async()=>{const product=result.actionProposal==="research"?prompt("Nome público do produto que deseja pesquisar. Não informe dados pessoais."):undefined;if(product===null)return;if(confirm("Executar esta consulta externa com os parâmetros informados?")){await api("run",{agent:result.actionProposal==="research"?10:2,month:result.month,product});run.textContent="Consulta adicionada à fila";refresh();}});el("assistantHistory").append(run);}
         if(result.preferenceProposal){const save=document.createElement("button");save.type="button";save.textContent="Confirmar preferência: "+result.preferenceProposal.description;save.onclick=()=>act(async()=>{if(confirm(result.preferenceProposal.description+" nas próximas análises?")){await api("assistant-preference",{text,confirm:true});save.disabled=true;save.textContent="Preferência guardada";refresh();}});el("assistantHistory").append(save);}
       }else{
         build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);
@@ -3370,7 +3379,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
    const heading=document.createElement("h3");heading.textContent=title;node.append(heading);
    const body=document.createElement("div");body.innerHTML=html;node.append(body);el(parent).append(node);return node;
  }
- const status=document.createElement("p");status.setAttribute("role","status");el("finanStatus").after(status);
+ const status=document.createElement("p");status.id="completionStatus";status.setAttribute("role","status");el("finanStatus").after(status);
  async function action(fn){try{await fn();await refresh();}catch(error){status.textContent=error.message;status.scrollIntoView({block:"nearest"});}}
  async function refresh(){const value=await api("status");render(value);}
  const ai=section("intel-overview","IA externa opcional",'<p>Apenas termos de intenção autorizados são enviados ao provedor. Cálculos e memória financeira permanecem no servidor. Confira a política de retenção do provedor antes de ativar.</p><form id="aiConfig" class="form"><label>Provedor<select id="aiProvider"><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option></select></label><label>Modelo<input id="aiModel" required maxlength="100"></label><label>Chave privada<input id="aiKey" type="password" autocomplete="off"></label><label>Limite diário<input id="aiLimit" type="number" min="1" max="100" value="10" required></label><label><input id="aiEnabled" type="checkbox">Autorizar o provedor</label><button>Salvar com confirmação</button><button type="button" id="aiErase">Revogar e apagar chave</button></form>');
@@ -3411,6 +3420,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  function button(label,fn){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>action(fn);return b;}
  function render(v){
    latest=v;
+   if(!el("calibrationSettings").contains(document.activeElement)){el("calibrationSamples").value=v.learning.minimumSamples;el("calibrationLimit").value=fmtNum(v.learning.adjustmentLimit/100);}
    if(!notificationLoaded&&v.notificationPrefs){el("notificationEnabled").checked=v.notificationPrefs.enabled;el("notificationHour").value=v.notificationPrefs.hour;el("notificationLimit").value=v.notificationPrefs.maxDaily;notificationLoaded=true;}
    if(v.notificationPrefs?.enabled&&"Notification" in window&&Notification.permission==="granted"&&(v.notifications||[]).some(n=>!n.sent)){
      api("notifications/claim",{}).then(result=>{for(const notification of result.notifications)new Notification("Finan-as",{body:"Há um aviso financeiro disponível no aplicativo.",tag:notification.id});}).catch(error=>{status.textContent=error.message;});
@@ -3424,7 +3434,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
    el("reportArchiveList").replaceChildren();
    for(const report of v.reportArchive){const p=document.createElement("p");p.textContent="Relatório "+report.created;p.append(button("Baixar HTML / imprimir PDF",async()=>window.finanDownload("archive-report?id="+encodeURIComponent(report.id),"relatorio.html")));el("reportArchiveList").append(p);}
    el("priceWatches").replaceChildren();
-   for(const w of v.priceWatches){const p=document.createElement("p");p.textContent=w.product+" · alvo "+BRL.format(w.maxCents/100);p.append(button("Excluir monitoramento",async()=>{if(confirm("Excluir monitoramento?"))await api("market",{action:"delete",id:w.id,confirm:true});}));el("priceWatches").append(p);}
+   for(const w of v.priceWatches){const p=document.createElement("p");p.textContent=w.product+" · alvo "+BRL.format(w.maxCents/100);p.append(button(w.paused?"Retomar monitoramento":"Pausar monitoramento",async()=>{await api("market",{...w,confirm:true,paused:!w.paused});}));p.append(button("Editar preço-alvo",async()=>{const value=prompt("Preço-alvo em reais",fmtNum(w.maxCents/100));if(value===null)return;if(confirm("Salvar o novo preço-alvo?"))await api("market",{...w,confirm:true,maxCents:amount(value)});}));p.append(button("Excluir monitoramento",async()=>{if(confirm("Excluir monitoramento?"))await api("market",{action:"delete",id:w.id,confirm:true});}));el("priceWatches").append(p);}
    el("observedPrices").replaceChildren();
    for(const p of v.priceHistory.slice(-30).reverse()){const row=document.createElement("p");row.textContent=p.product+" · "+p.source+" · "+BRL.format(p.cents/100)+" · "+p.date;el("observedPrices").append(row);}
    el("recommendationDecisions").replaceChildren();
@@ -3473,6 +3483,42 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  });};
  section("intel-learning","Parâmetros de calibração",'<form id="calibrationSettings" class="form"><label>Amostra mínima<input id="calibrationSamples" type="number" min="6" max="60" value="6" required></label><label>Ajuste máximo em reais<input id="calibrationLimit" inputmode="decimal" value="500,00" required></label><button>Salvar limites de aprendizagem</button></form>');
  el("calibrationSettings").onsubmit=e=>{e.preventDefault();action(async()=>{await api("learning",{action:"settings",minimumSamples:Number(el("calibrationSamples").value),adjustmentLimit:amount(el("calibrationLimit").value)});});};
+ section("intel-learning","Compartilhamento e calibração",'<label><input id="learningSharing" type="checkbox" checked>Compartilhar conhecimentos relevantes conforme permissões dos agentes</label><label><input id="learningAutoCalibrate" type="checkbox" checked>Aplicar calibração validada automaticamente</label>');
+ for(const [id,key] of [["learningSharing","sharing"],["learningAutoCalibrate","autoCalibrate"]])el(id).onchange=()=>action(async()=>{await api("learning",{action:"settings",[key]:el(id).checked});});
+ window.addEventListener("finan:status",event=>{el("learningSharing").checked=event.detail.learning.sharing;el("learningAutoCalibrate").checked=event.detail.learning.autoCalibrate;});
+ const exportPreferred=document.createElement("button");exportPreferred.type="button";exportPreferred.textContent="Exportar no formato preferido";el("reportPeriod").parentElement.after(exportPreferred);
+ exportPreferred.onclick=()=>action(async()=>{const format=latest?.reportPreferences?.format||"html",params=new URLSearchParams({month:selMonth,format,period:el("reportPeriod").value,start:el("reportStart").value,end:el("reportEnd").value,category:el("reportCategory").value,person:el("reportPerson").value});await window.finanDownload("report?"+params,"relatorio."+format);});
+ section("intel-overview","Cenário de fluxo de caixa",'<form id="forecastScenario" class="form"><label>Horizonte (meses)<input id="forecastCount" type="number" min="1" max="120" value="12" required></label><label>Renda mensal declarada opcional (R$)<input id="forecastIncome" inputmode="decimal"></label><label>Variação mensal de renda (R$, pode ser negativa)<input id="forecastDelta" value="0,00" inputmode="decimal"></label><label>Saldo inicial opcional (R$)<input id="forecastOpening" inputmode="decimal"></label><label>Nova parcela mensal (R$)<input id="forecastPurchase" value="0,00" inputmode="decimal"></label><label>Quantidade de novas parcelas<input id="forecastInstallments" type="number" min="1" max="120" value="1"></label><button>Calcular sem alterar dados</button></form><div id="forecastScenarioResult" role="status"></div>');
+ el("forecastScenario").onsubmit=e=>{e.preventDefault();action(async()=>{
+   const options={incomeDelta:amount(el("forecastDelta").value)};
+   if(el("forecastIncome").value)options.declaredIncome=amount(el("forecastIncome").value);
+   if(el("forecastOpening").value)options.openingBalance=amount(el("forecastOpening").value);
+   if(amount(el("forecastPurchase").value))options.purchase={installment:amount(el("forecastPurchase").value),count:Number(el("forecastInstallments").value)};
+   const result=await api("forecast/scenario",{month:selMonth,count:Number(el("forecastCount").value),options});el("forecastScenarioResult").replaceChildren();
+   for(const row of result.projection){const p=document.createElement("p");p.textContent=fmtMLong(row.month)+" · despesas previstas "+BRL.format(row.estimatedExpenses/100)+" · diferença "+(row.remaining===null?"renda ausente":BRL.format(row.remaining/100))+" · saldo projetado "+(row.projectedBalance===null?"saldo inicial ausente":BRL.format(row.projectedBalance/100));el("forecastScenarioResult").append(p);}
+ });};
+ section("intel-overview","Critérios de compra",'<p>Marcas e especificações são comparadas localmente. Apenas o nome público do produto é pesquisado.</p><form id="priceCriteria" class="form"><label>Produto<input id="criteriaProduct" required maxlength="120"></label><label>Marcas ou especificações separadas por vírgula<input id="criteriaTerms" required></label><label>Ordenar por<select id="criteriaOrder"><option value="price">Menor preço</option><option value="criteria">Correspondência dos critérios, depois preço</option></select></label><button>Guardar preferência</button></form>');
+ el("priceCriteria").onsubmit=e=>{e.preventDefault();action(async()=>{if(confirm("Guardar estes critérios para as próximas pesquisas deste produto?"))await api("market",{action:"preferences",confirm:true,product:el("criteriaProduct").value,terms:el("criteriaTerms").value.split(",").map(t=>t.trim()).filter(Boolean),order:el("criteriaOrder").value});});};
+ section("intel-overview","Comparar serviços e seguros",'<p>Compare valores e coberturas declarados, incluindo franquia. A comparação não cancela nem contrata serviços.</p><form id="serviceCompare"><div id="serviceRows"></div><button>Comparar custos anuais</button></form><div id="serviceResult" role="status"></div>');
+ const serviceDefs=[["provider","Fornecedor","text"],["coverage","Cobertura ou serviço","text"],["monthly","Mensalidade (R$)"],["setup","Adesão (R$)"],["deductible","Franquia (R$)"]];
+ row("serviceRows",{},serviceDefs);row("serviceRows",{},serviceDefs);
+ el("serviceCompare").onsubmit=e=>{e.preventDefault();action(async()=>{const offers=rows("serviceRows").map(r=>({...r,monthly:amount(r.monthly),setup:amount(r.setup),deductible:amount(r.deductible)}));const result=await api("simulate",{kind:"services",input:{offers}});el("serviceResult").textContent=result.offers.map(o=>o.provider+" · "+BRL.format(o.annual/100)+" por ano · franquia "+BRL.format(o.deductible/100)+" · "+o.coverage).join("; ")+". "+result.coverage;});};
+ section("intel-agents","Criar agente por descrição",'<form id="customDescriptionForm"><label>Descreva uma análise, categoria entre aspas e frequência<textarea id="customDescription" maxlength="500" required placeholder="Analisar economia da categoria &quot;LAZER&quot; todo dia"></textarea></label><button>Ver prévia sintética</button></form>');
+ el("customDescriptionForm").onsubmit=e=>{e.preventDefault();action(async()=>{const preview=await api("custom",{action:"preview",manifest:el("customDescription").value});if(confirm("Análise "+preview.manifest.task+" · categoria "+(preview.manifest.category||"todas")+" · intervalo "+preview.manifest.minutes+" min. Prévia usa somente dados fictícios. Ativar?"))await api("custom",{action:"save",manifest:preview.manifest,confirm:true});});};
+ section("intel-overview","Recuperação e cópias locais",'<p>Restaure somente um backup criado com a chave deste cofre. A versão anterior é guardada como before-restore.enc no diretório privado. A restauração desativa as integrações externas para conferência.</p><form id="restoreForm"><label>Backup criptografado<input id="restoreFile" type="file" accept=".enc" required></label><button>Restaurar com confirmação</button></form><p>Remover cópias do Drive apaga os arquivos importados neste servidor e resultados associados. Originais no Google, regras, preferências, cópias no navegador e backups anteriores permanecem.</p><button id="purgeDriveCopies" type="button">Remover cópias importadas do Drive</button>');
+ el("restoreForm").onsubmit=e=>{e.preventDefault();action(async()=>{if(confirm("Substituir os dados do servidor pelo backup selecionado? Cancele as tarefas antes de continuar. A cópia deste navegador permanece separada.")){await window.finanRestore(el("restoreFile").files[0]);status.textContent="Cofre restaurado; integrações desativadas. Use Carregar cópia do servidor para atualizar este navegador.";}});};
+ el("purgeDriveCopies").onclick=()=>action(async()=>{if(confirm("Remover os arquivos importados do Drive neste servidor? Desative a sincronização e conclua as tarefas antes. Originais e backups permanecem."))await api("drive/purge",{confirm:true,rev:latest.rev});});
+ section("intel-overview","Limites do servidor",'<form id="runtimeSettings" class="form"><label>Máximo de tarefas simultâneas<select id="runtimeConcurrency"><option>1</option><option>2</option></select></label><label><input id="runtimeEconomic" type="checkbox" checked>Modo econômico</label><label>Leitura do Drive (minutos)<input id="runtimeDriveMinutes" type="number" min="15" max="1440" value="15" required></label><button>Salvar limites</button></form><p id="runtimeMetrics"></p>');
+ el("runtimeSettings").onsubmit=e=>{e.preventDefault();action(async()=>{await api("settings",{concurrency:Number(el("runtimeConcurrency").value),economic:el("runtimeEconomic").checked,driveMinutes:Number(el("runtimeDriveMinutes").value)});});};
+ section("intel-learning","Evolução e desempenho",'<div id="learningEvolution"></div>');
+ window.addEventListener("finan:status",event=>{
+   const v=event.detail;
+   if(!el("runtimeSettings").contains(document.activeElement)){el("runtimeConcurrency").value=v.settings.concurrency;el("runtimeEconomic").checked=v.settings.economic;el("runtimeDriveMinutes").value=v.settings.driveMinutes;}
+   el("runtimeMetrics").textContent="CPU do processo "+(v.resources.cpuPercent===null?"indisponível":v.resources.cpuPercent.toFixed(1)+"%")+" · janela "+Math.round(v.resources.sampleMs)+" ms · memória livre "+Math.round(v.resources.availableMemory/1048576)+" MiB · temperatura "+(v.resources.temperature===null?"indisponível":v.resources.temperature);
+   el("learningEvolution").replaceChildren();
+   for(const day of v.learning.statistics?.timeline||[]){const p=document.createElement("p");p.textContent=day.day+" · "+day.count+" eventos";el("learningEvolution").append(p);}
+   for(const a of v.learning.statistics?.agents||[]){const p=document.createElement("p");p.textContent="Agente "+a.agent+" · "+a.completed+" execuções concluídas · "+a.failed+" falhas · "+a.rejections+" rejeições · "+a.falsePositives+" falsos positivos de auditoria informados";el("learningEvolution").append(p);}
+ });
  window.addEventListener("finan:status",event=>render(event.detail));
 })();
 

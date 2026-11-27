@@ -98,8 +98,8 @@ function savings(input){
  return {monthlySaving:saved,annualSaving:saved*12,remaining:input.monthly-saved,coverage:"Simulação. A economia efetiva exige observar resultados de período completo."};
 }
 function run(kind,input) {
-  const handlers={savings,variableTax:require("./investments.cjs").variableIncome,investmentTax:require("./investments.cjs").fixedIncome,investmentReturn:require("./investments.cjs").returns,compound,debt:debtComparison,purchase,budget,prices:require("./prices.cjs").compare};
+  const handlers={services:require("./insights.cjs").compareServices,savings,variableTax:require("./investments.cjs").variableIncome,investmentTax:require("./investments.cjs").fixedIncome,investmentReturn:require("./investments.cjs").returns,compound,debt:debtComparison,purchase,budget,prices:require("./prices.cjs").compare};
   if (!Object.hasOwn(handlers,kind)) throw Error("Simulação não permitida.");
   return handlers[kind](input);
 }
-module.exports={run,compound,debtComparison,purchase,budget};
+module.exports={savings,run,compound,debtComparison,purchase,budget};

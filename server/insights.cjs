@@ -7,6 +7,13 @@ function economy(v,s,m){
    id:"subscription:"+require("node:crypto").createHash("sha256").update(row.k).digest("hex"),context:String(m),description:"Revisar assinatura "+row.k,category:row.cat,
    baseline:cents(row.v),potentialMonthly:cents(row.v),potentialAnnual:cents(row.v)*12,evidence:row.meses
  })).filter(r=>!knowledge.rejected(v,r.id,r.context));
+ for(const [kind,rows] of [["small",s.economy.peq],["increase",s.economy.subiu],["fees",s.economy.evit]])for(const row of rows.filter(allowed)){
+   const baseline=cents(row.v??row.val),potential=kind==="small"?Math.round(baseline/2):kind==="increase"?Math.max(0,cents(row.d)):Math.max(0,baseline);
+   if(!potential)continue;
+   const id=kind+":"+require("node:crypto").createHash("sha256").update(row.cat+"|"+(row.sub||row.desc||"")).digest("hex");
+   if(knowledge.rejected(v,id,String(m)))continue;
+   recommendations.push({id,context:String(m),category:row.cat,description:kind==="small"?"Rever pequenos gastos em "+row.cat:kind==="increase"?"Renegociar ou rever aumento em "+row.cat:"Rever encargos: "+row.desc,baseline,potentialMonthly:potential,potentialAnnual:potential*12,evidence:row.n||1,coverage:"Oportunidades podem se sobrepor; não some os potenciais sem revisar."});
+ }
  const outcomes=(v.savingsOutcomes||[]).map(o=>({...o,observedChange:o.baseline-o.actual,attribution:"Variação observada. Aprovação e redução isoladas não comprovam causalidade."}));
  const reductionPlans=(v.savingsPlans||[]).map(plan=>{
    const actual=s.items.filter(i=>!i.ign&&i.cat===plan.category&&i.tipo!=="Entrada"&&i.m<=m&&i.mEnd>=m).reduce((sum,i)=>sum+cents(i.val),0);
@@ -28,6 +35,14 @@ function goals(v,s,m){
      availableMonthlyMargin:margin,contributionWithinKnownIncome:contribution<=margin,monthlyContribution:months===null?null:Math.ceil(remaining/Math.max(1,months)),overdue:months!==null&&months<0&&remaining>0,
      estimatedMonths:contribution?Math.ceil(remaining/contribution):null,acceleratedMonths:contribution?Math.ceil(remaining/(contribution*1.1)):null};
  }).sort((a,b)=>({alta:0,normal:1,baixa:2}[a.priority]??1)-({alta:0,normal:1,baixa:2}[b.priority]??1));
+ let available=goals[0]?.availableMonthlyMargin||0;
+ for(const goal of goals){
+   const matched=s.items.filter(i=>!i.ign&&i.sub===goal.name&&i.tipo!=="Entrada"&&i.m<m&&(v.closedPeriods||[]).some(p=>p.month===i.m));
+   const months=[...new Set(matched.map(i=>i.m))];
+   goal.observedContribution=months.length?Math.round(matched.reduce((sum,i)=>sum+cents(i.val),0)/months.length):null;
+   goal.allocatedContribution=Math.min(available,goal.monthlyContribution??goal.remaining);available-=goal.allocatedContribution;
+   goal.allocationRequiresConfirmation=true;
+ }
  const declared=knowledge.value(v,9,"goal:reserve-months",6);
  const reserveMonths=Number.isInteger(declared)&&declared>=1&&declared<=60?declared:6;
  return {goals,emergencyReserve:{monthlyEssentials:cents(essentials),months:reserveMonths,target:cents(essentials)*reserveMonths,source:"Necessidades do mês selecionado e prazo declarado ou padrão de seis meses."},knowledgeUsed:knowledge.evidence(v,9)};
@@ -61,4 +76,13 @@ function saveOutcome(v,input){
  require("./learning.cjs").record(v,{id:"savings:"+id+":"+input.actual,source:"outcomes",agent:5,key:"savings:"+id,value:row,type:"desempenho"});
  return row;
 }
-module.exports={economy,planning,goals,saveOutcome};
+function compareServices(input){
+ if(!Array.isArray(input.offers)||input.offers.length<2||input.offers.length>20)throw Error("Compare de 2 a 20 serviços ou seguros.");
+ const offers=input.offers.map(o=>{
+   for(const key of ["monthly","setup","deductible"])if(!Number.isSafeInteger(o[key]||0)||(o[key]||0)<0||(o[key]||0)>1e12)throw Error("Informe custos em centavos.");
+   if(typeof o.provider!=="string"||!o.provider.trim()||o.provider.length>100||typeof o.coverage!=="string"||o.coverage.length>1000)throw Error("Informe fornecedor e cobertura declarada.");
+   return {provider:o.provider,coverage:o.coverage,monthly:o.monthly||0,deductible:o.deductible||0,annual:(o.monthly||0)*12+(o.setup||0)};
+ }).sort((a,b)=>a.annual-b.annual);
+ return {offers,annualDifference:offers.at(-1).annual-offers[0].annual,coverage:"Custos e coberturas informados. Franquias são comparadas separadamente. Menor preço não comprova equivalência de cobertura; confirme com o fornecedor antes de contratar ou cancelar."};
+}
+module.exports={economy,planning,goals,saveOutcome,compareServices};

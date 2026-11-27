@@ -1,5 +1,5 @@
 const permissions = {
-  1:["priority:","goal:","protected:","preference:","feedback:","forecast:"],
+  1:["priority:","goal:","protected:","preference:","feedback:","forecast:","performance:"],
   2:["import:","format:"],3:["category:","merchant:","feedback:"],
   4:["audit:","feedback:","recurrence:"],5:["protected:","recurrence:","feedback:","savings:"],
   6:["profile:","goal:","budget:","preference:"],7:["forecast:","recurrence:","profile:"],
@@ -9,7 +9,7 @@ const permissions = {
 function relevant(v,agent){
   const now=Date.now();
   return (v.learning?.knowledge||[]).filter(k=>k.status==="ativo" &&
-    !k.key.includes(":candidate:") && (k.explicit||k.approved||k.confidence>=0.7) &&
+    !k.key.includes(":candidate:") && (v.learning?.sharing!==false||k.agent===agent) && (k.explicit||k.approved||k.confidence>=0.7) &&
     (!k.validUntil||Date.parse(k.validUntil)>now) &&
     (!k.agents||k.agents.includes(agent)) &&
     (permissions[agent]||[]).some(prefix=>k.key.startsWith(prefix)));

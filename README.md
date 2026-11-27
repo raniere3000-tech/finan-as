@@ -56,7 +56,7 @@ npm test              # build + teste no computador e no celular
 
 Detalhes de arquitetura, regras do domínio e convenções: [CLAUDE.md](CLAUDE.md). Histórico das decisões: [docs/HISTORICO.md](docs/HISTORICO.md).
 
-## Servidor local Finan-as 3.4.0
+## Servidor local Finan-as 3.5.0
 
 Requer Node.js 24 ou superior e Python 3 para montar a interface.
 
@@ -259,3 +259,36 @@ CHROME_PATH=/caminho/do/chromium node tests/completion-ui.cjs
 Os testes visuais e funcionais foram executados em 390 px e 1280 px com
 Chromium Headless Shell compatível. A suíte preserva faturas, estornos,
 parcelas, cartões, orçamento, investimentos, metas e PIN.
+
+A versão 3.5 vincula as 72 atribuições do catálogo a implementações locais
+executáveis, incluindo equivalentes das referências externas. A suíte de catálogo
+executa cada atribuição sobre fixtures; a contagem do cadastro não é usada como
+prova de funcionamento. As competências continuam agrupadas no motor existente.
+A aprendizagem compartilha padrões mensais/anuais com as previsões, preserva
+preferências explícitas e permite desligar compartilhamento e calibração automática.
+Metas dividem a margem conhecida por prioridade; critérios públicos de compra
+alteram a ordem das ofertas localmente. Comparações de serviços incluem custo
+anual, cobertura e franquia declarados. Os relatórios comparam períodos equivalentes.
+
+A interface inclui cenários de renda/compras/saldo, criação de agente por descrição
+restrita, edição de agentes e lembretes, novas tentativas de leitura, restauração de
+backup e exclusão das cópias importadas do Drive. A restauração exige cofre sem
+jobs ativos, verifica autenticação criptográfica e estrutura, preserva a versão
+anterior em `before-restore.enc` e desativa integrações externas para conferência.
+A exclusão de cópias preserva os originais, regras e preferências; não remove
+backups nem cópias em outros dispositivos.
+
+Preparação no Termux (sem alterar o EstúdioClip nem atualizar seu runtime):
+
+```sh
+bash scripts/termux.sh check
+bash scripts/termux.sh install
+bash scripts/termux.sh start
+bash scripts/termux.sh status
+```
+
+O script verifica Node.js 24+, SQLite e AES-GCM e instala apenas as dependências
+da aplicação. Python 3 gera o HTML. Caso o runtime atual seja incompatível,
+use um runtime separado para o Finan-as. Defina `FINAN_HOME` em diretório privado
+e `FINAN_PORT` para uma porta livre distinta dos outros serviços. Validação
+no aparelho, desempenho, suspensão e permissões Android permanecem obrigatórios.

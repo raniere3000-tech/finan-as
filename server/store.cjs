@@ -73,11 +73,17 @@ function openStore(initial) {
   return {
     read, update,
     backup: () => Buffer.from(get.get()?.payload || seal(initial())),
-    restore(bytes) {
+    restore(bytes,beforeReplace=()=>{}) {
       if (bytes.length > MAX_STATE + 28) throw Error("Backup excede o limite.");
       const value = unseal(bytes);
       if (value.schema !== 1 || !value.state || !Array.isArray(value.jobs)) throw Error("Backup incompatível.");
-      value.rev = Math.max(read().rev || 0, value.rev || 0) + 1;
+      require("./operations.cjs").validateState(value.state);
+      const current=read();
+      value.rev = Math.max(current.rev || 0, value.rev || 0) + 1;
+      value.drive={...(value.drive||{}),enabled:false};
+      value.ai={...(value.ai||{}),enabled:false,generation:Date.now()};
+      for(const job of value.jobs)if(["fila","executando"].includes(job.status)){job.status="cancelado";job.error="Tarefa interrompida pela restauração. Execute novamente.";}
+      beforeReplace();
       put.run(seal(value));
     },
     close: () => db.close()

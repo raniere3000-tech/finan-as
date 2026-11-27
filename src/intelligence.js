@@ -27,6 +27,12 @@
     if(!response.ok)throw Error("Não foi possível baixar o arquivo.");
     const url=URL.createObjectURL(await response.blob()),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
+  window.finanRestore=async(file)=>{
+    if(!window.FINAN_SERVER||!key)throw Error("Conecte o servidor para restaurar o cofre.");
+    if(!file||file.size>24*1024*1024+28)throw Error("Selecione um backup criptografado de até 24 MiB.");
+    const response=await fetch("/api/restore",{method:"POST",headers:{Authorization:"Bearer "+key,"X-Finan-Confirm":"restore","Content-Type":"application/octet-stream"},body:file,cache:"no-store"});
+    const result=await response.json();if(!response.ok)throw Error(result.error);rev=null;renderedChats.clear();assistantContext=null;el("assistantHistory").replaceChildren();return result;
+  };
   function renderMemory(value){
       el("learningList").replaceChildren();
       const memories=value.learning.knowledge;
@@ -75,7 +81,7 @@
         const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":job?.status||"espera")+" · última execução "+(agent.last||"ausente")+" · próxima "+(agent.nextExecution||"manual / por evento");
         const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras"):undefined;if(product===null)return;await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
         const pause=document.createElement("button");pause.textContent=agent.paused?"Ativar":"Pausar";pause.onclick=()=>act(async()=>{await api("pause",{agent:agent.id,paused:!agent.paused});await refresh();});
-        const configure=document.createElement("button");configure.textContent="Frequência";configure.onclick=()=>act(async()=>{const input=prompt("Intervalo em minutos. Use 0 para execução manual.",agent.minutes||0);if(input===null)return;await api("settings",{agent:agent.id,minutes:Number(input)});refresh();});
+        const configure=document.createElement("button");configure.textContent=agent.id===10?"Monitoramento":"Frequência";configure.onclick=()=>act(async()=>{if(agent.id===10){document.querySelector('[data-intel="overview"]').click();el("watchProduct").focus();return;}const input=prompt(agent.id===2?"Intervalo de leitura do Drive em minutos (15 a 1440).":"Intervalo em minutos. Use 0 para execução manual.",agent.id===2?value.settings.driveMinutes:agent.minutes??(agent.id===12?1440:0));if(input===null)return;await api("settings",agent.id===2?{driveMinutes:Number(input)}:{agent:agent.id,minutes:Number(input)});refresh();});
         row.append(name,run,pause,configure);
         const skills=document.createElement("details"),summary=document.createElement("summary");summary.textContent="Competências vinculadas";skills.append(summary);for(const skill of agent.skills||[]){const p=document.createElement("p");p.textContent=skill.name;skills.append(p);}row.append(skills);el("finanAgents").append(row);
       }
@@ -143,6 +149,7 @@
     el("driveFiles").replaceChildren();
     for(const f of value.files||[]){
       const row=document.createElement("p");row.textContent=f.name+" · "+f.status;
+      if(f.status==="erro")row.append(button("Tentar leitura novamente",async()=>{await api("files/retry",{id:f.id});await api("run",{agent:2});refresh();}));
       if(f.status==="revisão")for(const accept of [true,false])row.append(button(accept?"Aceitar revisão":"Manter original",async()=>{if(confirm("Confirmar a decisão sobre este arquivo?")){await api("files/review",{id:f.id,accept,confirm:true});refresh();}}));
       el("driveFiles").append(row);
     }
@@ -155,13 +162,14 @@
     for(const item of value.reminders||[]){
       const row=document.createElement("p");row.textContent=item.title+" · "+item.date+(item.monthly?" · mensal":"");
       row.append(button("Marcar obrigação conferida",async()=>{if(confirm("Confirmar que esta obrigação foi atendida?")){await api("domain",{action:"reminder-paid",id:item.id,confirm:true});refresh();}}));
+      row.append(button("Editar",async()=>{const title=prompt("Título",item.title);if(title===null)return;const date=prompt("Data AAAA-MM-DD",item.date);if(date===null)return;if(confirm("Salvar alterações do lembrete?")){await api("reminders",{id:item.id,title,date,monthly:item.monthly,confirm:true});refresh();}}));
       row.append(button("Excluir",async()=>{if(confirm("Excluir este lembrete?")){await api("reminders",{action:"delete",id:item.id,confirm:true});refresh();}}));el("remindersList").append(row);
     }
     el("customList").replaceChildren();
     for(const c of value.custom||[]){
       const row=document.createElement("p");row.textContent=c.name+" · "+(c.paused?"pausado":"ativo")+" · "+c.minutes+" min";
       row.append(button("Executar",async()=>{await api("custom/run",{id:c.id,month:selMonth});refresh();}),button(c.paused?"Ativar":"Pausar",async()=>{await api("custom",{action:"pause",id:c.id,paused:!c.paused});refresh();}),button("Excluir",async()=>{if(confirm("Excluir agente personalizado?")){await api("custom",{action:"delete",id:c.id});refresh();}}));
-      el("customList").append(row);
+      row.append(button("Editar",async()=>{const name=prompt("Nome do agente",c.name);if(name===null)return;const category=prompt("Categoria opcional",c.category);if(category===null)return;const minutes=prompt("Intervalo em minutos (0 para manual)",c.minutes);if(minutes===null)return;const manifest={name,task:c.task,category,minutes:Number(minutes)};const preview=await api("custom",{action:"preview",manifest});if(confirm("Prévia sintética\n"+formatResult(preview.result)+"\nSalvar alterações?")){await api("custom",{action:"save",id:c.id,manifest,confirm:true});refresh();}}));el("customList").append(row);
     }
     el("activeJobs").replaceChildren();
     for(const j of value.jobs.filter(j=>["fila","executando"].includes(j.status))){
@@ -175,7 +183,7 @@
     }
     el("learningMode").value=value.learning.mode;
     el("learningSources").replaceChildren();
-    const labels={quality:"Avaliação das execuções",evaluated:"Execuções concluídas",failed:"Falhas de execução",agentOutputs:"Conferência das saídas dos agentes",valid:"Valores válidos",issues:"Problemas",baselineMonth:"Mês da referência",reductionPlans:"Planos de redução de despesas",monthlyTarget:"Despesa mensal pretendida",withinTarget:"Dentro do valor planejado",periodComplete:"Período completo conferido",startMonth:"Início do plano",pattern:"Evidência do padrão",variationCoefficient:"Variação relativa dos valores",availableMonthlyMargin:"Margem mensal conhecida",contributionWithinKnownIncome:"Aporte cabe na renda conhecida",suggestedLimits:"Limites sugeridos pelo histórico",monthlyCents:"Limite mensal sugerido",adjustments:"Ajustes de orçamento para confirmação",declaredLimit:"Limite declarado",observed:"Resultado observado",proposed:"Limite proposto",requiresConfirmation:"Exige confirmação",commitmentsEnding:"Compromissos que se encerram",lastMonth:"Último mês",monthlyReleased:"Valor liberado por mês",household:"Família ou responsável",seasonalEvidence:"Anos usados para sazonalidade",adjustment:"Ajuste validado",riskNegative:"Risco de diferença negativa",archive:"Relatório arquivado",created:"Gerado em",period:"Periodicidade",duplicateReviews:"Duplicidades a revisar",suppressed:"Alertas suprimidos por feedback",classified:"Classificação",merchant:"Estabelecimento",flow:"Movimentação",payment:"Forma de pagamento",frequency:"Padrão observado",person:"Responsável",suggested:"Sugestão",plan:"Plano de análises",paused:"Pausado",system:"Sistema",pending:"Tarefas pendentes",knowledgeUsed:"Conhecimentos utilizados",version:"Versão",analyses:"Análises",priorities:"Prioridades",agent:"Agente",recommendations:"Recomendações",potentialMonthly:"Economia mensal simulada",potentialAnnual:"Economia anual simulada",baseline:"Referência congelada",actual:"Realizado informado",outcomes:"Resultados observados",observedChange:"Variação observada",attribution:"Interpretação",zeroBased:"Orçamento base zero",household:"Família",householdRemaining:"Disponibilidade familiar declarada",debtPlan:"Plano de quitação",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro",totalPaid:"Total pago",complete:"Concluído",scenarios:"Cenários",adherence:"Aderência ao orçamento",overBudget:"Limites ultrapassados",covered:"Limites conferidos",monthlyEssentials:"Necessidades mensais",emergencyReserve:"Reserva de emergência",months:"Meses",estimatedMonths:"Meses estimados",acceleratedMonths:"Prazo com aporte 10% maior",overdue:"Prazo ultrapassado",liquidity:"Liquidez e prazos",liquidityDays:"Prazo de liquidez em dias",maturity:"Vencimento",declaredRisk:"Risco declarado",concentration:"Concentração",concentrationIndex:"Índice de concentração",institution:"Instituição",fees:"Juros, multas e tarifas",invoices:"Conferência de faturas",balances:"Conciliação de saldos",installments:"Inconsistências de parcelas",unknownRecurring:"Recorrências a conferir",periodComparison:"Comparação de períodos",current:"Atual",previous:"Anterior",difference:"Diferença",calculated:"Calculado",opening:"Saldo inicial",closing:"Saldo final",start:"Início",end:"Fim",status:"Estado",history:"Histórico",watches:"Produtos monitorados",promotions:"Reduções de preço observadas",affordability:"Capacidade de compra",historicalMonthlyMargin:"Margem mensal histórica",withinKnownMargin:"Comparação com a margem conhecida",within:"Dentro da margem histórica",specifications:"Especificações públicas",value:"Informação",imports:"Novos arquivos",corrections:"Correções",commands:"Comandos",approved:"Sugestões aprovadas",rejected:"Sugestões rejeitadas",outcomes:"Resultados reais"};
+    const labels={imports:"Novos arquivos",corrections:"Correções",commands:"Comandos",approved:"Sugestões aprovadas",rejected:"Sugestões rejeitadas",outcomes:"Resultados reais"};
     for(const [source,label] of Object.entries(labels)){
       const wrapper=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.checked=value.learning.sources[source];input.onchange=()=>act(async()=>{await api("learning",{action:"settings",mode:latest.learning.mode,paused:latest.learning.paused,sources:{[source]:input.checked}});refresh();});wrapper.append(input,document.createTextNode(label));el("learningSources").append(wrapper);
     }
@@ -218,7 +226,7 @@
     if(confirm("Prévia sintética\n"+formatResult(preview.result)+"\nAtivar "+name+"?")){await api("custom",{action:"save",manifest,confirm:true});refresh();}
   });
   const dialog=document.createElement("dialog");dialog.id="assistantDialog";
-  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><button id="assistantClear" type="button">Limpar histórico</button><p>Modo local · IA externa desligada</p>';
+  dialog.innerHTML='<header><h2>Assistente financeiro</h2><button type="button" id="assistantClose" aria-label="Fechar assistente">Fechar</button></header><div id="assistantHistory" role="log" aria-live="polite"></div><form id="assistantForm"><label>Pergunta<input id="assistantQuestion" maxlength="500" required placeholder="Quanto gastei neste mês?"></label><label><input id="assistantRemember" type="checkbox">Guardar conversa no cofre do servidor</label><button>Enviar</button></form><button id="assistantClear" type="button">Limpar histórico</button><p id="assistantMode">Modo local · IA externa desligada</p>';
   document.body.append(dialog);
   assistant.onclick=()=>dialog.showModal();
   el("assistantClose").onclick=()=>dialog.close();
@@ -234,8 +242,9 @@
     try{
       if(key){
         const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked,useAI:!!document.getElementById("assistantUseAI")?.checked,context:assistantContext});
-        renderedChats.add(result.id);assistantContext={agents:result.agents,month:result.month};
+        el("assistantMode").textContent=result.aiUsed?"IA externa auxiliou a interpretação; valores calculados localmente.":"Resposta calculada no modo local.";renderedChats.add(result.id);assistantContext={agents:result.agents,month:result.month,filters:result.filters};
         const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=(result.message?result.message+"\n":"")+(result.externalError?result.externalError+"\n":"")+formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
+        if(result.actionProposal){const run=document.createElement("button");run.type="button";run.textContent=result.actionProposal==="research"?"Pesquisar produto público":"Sincronizar pasta configurada";run.onclick=()=>act(async()=>{const product=result.actionProposal==="research"?prompt("Nome público do produto que deseja pesquisar. Não informe dados pessoais."):undefined;if(product===null)return;if(confirm("Executar esta consulta externa com os parâmetros informados?")){await api("run",{agent:result.actionProposal==="research"?10:2,month:result.month,product});run.textContent="Consulta adicionada à fila";refresh();}});el("assistantHistory").append(run);}
         if(result.preferenceProposal){const save=document.createElement("button");save.type="button";save.textContent="Confirmar preferência: "+result.preferenceProposal.description;save.onclick=()=>act(async()=>{if(confirm(result.preferenceProposal.description+" nas próximas análises?")){await api("assistant-preference",{text,confirm:true});save.disabled=true;save.textContent="Preferência guardada";refresh();}});el("assistantHistory").append(save);}
       }else{
         build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);

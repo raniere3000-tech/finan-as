@@ -41,6 +41,7 @@ const assert=require("node:assert/strict");
   }
 
   await page.click('[data-intel="learning"]');
+  assert.equal(await page.locator("#learningSources input").count(),6);
   await page.click("#learningMode");
   await page.selectOption("#learningMode","diário");
   await page.waitForTimeout(200);
@@ -83,6 +84,25 @@ const assert=require("node:assert/strict");
   const financialStatus=await page.evaluate(()=>window.finanAPI("status"));
   assert.equal(financialStatus.priceHistory[0].cents,9900);
   assert.equal(financialStatus.reportSchedules.length,1);
+  await page.fill("#forecastIncome","3.000,00");await page.fill("#forecastDelta","-500,00");await page.fill("#forecastPurchase","100,00");await page.fill("#forecastCount","2");
+  await page.click("#forecastScenario button");
+  await page.waitForFunction(()=>document.getElementById("forecastScenarioResult").textContent.includes("2.400,00"));
+  for(let n=0;n<2;n++){
+    const row=page.locator("#serviceRows > div").nth(n);
+    await row.locator('[data-field="provider"]').fill("Serviço fictício "+n);await row.locator('[data-field="coverage"]').fill("Cobertura declarada");
+    await row.locator('[data-field="monthly"]').fill(n?"120,00":"100,00");await row.locator('[data-field="setup"]').fill("0,00");await row.locator('[data-field="deductible"]').fill("500,00");
+  }
+  await page.click("#serviceCompare > button");await page.waitForFunction(()=>document.getElementById("serviceResult").textContent.includes("1.200,00"));
+  await page.click('[data-intel="agents"]');await page.fill("#customDescription",'Analisar economia da categoria "LAZER" todo dia');await page.click("#customDescriptionForm button");
+  await page.waitForFunction(async()=>(await window.finanAPI("status")).custom.length===1);
+  await page.click('[data-intel="overview"]');
+  await page.fill("#runtimeDriveMinutes","30");await page.click("#runtimeSettings button");
+  await page.waitForFunction(async()=>(await window.finanAPI("status")).settings.driveMinutes===30);
+  const backupResponse=await page.request.get("http://127.0.0.1:18797/api/backup",{headers:{Authorization:"Bearer "+fs.readFileSync(path.join(home,"access.key"),"utf8").trim()}});
+  assert(backupResponse.ok());const backupBytes=await backupResponse.body();
+  await page.setInputFiles("#restoreFile",{name:"ficticio.enc",mimeType:"application/octet-stream",buffer:backupBytes});await page.click("#restoreForm button");
+  await page.waitForFunction(()=>document.getElementById("completionStatus").textContent.includes("Cofre restaurado; integrações desativadas"));
+  assert(fs.existsSync(path.join(home,"before-restore.enc")));
   await page.click("#finanAssistant");
   await page.fill("#assistantQuestion","Qual é meu saldo?");
   await page.check("#assistantRemember");
@@ -112,7 +132,7 @@ const assert=require("node:assert/strict");
   await page.click("#freeEntryPreview button");
   assert.equal(await page.evaluate(()=>state.manuais[0].val),15);
   assert.deepEqual(errors,[]);
-  console.log("OK controles de família, dívidas, metas, chave privada, simuladores, assistente e offline");
+  console.log("OK família, dívidas, metas, fontes, cenários, serviços, agente por descrição, limites, restauração, assistente e offline");
  }finally{
   await browser?.close();
   const exited=new Promise(resolve=>child.once("exit",resolve));

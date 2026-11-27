@@ -5,7 +5,7 @@ function version(k){return {value:JSON.parse(JSON.stringify(k.value??null)),stat
 const sources=["imports","corrections","commands","approved","rejected","outcomes"];
 function init(v){
   v.learning ||= {};
-  Object.assign(v.learning,{events:v.learning.events||[],knowledge:v.learning.knowledge||[],cursor:v.learning.cursor||0,paused:!!v.learning.paused,mode:v.learning.mode||"híbrido",sources:{...Object.fromEntries(sources.map(s=>[s,true])),...v.learning.sources},blocked:(v.learning.blocked||[]).map(key=>key.startsWith("sha256:")?key:tombstone(key)),minimumSamples:v.learning.minimumSamples||6,adjustmentLimit:v.learning.adjustmentLimit??50000});
+  Object.assign(v.learning,{events:v.learning.events||[],knowledge:v.learning.knowledge||[],cursor:v.learning.cursor||0,paused:!!v.learning.paused,mode:v.learning.mode||"híbrido",sharing:v.learning.sharing!==false,autoCalibrate:v.learning.autoCalibrate!==false,sources:{...Object.fromEntries(sources.map(s=>[s,true])),...v.learning.sources},blocked:(v.learning.blocked||[]).map(key=>key.startsWith("sha256:")?key:tombstone(key)),minimumSamples:v.learning.minimumSamples||6,adjustmentLimit:v.learning.adjustmentLimit??50000});
   return v.learning;
 }
 function record(v,{id=randomUUID(),source,agent,reference,key,value,type="preferências",explicit=false}){
@@ -32,17 +32,19 @@ function consolidate(v){
     const core=require("./core.cjs");
     const snapshot=core.snapshot(v.state,core.monthIndex(new Date()));
     const origin=events.filter(event=>event.source==="imports").at(-1);
-    for(const subscription of snapshot.economy.ass){
-      const key="recurrence:"+subscription.k;
-      if(blocked(l,key))continue;
-      apply(l,{id:"derived:"+origin.id+":"+key,key,value:{merchant:subscription.k,months:subscription.meses,amountCents:Math.round(subscription.v*100)},type:"semântica",agent:5,explicit:false,date:origin.date});
+    for(const pattern of require("./patterns.cjs").recurring(snapshot.items,core.monthIndex(new Date()))){
+      if(blocked(l,pattern.key))continue;
+      const {key,...value}=pattern;
+      apply(l,{id:"derived:"+origin.id+":"+key,key,value,type:"semântica",agent:7,explicit:false,date:origin.date});
       const candidate=l.knowledge.find(k=>k.key===key);
-      if(candidate&&!candidate.explicit)candidate.confidence=Math.min(0.9,0.5+subscription.meses*0.1);
+      if(candidate&&!candidate.explicit){candidate.confidence=pattern.frequency==="annual"?0.85:pattern.frequency==="irregular"?0.6:Math.min(0.95,0.65+pattern.months*0.05);candidate.status=candidate.confidence>=0.8?"ativo":"revisão";}
     }
     const profileKey="profile:observed-income";
     if(!blocked(l,profileKey)){
       const amounts=snapshot.items.filter(i=>!i.ign&&i.tipo==="Entrada").reduce((out,item)=>{out[item.m]=(out[item.m]||0)+Math.round(item.val*100);return out;},{});
       apply(l,{id:"derived:"+origin.id+":"+profileKey,key:profileKey,value:{monthlyIncome:amounts,coverage:"Receitas históricas presentes nos arquivos"},type:"semântica",agent:6,explicit:false,date:origin.date});
+      const income=l.knowledge.find(k=>k.key===profileKey);
+      if(income&&!income.explicit&&Object.keys(amounts).length>=3){income.confidence=0.8;income.status="ativo";}
     }
   }
   l.cursor=l.events.length;
@@ -52,9 +54,16 @@ function change(v,id,action,value){
   if(!k)throw Error("Aprendizado ausente.");
   if(action==="delete"){
     l.blocked.push(tombstone(k.key));
+    if(k.key.startsWith("category:")&&!k.key.includes(":candidate:")){
+      const merchant=String(k.value?.merchant||k.key.slice(9)).toLowerCase();
+      const before=(v.state.regras||[]).length;
+      v.state.regras=(v.state.regras||[]).filter(rule=>rule.k.toLowerCase()!==merchant);
+      if(v.state.regras.length!==before)v.rev++;
+    }
+    if(k.key.startsWith("format:")&&!k.key.includes(":candidate:"))v.importMappings=(v.importMappings||[]).filter(m=>m.prefix!==k.key.slice(7));
     const consumed=new Set(l.events.slice(0,l.cursor).map(e=>e.id));
     l.events=l.events.filter(e=>e.key!==k.key);l.cursor=l.events.filter(e=>consumed.has(e.id)).length;
-    l.knowledge=l.knowledge.filter(item=>item.key!==k.key&&!item.evidence.some(e=>k.evidence.includes(e)));
+    l.knowledge=l.knowledge.filter(item=>item.key!==k.key&&!item.key.startsWith(k.key+":candidate:")&&(k.key.includes(":candidate:")||!item.evidence.some(e=>k.evidence.includes(e))));
     return;
   }
   if(action==="rollback"){
@@ -76,8 +85,20 @@ function change(v,id,action,value){
   if(!["approve","reject","edit"].includes(action))throw Error("Ação inválida.");
   k.history.push(version(k));
   k.version++;k.date=new Date().toISOString();
+  if(action==="edit"&&k.key.startsWith("format:")&&!k.key.includes(":candidate:")){
+    value=require("./import-mapping.cjs").validate(value);
+    if(value.prefix!==k.key.slice(7))throw Error("Mantenha o prefixo original ou cadastre um novo mapeamento validado.");
+    v.importMappings=(v.importMappings||[]).filter(m=>m.prefix!==value.prefix);v.importMappings.push(value);
+  }
   if(action==="edit"){if(k.key.startsWith("category:")&&typeof value==="string")value={...(k.value||{}),target:value};if((JSON.stringify(value)||"").length>2000)throw Error("Valor acima do limite.");k.value=value;k.explicit=true;}
   k.status=action==="reject"?"rejeitado":"ativo";
   k.approved=action==="approve"||action==="edit";
 }
-module.exports={init,record,consolidate,change,sources};
+function statistics(v){
+ const l=init(v),days={};
+ for(const e of l.events){const day=e.date?.slice(0,10);if(day)days[day]=(days[day]||0)+1;}
+ const agents=(v.agents||[]).map(a=>({agent:a.id,completed:a.metrics?.completed||0,failed:(v.jobs||[]).filter(j=>j.agent===a.id&&j.status==="erro").length,rejections:l.events.filter(e=>e.agent===a.id&&e.source==="rejected").length,falsePositives:l.events.filter(e=>e.agent===a.id&&a.id===4&&e.source==="rejected"&&/^(anomaly|duplicate):/.test(e.reference||"")).length,meanDurationMs:a.metrics?.completed?Math.round(a.metrics.totalMs/a.metrics.completed):null}));
+ const forecasts=(v.forecasts||[]).filter(f=>f.observed!==null&&Number.isFinite(f.error));
+ return {timeline:Object.entries(days).sort().slice(-30).map(([day,count])=>({day,count})),agents,forecastMAE:forecasts.length?Math.round(forecasts.reduce((s,f)=>s+f.error,0)/forecasts.length):null};
+}
+module.exports={init,record,consolidate,change,sources,statistics};

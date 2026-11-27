@@ -12,7 +12,8 @@ function analyzeBase(v,id,month) {
   const total = type => list.filter(i=>(i.tipo==="Entrada")===type).reduce((a,i)=>a+cents(i.val),0);
   const summary = {month:m,income:total(true),expenses:total(false),source:"Lançamentos importados e manuais",lastImport:v.lastImport};
   switch(id) {
-    case 1: return {...summary,balance:summary.income-summary.expenses,knowledgeUsed:require("./knowledge.cjs").evidence(v,1),plan:[12,4,7,6,5,8,9].map(agent=>({agent,paused:!!v.agents?.find(a=>a.id===agent)?.paused})),quality:{evaluated:(v.jobs||[]).filter(j=>j.status==="concluído").length,failed:(v.jobs||[]).filter(j=>j.status==="erro").length},system:{pending:(v.jobs||[]).filter(j=>["fila","executando"].includes(j.status)).length,errors:(v.jobs||[]).filter(j=>j.status==="erro").length}};
+    case 1: return {...summary,balance:summary.income-summary.expenses,knowledgeUsed:require("./knowledge.cjs").evidence(v,1),plan:require("./coordinator.cjs").taskPlan(v),quality:{evaluated:(v.jobs||[]).filter(j=>j.status==="concluído").length,failed:(v.jobs||[]).filter(j=>j.status==="erro").length},system:{pending:(v.jobs||[]).filter(j=>["fila","executando"].includes(j.status)).length,errors:(v.jobs||[]).filter(j=>j.status==="erro").length}};
+    case 2: return {files:Object.values(v.files||{}).map(({candidate,...file})=>file),lastImport:v.lastImport,enabled:!!v.drive.enabled,message:"Execute a sincronização para ler a pasta configurada. A consulta não acessa arquivos externos."};
     case 3: {
       const rules=require("./knowledge.cjs").relevant(v,3).filter(k=>k.key.startsWith("category:"));
       const merchants=new Map();
@@ -67,8 +68,15 @@ function analyzeBase(v,id,month) {
       const positive=s.holdings.filter(h=>h.val>0),positiveTotal=positive.reduce((sum,h)=>sum+cents(h.val),0);
       const concentration=positive.map(h=>({name:h.name,percentage:positiveTotal?Math.round(cents(h.val)/positiveTotal*10000)/100:null})).sort((a,b)=>b.percentage-a.percentage);
       const liquidity=s.holdings.map(h=>({name:h.name,liquidityDays:h.liquidityDays,maturity:h.maturity,declaredRisk:h.declaredRisk}));
+      const riskPreference=require("./knowledge.cjs").value(v,8,"preference:risk",null),liquidityPreference=require("./knowledge.cjs").value(v,8,"investment:liquidity-days",null);
+      const suitability=s.holdings.flatMap(h=>{
+        const reasons=[];
+        if(riskPreference==="conservador"&&/alto|arrojado/i.test(h.declaredRisk||""))reasons.push("Risco informado diverge do perfil conservador declarado.");
+        if(Number.isInteger(liquidityPreference)&&liquidityPreference>=0&&h.liquidityDays!==null&&h.liquidityDays>liquidityPreference)reasons.push("Prazo de liquidez supera a preferência declarada.");
+        return reasons.length?[{name:h.name,reasons}]:[];
+      });
       const total=cents(s.investments),before=cents(previous.investments),contributions=cents(s.contributions);
-      return {preferences:require("./knowledge.cjs").relevant(v,8).map(k=>({key:k.key,value:k.value})),total,contributions,concentration,liquidity,concentrationIndex:positiveTotal?positive.reduce((sum,h)=>sum+(cents(h.val)/positiveTotal)**2,0):null,variation:total-before,estimatedReturn:total-before-contributions,distribution:[...types].map(([type,value])=>({type,cents:value,percentage:total?Math.round(value/total*10000)/100:null})),holdings:s.holdings,limitation:"Variação calculada pelos valores informados. O rendimento estimado exige conferir aportes, resgates, taxas e cobertura. Impostos exigem dados e regras verificados."};
+      return {suitability,riskPreference,liquidityPreference,preferences:require("./knowledge.cjs").relevant(v,8).map(k=>({key:k.key,value:k.value})),total,contributions,concentration,liquidity,concentrationIndex:positiveTotal?positive.reduce((sum,h)=>sum+(cents(h.val)/positiveTotal)**2,0):null,variation:total-before,estimatedReturn:total-before-contributions,distribution:[...types].map(([type,value])=>({type,cents:value,percentage:total?Math.round(value/total*10000)/100:null})),holdings:s.holdings,limitation:"Variação calculada pelos valores informados. O rendimento estimado exige conferir aportes, resgates, taxas e cobertura. Impostos exigem dados e regras verificados."};
     }
     case 9: return require("./insights.cjs").goals(v,s,m);
     case 10: return {history:v.priceHistory||[],watches:v.priceWatches||[],coverage:"Histórico observado e ofertas informadas. Use executar para uma consulta pública."};
@@ -111,8 +119,7 @@ function createEngine(store) {
       const custom=job.customId?v.custom.find(c=>c.id===job.customId):null;
       if(job.customId&&!custom)throw Error("Agente personalizado excluído.");
       if(custom?.category){
-        const snapshot=core.snapshot(v.state,job.month);
-        v={...v,state:{...v.state,arquivos:[],edicoes:{},manuais:snapshot.items.filter(i=>!i.ign&&i.cat===custom.category).map(i=>({id:i.id,date:core.isoD(i.date),desc:i.desc,val:i.val,cat:i.cat,sub:i.sub,tipo:i.tipo,meio:i.cardKey,parc:i.N}))}};
+        v={...v,state:core.subset(v.state,job.month,{category:custom.category})};
       }
       let output=job.agent===2?await require("./drive.cjs").sync(store,controller.signal):job.agent===10?await require("./prices.cjs").research(job.product,controller.signal):analyze(v,job.agent,job.month);
       output={...output,knowledgeUsed:require("./knowledge.cjs").evidence(v,job.agent)};
@@ -135,11 +142,12 @@ function createEngine(store) {
         Object.assign(v.jobs.find(j=>j.id===job.id),{status:"concluído",output,finished:new Date().toISOString()});
         const profile=v.agents.find(a=>a.id===job.agent);
         profile.last=new Date().toISOString();profile.metrics||={completed:0,totalMs:0};profile.metrics.completed++;profile.metrics.totalMs+=Date.now()-started;
+        require("./learning.cjs").record(v,{id:"performance:"+job.id,source:"outcomes",agent:job.agent,key:"performance:"+job.agent,value:{completed:profile.metrics.completed,meanDurationMs:Math.round(profile.metrics.totalMs/profile.metrics.completed)},type:"desempenho"});
         if(custom){const c=v.custom.find(c=>c.id===custom.id);if(c)c.last=Date.now();}
         if(job.agent===12)v.alerts=[...v.alerts.filter(a=>a.id.startsWith("price:")), ...output.alerts];
       });
       if(job.agent===2){for(const next of [3,4])if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
-      if(job.agent===1&&!job.customId){for(const next of [12,4,7,6,5,8,9])if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
+      if(job.agent===1&&!job.customId){for(const {agent:next} of output.plan)if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
     }catch(error){
       store.update(v=>Object.assign(v.jobs.find(j=>j.id===job.id),{status:controller.signal.aborted?"cancelado":"erro",error:error.message}));
     }
@@ -188,6 +196,6 @@ function createEngine(store) {
     for(const c of v.custom)if(!c.paused&&c.minutes&&now-(c.last||0)>=c.minutes*60000&&!v.agents[c.task-1].paused)tryEnqueue(c.task,undefined,c.id);
     drain();
   }
-  return {enqueue,cancel,tick};
+  return {enqueue,cancel,tick,busy:()=>active.size>0||store.read().jobs.some(j=>["fila","executando"].includes(j.status))};
 }
 module.exports={initial,analyze,createEngine};

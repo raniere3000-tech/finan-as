@@ -46,7 +46,7 @@ const server=http.createServer(async(req,res)=>{
       if(req.headers.origin&&req.headers.origin!==origin)return reply(403,{error:"Origem inválida."});
       if(!auth(req))return reply(401,{error:"Informe a chave de acesso local."});
       if(req.method==="GET"&&url.pathname==="/api/status"){
-        const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
+        const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,statistics:learning.statistics(v),skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
       }
       if (req.method === "POST" && url.pathname === "/api/oauth/start") {
         const b = await body(req);
@@ -63,6 +63,35 @@ const server=http.createServer(async(req,res)=>{
         const b=await body(req);if(!b.confirm)throw Error("Confirme a pasta.");
         return reply(200, await drive.selectFolder(store,b.id));
       }
+      if(req.method==="POST"&&url.pathname==="/api/restore"){
+        if(req.headers["x-finan-confirm"]!=="restore")throw Error("Confirme a restauração do cofre.");
+        if(engine.busy())throw Error("Cancele ou aguarde as tarefas antes de restaurar.");
+        const chunks=[];let length=0;
+        for await(const chunk of req){length+=chunk.length;if(length>vault.MAX_STATE+28)throw Error("Backup acima do limite.");chunks.push(chunk);}
+        if(engine.busy())throw Error("Uma tarefa iniciou durante a leitura. Aguarde e tente novamente.");
+        store.restore(Buffer.concat(chunks),()=>{
+          const file=path.join(vault.home,"before-restore.enc");
+          const fd=fs.openSync(file,fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_TRUNC|fs.constants.O_NOFOLLOW,0o600);
+          try{fs.writeFileSync(fd,store.backup());}finally{fs.closeSync(fd);}
+        });return reply(200,{restored:true,preRestoreBackup:true,integrationsDisabled:true});
+      }
+      if(req.method==="POST"&&url.pathname==="/api/forecast/scenario"){
+        const b=await body(req);return reply(200,require("./forecast.cjs").project(store.read(),b.month,b.count,b.options||{}));
+      }
+      if(req.method==="POST"&&url.pathname==="/api/drive/purge"){
+        const b=await body(req);if(!b.confirm||b.rev!==store.read().rev)throw Error("Confirme a revisão antes de remover as cópias.");
+        if(store.read().drive.enabled||engine.busy())throw Error("Desative o Drive e conclua ou cancele as tarefas antes de remover cópias.");
+        const result=store.update(v=>{
+          const sources=new Set(Object.keys(v.files));
+          const removed=v.state.arquivos.filter(f=>sources.has(f.finSource));
+          v.state.arquivos=v.state.arquivos.filter(f=>!sources.has(f.finSource));v.files={};v.lastImport=null;
+          v.jobs=v.jobs.map(j=>[2,3,4,5,6,7,11,12].includes(j.agent)?{...j,output:undefined}:j);v.reportArchive=[];v.chat=[];v.alerts=[];v.notifications=[];
+          v.rev++;return {removed:removed.length,originalsPreserved:true};
+        });return reply(200,result);
+      }
+      if(req.method==="POST"&&url.pathname==="/api/files/retry"){
+        const b=await body(req);store.update(v=>{const f=v.files[b.id];if(!f||f.status!=="erro")throw Error("Arquivo sem falha pendente.");f.attempts=0;f.retryAt=0;});return reply(200,{retry:true});
+      }
       if(req.method==="GET"&&url.pathname==="/api/state"){const v=store.read();return reply(200,{state:v.state,rev:v.rev});}
       if(req.method==="POST"&&url.pathname==="/api/state"){
         const b=await body(req);
@@ -77,6 +106,7 @@ const server=http.createServer(async(req,res)=>{
         const b=await body(req);
         store.update(v=>{
           if(b.action==="settings"){const l=learning.init(v);if(["híbrido","diário","imediato"].includes(b.mode))l.mode=b.mode;if(typeof b.paused==="boolean")l.paused=b.paused;
+            if(typeof b.sharing==="boolean")l.sharing=b.sharing;if(typeof b.autoCalibrate==="boolean")l.autoCalibrate=b.autoCalibrate;
             if(b.minimumSamples!==undefined){if(!Number.isInteger(b.minimumSamples)||b.minimumSamples<6||b.minimumSamples>60)throw Error("Amostra mínima entre 6 e 60.");l.minimumSamples=b.minimumSamples;}
             if(b.adjustmentLimit!==undefined){if(!Number.isSafeInteger(b.adjustmentLimit)||b.adjustmentLimit<0||b.adjustmentLimit>1000000)throw Error("Limite de ajuste inválido.");l.adjustmentLimit=b.adjustmentLimit;}
             if(b.sources)for(const source of learning.sources)if(typeof b.sources[source]==="boolean")l.sources[source]=b.sources[source];}
@@ -141,6 +171,7 @@ const server=http.createServer(async(req,res)=>{
         return reply(200,store.update(v=>{
           if(b.action==="delete"){v.priceWatches=(v.priceWatches||[]).filter(w=>w.id!==b.id);v.alerts=v.alerts.filter(a=>a.id!=="price:"+b.id);v.notifications=(v.notifications||[]).filter(n=>n.alertId!=="price:"+b.id);return {ok:true};}
           if(b.action==="offer")return require("./market.cjs").manualOffer(v,b);
+          if(b.action==="preferences")return require("./market.cjs").preferences(v,b);
           return require("./market.cjs").watch(v,b);
         }));
       }

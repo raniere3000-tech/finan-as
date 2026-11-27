@@ -15,7 +15,13 @@ function record(v,result){
  const month=require("./core.cjs").monthIndex(new Date());
  const summary=require("./engine.cjs").analyze(v,1,month);
  const margin=Math.max(0,summary.income-summary.expenses);
- return {...result,promotions,affordability:{historicalMonthlyMargin:margin,withinKnownMargin:result.offers.map(o=>({title:o.title,within:o.cents<=margin})),coverage:"Comparação local com lançamentos conhecidos. Não equivale a saldo bancário."}};
+ const criteria=require("./knowledge.cjs").value(v,10,"price:preferences:"+result.product,null);
+ const ranked=result.offers.map(offer=>{
+   const text=(offer.title+" "+JSON.stringify(offer.specifications||[])).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+   const matches=(criteria?.terms||[]).filter(term=>text.includes(term.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()));
+   return {...offer,matchedCriteria:matches,matchScore:matches.length};
+ }).sort((a,b)=>criteria?.order==="criteria"?b.matchScore-a.matchScore||a.cents-b.cents:a.cents-b.cents);
+ return {...result,offers:ranked,criteria,promotions,affordability:{historicalMonthlyMargin:margin,withinKnownMargin:result.offers.map(o=>({title:o.title,within:o.cents<=margin})),coverage:"Comparação local com lançamentos conhecidos. Não equivale a saldo bancário."}};
 }
 function watch(v,input){
  const product=prices.productName(input.product);
@@ -34,4 +40,10 @@ function manualOffer(v,input){
  if(!Number.isSafeInteger(input.cents)||input.cents<=0||typeof input.source!=="string"||input.source.length>100)throw Error("Informe loja e preço válidos.");
  return record(v,{product,date:new Date().toISOString(),offers:[{title:product,source:input.source,url:url.href,cents:input.cents,date:new Date().toISOString(),verification:"informado pelo usuário"}]});
 }
-module.exports={record,watch,manualOffer};
+function preferences(v,input){
+ const product=prices.productName(input.product);
+ if(!Array.isArray(input.terms)||input.terms.length>10||input.terms.some(t=>typeof t!=="string"||t.length<1||t.length>60||/[\r\n@]|(?:\d[.\s/-]?){11,}/.test(t))||!["price","criteria"].includes(input.order))throw Error("Informe até dez marcas ou especificações públicas e uma ordem válida.");
+ require("./learning.cjs").record(v,{source:"commands",agent:10,key:"price:preferences:"+product,value:{terms:input.terms,order:input.order},explicit:true,type:"preferências"});
+ return {saved:true};
+}
+module.exports={record,watch,manualOffer,preferences};

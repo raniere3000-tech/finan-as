@@ -17,11 +17,22 @@ function customManifest(input){
   const category=String(input.category||"").slice(0,100);
   return {name:input.name.trim(),task:input.task,category,minutes,output:"painel"};
 }
+function describeCustom(description){
+ if(typeof description!=="string"||description.length>500)throw Error("Descreva a tarefa em até 500 caracteres.");
+ const normalized=description.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ if(/execute|codigo|javascript|shell|https?:|apague|pague|transfira/.test(normalized))throw Error("Descreva somente uma análise financeira permitida.");
+ const tasks=[[5,/econom|assinatura/],[6,/orcamento|divida|familia/],[7,/previs|fluxo|parcela/],[8,/invest|patrim/],[9,/meta|reserva/],[4,/auditor|duplic|estorno/],[12,/alerta|lembrete|vencimento/],[3,/classific|categoria/],[11,/relatorio/],[1,/resumo|coordenador/]];
+ const task=tasks.find(([,pattern])=>pattern.test(normalized))?.[0];if(!task)throw Error("Não foi identificada uma análise permitida.");
+ const interval=description.match(/a cada (\d+) (minuto|hora|dia)/i);
+ const minutes=interval?Number(interval[1])*({minuto:1,hora:60,dia:1440}[interval[2].toLowerCase()]):/diari|todo dia/.test(normalized)?1440:/seman/.test(normalized)?10080:0;
+ const category=description.match(/categoria ["“]([^"”]+)["”]/i)?.[1]||"";
+ return customManifest({name:description.slice(0,80),task,category,minutes});
+}
 function previewCustom(v,input){
-  const manifest=customManifest(input);
+  const manifest=typeof input==="string"?describeCustom(input):customManifest(input);
   const fixture=core.blank();
   fixture.manuais=[{id:"synthetic",date:"2026-10-01",desc:"Teste sintético",tipo:"Saída",cat:manifest.category||"OUTROS",val:25}];
-  return {manifest,synthetic:true,result:require("./engine.cjs").analyze({...v,state:fixture},manifest.task,24321)};
+  return {manifest,synthetic:true,result:require("./engine.cjs").analyze({...require("./engine.cjs").initial(),state:fixture},manifest.task,24321)};
 }
 function validateState(value) {
   if (!value || value.versao!==3 || !Array.isArray(value.manuais) || !Array.isArray(value.arquivos)) throw Error("JSON financeiro incompatível.");
@@ -98,14 +109,15 @@ function observe(v,id,actual,complete){
   const bounded=Math.max(-v.learning.adjustmentLimit,Math.min(v.learning.adjustmentLimit,adjustment));
   const baseline=validation.reduce((s,f)=>s+f.error,0);
   const adjusted=validation.reduce((s,f)=>s+Math.abs(f.observed-(f.base??f.predicted)-bounded),0);
-  if(adjusted<baseline&&!v.learning.paused&&v.learning.sources.outcomes){
-    const eventId="calibration:"+samples.at(-1).id;
+  let applied=false;
+  if(adjusted<baseline&&!v.learning.paused&&v.learning.autoCalibrate&&v.learning.sources.outcomes){
+    const eventId="calibration:"+createHash("sha256").update(JSON.stringify(samples.slice(-required).map(f=>[f.id,f.observed,f.base,f.predicted]))).digest("hex");
     learning.record(v,{id:eventId,source:"outcomes",agent:7,key:"forecast:adjustment",value:{cents:bounded,samples:required,baseline,adjusted,validAfter:samples.at(-1).month+1},type:"semântica"});
     learning.consolidate(v);
     const parameter=v.learning.knowledge.find(k=>k.evidence.includes(eventId));
-    if(parameter){parameter.status="ativo";parameter.confidence=0.8;}
+    if(parameter&&!parameter.key.includes(":candidate:")){parameter.status="ativo";parameter.confidence=0.8;applied=true;}
   }
-  return {samples:samples.length,baseline,adjusted,status:adjusted<baseline&&!v.learning.paused&&v.learning.sources.outcomes?"ajuste validado aplicado":"versão anterior preservada"};
+  return {samples:samples.length,baseline,adjusted,status:applied?"ajuste validado aplicado":"versão anterior preservada"};
 }
 function applyLearnedRule(v,id,confirm,revision){
   init(v);
@@ -129,4 +141,4 @@ function assistant(v,text,month,remember){
   return require("./coordinator.cjs").answer(v,text,month,remember);
 }
 
-module.exports={init,validateState,customManifest,previewCustom,changeState,learnImport,freeze,observe,applyLearnedRule,assistant};
+module.exports={init,validateState,customManifest,describeCustom,previewCustom,changeState,learnImport,freeze,observe,applyLearnedRule,assistant};

@@ -49,10 +49,20 @@ function report(v,month,format,period="month",start,options={}){
    for(const item of selected.filter(i=>i.tipo!=="Entrada"))cats.set(item.cat,(cats.get(item.cat)||0)+Math.round(item.val*100));
    data={...data,income:selected.filter(i=>i.tipo==="Entrada").reduce((s,i)=>s+Math.round(i.val*100),0),expenses:selected.filter(i=>i.tipo!=="Entrada").reduce((s,i)=>s+Math.round(i.val*100),0),categories:[...cats].map(([name,cents])=>({name,cents}))};
  }
- const core=require("./core.cjs"),prior=analyze(v,11,month-1);
+ const core=require("./core.cjs");
  const evolution=Array.from({length:12},(_,n)=>{const m=month-11+n,s=core.snapshot(v.state,m);return {month:Math.floor(m/12)+"-"+String(m%12+1).padStart(2,"0"),assets:Math.round(s.investments*100)};});
+ const all=core.snapshot(v.state,month).items.filter(i=>!i.ign&&(!options.category||i.cat===options.category||i.sub===options.category)&&(!options.person||(v.state.cartoes[i.cardKey]||{}).resp===options.person));
+ let previousEntries;
+ if(period==="week"||period==="custom"){
+   const from=Date.parse(start+"T12:00:00Z"),to=period==="week"?from+7*86400000:Date.parse(options.end+"T12:00:00Z")+86400000,span=to-from;
+   previousEntries=all.filter(i=>{const day=Date.parse(core.isoD(i.date)+"T12:00:00Z");return day>=from-span&&day<from;});
+ }else{
+   const first=period==="year"?Math.floor(month/12)*12-12:month-1,last=period==="year"?first+11:first;
+   previousEntries=all.flatMap(i=>Array.from({length:last-first+1},(_,n)=>first+n).filter(m=>i.m<=m&&i.mEnd>=m).map(()=>i));
+ }
+ const previousIncome=previousEntries.filter(i=>i.tipo==="Entrada").reduce((s,i)=>s+Math.round(i.val*100),0),previousExpenses=previousEntries.filter(i=>i.tipo!=="Entrada").reduce((s,i)=>s+Math.round(i.val*100),0);
  const rows=[["Período",periodLabel],["Receitas (centavos)",data.income],["Despesas (centavos)",data.expenses],["Diferença receitas e despesas (centavos)",data.income-data.expenses],["Cobertura",coverage],...data.categories.map(c=>[c.name,c.cents])];
- if(period==="month"&&!options.category&&!options.person)rows.push(["Despesas no mês anterior (centavos)",prior.expenses],["Variação mensal das despesas (centavos)",data.expenses-prior.expenses]);
+ rows.push(["Receitas no período anterior equivalente (centavos)",previousIncome],["Despesas no período anterior equivalente (centavos)",previousExpenses],["Variação das despesas (centavos)",data.expenses-previousExpenses],["Tendência",previousExpenses===0?"Histórico insuficiente":data.expenses>previousExpenses?"Despesas aumentaram":data.expenses<previousExpenses?"Despesas diminuíram":"Despesas estáveis"]);
  rows.push(["Evolução patrimonial · valores cadastrados, sem avaliação de mercado","centavos"],...evolution.map(p=>[p.month,p.assets]));
  if(format==="xlsx"){const x=require("xlsx"),wb=x.utils.book_new();x.utils.book_append_sheet(wb,x.utils.aoa_to_sheet(rows),"Resumo");return {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",bytes:x.write(wb,{type:"buffer",bookType:"xlsx"})};}
  if(format==="csv")return {type:"text/csv; charset=utf-8",bytes:Buffer.from("\ufeff"+rows.map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"').join(";")).join("\r\n"))};
