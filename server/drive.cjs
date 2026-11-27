@@ -6,7 +6,12 @@ const { MAX_FILE, allowed, fileHash, inWorker, reconcile } = require("./import.c
 const folderId = process.env.FINAN_DRIVE_FOLDER || "";
 const localFolder = process.env.FINAN_SYNC_DIR || "";
 const serviceFile = process.env.FINAN_DRIVE_CREDENTIALS || "";
-const provider = serviceFile && /^[\w-]{8,140}$/.test(folderId) ? "google" : localFolder ? "pasta sincronizada" : null;
+let oauth = null;
+function configure(authorization) { oauth = authorization; }
+function providerFor(store) {
+  if (store.read().drive.oauth && oauth) return "google OAuth";
+  return serviceFile && /^[\w-]{8,140}$/.test(folderId) ? "google" : localFolder ? "pasta sincronizada" : null;
+}
 const driveHost = "https://www.googleapis.com/drive/v3";
 const tokenHost = "https://oauth2.googleapis.com/token";
 let token;
@@ -45,14 +50,17 @@ async function accessToken(signal) {
   return token.value;
 }
 
-async function* sourceFiles(signal) {
-  if (provider === "google") {
-    const headers = {Authorization:"Bearer "+await accessToken(signal)};
-    const folder = await request(driveHost+"/files/"+folderId+"?fields=id,mimeType,trashed", {headers}, signal).then(r=>r.json());
+async function* sourceFiles(signal, store) {
+  const provider = providerFor(store);
+  if (provider === "google" || provider === "google OAuth") {
+    const selectedFolder = provider === "google OAuth" ? store.read().drive.folder : folderId;
+    if (!selectedFolder || !/^[\w-]{8,140}$/.test(selectedFolder)) throw Error("Selecione uma pasta acessível ao aplicativo.");
+    const headers = {Authorization:"Bearer "+(provider === "google OAuth" ? await oauth.accessToken() : await accessToken(signal))};
+    const folder = await request(driveHost+"/files/"+selectedFolder+"?fields=id,mimeType,trashed", {headers}, signal).then(r=>r.json());
     if (folder.trashed || folder.mimeType !== "application/vnd.google-apps.folder") throw Error("A pasta do Drive está indisponível.");
     let page;
     do {
-      const q = new URLSearchParams({q:"'"+folderId+"' in parents and trashed = false",fields:"nextPageToken,files(id,name,version,size,md5Checksum,mimeType)",pageSize:"100", ...(page?{pageToken:page}:{})});
+      const q = new URLSearchParams({q:"'"+selectedFolder+"' in parents and trashed = false",fields:"nextPageToken,files(id,name,version,size,md5Checksum,mimeType)",pageSize:"100", ...(page?{pageToken:page}:{})});
       const data = await request(driveHost+"/files?"+q,{headers},signal).then(r=>r.json());
       for (const f of data.files || []) {
         if (!allowed.test(f.name) || !f.size) continue;
@@ -100,12 +108,12 @@ async function* sourceFiles(signal) {
 }
 
 async function sync(store, signal) {
-  if (!provider) throw Error("Configure uma pasta sincronizada ou uma pasta do Drive.");
+  if (!providerFor(store)) throw Error("Configure uma pasta sincronizada ou uma pasta do Drive.");
   if (!store.read().drive.enabled) throw Error("Sincronização desligada.");
   const counts = {processado:0,repetido:0,revisão:0,erro:0};
   let handled = 0;
   try {
-    for await (const {bytes,...origin} of sourceFiles(signal)) {
+    for await (const {bytes,...origin} of sourceFiles(signal, store)) {
       if (signal.aborted) throw Error("Sincronização cancelada.");
       const current = store.read();
       if (!current.drive.enabled) throw Error("Sincronização desligada.");
@@ -147,4 +155,14 @@ async function sync(store, signal) {
 }
 
 function disconnect() { token = null; }
-module.exports = {provider,sync,disconnect};
+async function selectFolder(store, value) {
+  if (typeof value !== "string" || !/^[\w-]{8,140}$/.test(value)) throw Error("Informe o identificador da pasta do Drive.");
+  if (!oauth) throw Error("OAuth indisponível.");
+  const headers = { Authorization: "Bearer " + await oauth.accessToken() };
+  const response = await request(driveHost + "/files/" + value + "?fields=id,name,mimeType,trashed", {headers});
+  const folder = await response.json();
+  if (folder.trashed || folder.mimeType !== "application/vnd.google-apps.folder") throw Error("O identificador precisa apontar para uma pasta.");
+  store.update(v => { v.drive.folder = value; v.drive.enabled = false; v.drive.error = null; });
+  return { id: value, name: String(folder.name || "").slice(0,200), warning: "O acesso à pasta não comprova acesso a todos os arquivos. Confira a lista e utilize uma pasta sincronizada quando necessário." };
+}
+module.exports = {providerFor,configure,sync,disconnect,selectFolder};

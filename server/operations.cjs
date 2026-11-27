@@ -23,7 +23,28 @@ function previewCustom(v,input){
   fixture.manuais=[{id:"synthetic",date:"2026-10-01",desc:"Teste sintético",tipo:"Saída",cat:manifest.category||"OUTROS",val:25}];
   return {manifest,synthetic:true,result:require("./engine.cjs").analyze({...v,state:fixture},manifest.task,24321)};
 }
+function validateState(value) {
+  if (!value || value.versao!==3 || !Array.isArray(value.manuais) || !Array.isArray(value.arquivos)) throw Error("JSON financeiro incompatível.");
+  if (!value.cartoes || typeof value.cartoes!=="object" || Array.isArray(value.cartoes) || !value.edicoes || typeof value.edicoes!=="object" || Array.isArray(value.edicoes)) throw Error("Cadastros financeiros inválidos.");
+  for (const field of ["regras","invest"]) if (value[field]!==undefined && !Array.isArray(value[field])) throw Error("Lista financeira inválida.");
+  function inspect(node, depth=0) {
+    if (depth>30) throw Error("JSON acima do limite de profundidade.");
+    if (!node || typeof node!=="object") return;
+    for (const [key,item] of Object.entries(node)) {
+      if (["__proto__","prototype","constructor"].includes(key)) throw Error("JSON contém uma chave não permitida.");
+      inspect(item,depth+1);
+    }
+  }
+  inspect(value);
+  for (const entry of value.manuais) {
+    const date = typeof entry.date==="string" ? new Date(entry.date+"T12:00:00Z") : null;
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==entry.date) throw Error("Lançamento manual com data inválida.");
+    if (!Number.isFinite(Number(entry.val)) || !Number.isSafeInteger(Math.round(Number(entry.val)*100))) throw Error("Lançamento manual com valor inválido.");
+  }
+  core.snapshot(value,core.monthIndex(new Date()));
+}
 function changeState(v,next){
+  validateState(next);
   init(v);
   const before=v.state;
   for(const rule of next.regras||[]){
@@ -87,8 +108,10 @@ function observe(v,id,actual,complete){
 function assistant(v,text,month,remember){
   init(v);
   if(typeof text!=="string"||!text.trim()||text.length>500)throw Error("Escreva uma pergunta de até 500 caracteres.");
-  const id=/parcela|previs/i.test(text)?7:/meta/i.test(text)?9:/invest|patrim/i.test(text)?8:/econom|assinatura/i.test(text)?5:/orçamento|orcamento/i.test(text)?6:1;
-  const output=require("./engine.cjs").analyze(v,id,month);
+  const id=/parcela|previs|fluxo/i.test(text)?7:/meta/i.test(text)?9:/invest|patrim/i.test(text)?8:/econom|assinatura/i.test(text)?5:/orçamento|orcamento|limite/i.test(text)?6:/duplic|auditor|estorno|incomum/i.test(text)?4:/alerta|vencimento|lembrete/i.test(text)?12:1;
+  const changing=/\b(apague|exclua|altere|edite|transfira|pague|compre)\b/i.test(text);
+  const recognized=/saldo|sobra|receita|entrada|despesa|gasto|parcela|previs|fluxo|meta|invest|patrim|econom|assinatura|orçamento|orcamento|limite|duplic|auditor|estorno|incomum|alerta|vencimento|lembrete/i.test(text);
+  const output=changing?{message:"Para alterar dados financeiros, utilize os controles com prévia e confirmação. Esta consulta não executou alterações."}:recognized?require("./engine.cjs").analyze(v,id,month):{message:"Posso consultar receitas, despesas, diferença, parcelas, orçamento, investimentos, metas, economia, auditoria e alertas. Selecione o mês no painel."};
   const result={id:randomUUID(),query:text,agent:id,output,created:new Date().toISOString(),source:"Banco privado do servidor",month,lastImport:v.lastImport};
   if(remember){
     v.chat.push(result);v.chat=v.chat.slice(-50);
@@ -96,4 +119,4 @@ function assistant(v,text,month,remember){
   }
   return result;
 }
-module.exports={init,customManifest,previewCustom,changeState,learnImport,freeze,observe,assistant};
+module.exports={init,validateState,customManifest,previewCustom,changeState,learnImport,freeze,observe,assistant};

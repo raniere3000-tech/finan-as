@@ -14,6 +14,9 @@ store.update(v=>learning.init(v));
 const port=Number(process.env.FINAN_PORT||8793);
 const origin="http://127.0.0.1:"+port;
 const token=vault.secret(vault.authPath);
+const oauth = require("./oauth.cjs").createOAuth(store, origin);
+const drive = require("./drive.cjs");
+drive.configure(oauth);
 function auth(req) {
   const value=String(req.headers.authorization||"").replace(/^Bearer /,"");
   return value.length===token.length&&timingSafeEqual(Buffer.from(value),Buffer.from(token));
@@ -32,11 +35,32 @@ const server=http.createServer(async(req,res)=>{
   try {
     if(req.headers.host!=="127.0.0.1:"+port)return reply(403,{error:"Endereço inválido."});
     const url=new URL(req.url,origin);
+    if (req.method === "GET" && url.pathname === "/oauth/callback") {
+      const cookie = String(req.headers.cookie || "").split(";").map(part=>part.trim()).find(part=>part.startsWith("finan-oauth="))?.slice(12);
+      await oauth.callback(url.searchParams, cookie);
+      res.writeHead(303, {"Location":"/#inteligencia","Set-Cookie":"finan-oauth=; HttpOnly; SameSite=Lax; Path=/oauth/; Max-Age=0"});
+      return res.end();
+    }
     if(url.pathname.startsWith("/api/")){
       if(req.headers.origin&&req.headers.origin!==origin)return reply(403,{error:"Origem inválida."});
       if(!auth(req))return reply(401,{error:"Informe a chave de acesso local."});
       if(req.method==="GET"&&url.pathname==="/api/status"){
-        const v=store.read();return reply(200,{rev:v.rev,lastImport:v.lastImport,agents:v.agents,jobs:v.jobs,alerts:v.alerts,drive:{...v.drive,provider:require("./drive.cjs").provider},learning:v.learning,custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:v.settings.economic?1:v.settings.concurrency,memory:process.memoryUsage().rss});
+        const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents,jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:v.learning,custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
+      }
+      if (req.method === "POST" && url.pathname === "/api/oauth/start") {
+        const b = await body(req);
+        if (!b.confirm) throw Error("Confirme o acesso mínimo aos arquivos autorizados no Drive.");
+        const authorization = oauth.start();
+        res.setHeader("Set-Cookie","finan-oauth="+authorization.cookie+"; HttpOnly; SameSite=Lax; Path=/oauth/; Max-Age=300");
+        return reply(200, {url:authorization.url});
+      }
+      if (req.method === "POST" && url.pathname === "/api/oauth/disconnect") {
+        const b=await body(req);if(!b.confirm)throw Error("Confirme a desconexão.");
+        return reply(200, await oauth.disconnect());
+      }
+      if (req.method === "POST" && url.pathname === "/api/drive/folder") {
+        const b=await body(req);if(!b.confirm)throw Error("Confirme a pasta.");
+        return reply(200, await drive.selectFolder(store,b.id));
       }
       if(req.method==="GET"&&url.pathname==="/api/state"){const v=store.read();return reply(200,{state:v.state,rev:v.rev});}
       if(req.method==="POST"&&url.pathname==="/api/state"){
@@ -52,6 +76,20 @@ const server=http.createServer(async(req,res)=>{
           else if(b.action==="consolidate")learning.consolidate(v);
           else learning.change(v,b.id,b.action,b.value);
         });return reply(200,{learning:store.read().learning});
+      }
+      if(req.method === "POST" && url.pathname === "/api/reminders") {
+        const b=await body(req);
+        if(!b.confirm)throw Error("Confirme a alteração do lembrete.");
+        store.update(v=>{
+          if(b.action==="delete")v.reminders=(v.reminders||[]).filter(r=>r.id!==b.id);
+          else require("./calendar.cjs").saveReminder(v,b);
+        });
+        return reply(200,{reminders:store.read().reminders});
+      }
+      if(req.method === "POST" && url.pathname === "/api/simulate") {
+        const b=await body(req);
+        if(!b.input || typeof b.input!=="object")throw Error("Informe os parâmetros da simulação.");
+        return reply(200,require("./simulations.cjs").run(b.kind,b.input));
       }
       if(req.method==="POST"&&url.pathname==="/api/feedback"){
         const b=await body(req);
@@ -123,6 +161,6 @@ const server=http.createServer(async(req,res)=>{
 });
 server.listen(port,"127.0.0.1",()=>console.log("Finan-as disponível em "+origin));
 let lastLearningDay="";
-const poll=setInterval(()=>{engine.tick();const day=new Date().toISOString().slice(0,10);if(day!==lastLearningDay&&!store.read().jobs.some(j=>j.status==="executando")){store.update(v=>learning.consolidate(v));lastLearningDay=day;}const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>v.settings.driveMinutes*60000&&!v.agents[1].paused)engine.enqueue(2);},60000);
+const poll=setInterval(()=>{engine.tick();const day=new Date().toISOString().slice(0,10);if(day!==lastLearningDay&&!store.read().jobs.some(j=>j.status==="executando")&&!require("./resources.cjs").policy(store.read().settings,require("./resources.cjs").snapshot()).learningDeferred){store.update(v=>learning.consolidate(v));lastLearningDay=day;}const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>v.settings.driveMinutes*60000&&!v.agents[1].paused)engine.enqueue(2);},60000);
 function stop(){clearInterval(poll);server.close(()=>{store.close();process.exit(0);});}
 process.on("SIGTERM",stop);process.on("SIGINT",stop);

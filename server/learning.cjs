@@ -23,7 +23,25 @@ function apply(l,event){
 }
 function consolidate(v){
   const l=init(v);if(l.paused||l.mode==="imediato")return;
-  for(const event of l.events.slice(l.cursor))if(!l.blocked.includes(event.key))apply(l,event);
+  const events=l.events.slice(l.cursor);
+  for(const event of events)if(!l.blocked.includes(event.key))apply(l,event);
+  if(events.some(event=>event.source==="imports")&&l.sources.imports){
+    const core=require("./core.cjs");
+    const snapshot=core.snapshot(v.state,core.monthIndex(new Date()));
+    const origin=events.filter(event=>event.source==="imports").at(-1);
+    for(const subscription of snapshot.economy.ass){
+      const key="recurrence:"+subscription.k;
+      if(l.blocked.includes(key))continue;
+      apply(l,{id:"derived:"+origin.id+":"+key,key,value:{merchant:subscription.k,months:subscription.meses,amountCents:Math.round(subscription.v*100)},type:"semântica",agent:5,explicit:false,date:origin.date});
+      const candidate=l.knowledge.find(k=>k.key===key);
+      if(candidate&&!candidate.explicit)candidate.confidence=Math.min(0.9,0.5+subscription.meses*0.1);
+    }
+    const profileKey="profile:observed-income";
+    if(!l.blocked.includes(profileKey)){
+      const amounts=snapshot.items.filter(i=>!i.ign&&i.tipo==="Entrada").reduce((out,item)=>{out[item.m]=(out[item.m]||0)+Math.round(item.val*100);return out;},{});
+      apply(l,{id:"derived:"+origin.id+":"+profileKey,key:profileKey,value:{monthlyIncome:amounts,coverage:"Receitas históricas presentes nos arquivos"},type:"semântica",agent:6,explicit:false,date:origin.date});
+    }
+  }
   l.cursor=l.events.length;
 }
 function change(v,id,action,value){

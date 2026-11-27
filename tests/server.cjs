@@ -133,3 +133,41 @@ test("Relatórios anuais e semanais respeitam o período solicitado",()=>{
  assert(week.includes('1234'));assert(!week.includes('6234'));
  assert.throws(()=>report(v,24321,"html","week","2026-02-31"));
 });
+test("Assistente encaminha auditoria e não executa alterações por texto livre",()=>{
+ const ops=require("../server/operations.cjs"),v=initial();ops.init(v);
+ const before=JSON.stringify(v.state);
+ const audit=ops.assistant(v,"Revise duplicidades",24321,false);
+ assert.equal(audit.agent,4);assert(Array.isArray(audit.output.duplicates));
+ const changing=ops.assistant(v,"Apague as despesas",24321,false);
+ assert(changing.output.message.includes("confirmação"));assert.equal(JSON.stringify(v.state),before);
+});
+test("Importador processa XLSX e PDF sintéticos pelo worker isolado",async()=>{
+ const imp=require("../server/import.cjs"),xlsx=require("xlsx");
+ const wb=xlsx.utils.book_new();
+ xlsx.utils.book_append_sheet(wb,xlsx.utils.aoa_to_sheet([["date","title","amount"],["2026-10-01","LOJA FICTICIA",45.9]]),"Fatura");
+ const sheet=await imp.inWorker(xlsx.write(wb,{type:"buffer",bookType:"xlsx"}),"Nubank_2026-10-18.xlsx");
+ assert.equal(sheet.rows.length,2);
+ const content="BT /F1 12 Tf 50 750 Td (Nubank) Tj 0 -20 Td (Vencimento 18/10/2026) Tj 0 -20 Td (01/10/2026 LOJA FICTICIA 45,90) Tj ET";
+ const objects=[
+ "<< /Type /Catalog /Pages 2 0 R >>",
+ "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+ "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+ "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+ "<< /Length "+Buffer.byteLength(content)+" >>\nstream\n"+content+"\nendstream"
+ ];
+ let pdf="%PDF-1.4\n";const offsets=[0];
+ for(let index=0;index<objects.length;index++){offsets.push(Buffer.byteLength(pdf));pdf+=(index+1)+" 0 obj\n"+objects[index]+"\nendobj\n";}
+ const xref=Buffer.byteLength(pdf);
+ pdf+="xref\n0 6\n0000000000 65535 f \n"+offsets.slice(1).map(offset=>String(offset).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+ const parsed=await imp.inWorker(Buffer.from(pdf),"Nubank_2026-10-18.pdf");
+ assert(parsed.text.includes("45,90"));assert(parsed.text.includes("LOJA FICTICIA"));
+});
+test("Migração rejeita datas inválidas e estrutura perigosa antes de substituir os dados",()=>{
+ const ops=require("../server/operations.cjs"),v=initial();ops.init(v);
+ const bad=structuredClone(v.state);
+ bad.manuais=[{id:"invalid",date:"2026-02-31",val:20,desc:"Fictício"}];
+ assert.throws(()=>ops.changeState(v,bad),/data inválida/);
+ assert.equal(v.state.manuais.length,0);
+ const unsafe=JSON.parse(JSON.stringify(v.state).replace('"edicoes":{}','"edicoes":{"__proto__":{"unsafe":true}}'));
+ assert.throws(()=>ops.changeState(v,unsafe),/chave não permitida/);
+});

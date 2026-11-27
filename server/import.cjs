@@ -1,6 +1,7 @@
 const { Worker, parentPort, workerData } = require("node:worker_threads");
 const { createHash } = require("node:crypto");
 const core = require("./core.cjs");
+const path = require("node:path");
 const MAX_FILE = 8 * 1024 * 1024;
 const allowed = /\.(csv|xlsx|xlsm?|pdf|ofx)$/i;
 const fileHash = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -20,7 +21,7 @@ async function parse(bytes, name) {
   }
   if (/\.pdf$/i.test(name)) {
     const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const doc = await pdf.getDocument({data:new Uint8Array(bytes), isEvalSupported:false, useSystemFonts:false, disableFontFace:true, stopAtErrors:true}).promise;
+    const doc = await pdf.getDocument({data:new Uint8Array(bytes), isEvalSupported:false, useSystemFonts:false, standardFontDataUrl:path.join(path.dirname(require.resolve("pdfjs-dist/package.json")),"standard_fonts")+path.sep, disableFontFace:true, stopAtErrors:true}).promise;
     try {
       if (doc.numPages > 100) throw Error("PDF acima do limite de páginas.");
       const lines = [];

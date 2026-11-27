@@ -1,6 +1,6 @@
 (function(){
   const main=document.querySelector("main");
-  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Chave de acesso local<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button></form><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios</h3><label>Período<select id="reportPeriod"><option value="month">Mês selecionado</option><option value="year">Ano selecionado</option><option value="week">Semana</option></select></label><label>Início da semana<input id="reportStart" type="date"></label><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
+  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Chave de acesso local<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button></form><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios</h3><label>Período<select id="reportPeriod"><option value="month">Mês selecionado</option><option value="year">Ano selecionado</option><option value="week">Semana</option></select></label><label>Início da semana<input id="reportStart" type="date"></label><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><p id="learningMetrics"></p><div class="row"><label>Tipo de memória<select id="learningType"><option value="">Todos</option><option>episódica</option><option>semântica</option><option>procedimental</option><option>preferências</option><option>desempenho</option><option>estratégica</option></select></label><label>Estado<select id="learningStatus"><option value="">Todos</option><option>ativo</option><option>revisão</option><option>conflito</option><option>rejeitado</option></select></label></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
   const bar=document.querySelector(".tabs") || document.querySelector("nav");
   const open=document.createElement("button");open.textContent="Inteligência";open.type="button";open.id="finanOpen";document.querySelector(".monthbar").append(open);
   open.style.flexShrink="0";
@@ -20,6 +20,25 @@
     const r=await fetch("/api/"+url,{method:data?"POST":"GET",headers:{Authorization:"Bearer "+key,...(data?{"Content-Type":"application/json"}:{})},body:data?JSON.stringify(data):undefined,cache:"no-store"});
     const value=await r.json();if(!r.ok)throw Error(value.error);return value;
   }
+  window.finanAPI=api;
+  function renderMemory(value){
+      el("learningList").replaceChildren();
+      const memories=value.learning.knowledge;
+      const active=memories.filter(k=>k.status==="ativo");
+      el("learningMetrics").textContent=active.length+" conhecimentos ativos · "+active.filter(k=>k.type==="preferências").length+" preferências · "+active.filter(k=>k.type==="procedimental").length+" regras · "+value.learning.events.filter(e=>e.source==="corrections").length+" correções registradas";
+      const filtered=memories.filter(k=>(!el("learningType").value||k.type===el("learningType").value)&&(!el("learningStatus").value||k.status===el("learningStatus").value)).slice(-100).reverse();
+      if(!filtered.length)el("learningList").textContent="Nenhum aprendizado para estes filtros.";
+      for(const knowledge of filtered){
+        const row=document.createElement("div");row.className="panel";
+        const text=document.createElement("p");text.textContent=knowledge.key+" · "+formatResult(knowledge.value)+" · "+knowledge.type+" · "+knowledge.status+" · confiança "+knowledge.confidence+" · agente "+knowledge.agent+" · "+knowledge.date;
+        row.append(text);
+        for(const [action,label] of [["approve","Aprovar"],["reject","Rejeitar"],["edit","Editar"],["rollback","Desfazer"],["delete","Excluir"]]){
+          const button=document.createElement("button");button.textContent=label;
+          button.onclick=()=>act(async()=>{if(action==="delete"&&!confirm("Excluir este aprendizado e bloquear sua reaprendizagem?"))return;const edited=action==="edit"?prompt("Novo valor"):undefined;if(action==="edit"&&edited===null)return;await api("learning",{action,id:knowledge.id,value:edited});refresh();});row.append(button);
+        }
+        el("learningList").append(row);
+      }
+  }
   async function refresh(){
     try{
       const value=await api("status");
@@ -27,7 +46,7 @@
       el("finanStatus").textContent="Servidor conectado · última importação "+(value.lastImport||"ausente");
       connection.textContent="Servidor conectado";connection.title="Última importação "+(value.lastImport||"ausente");
       el("finanTools").hidden=false;
-      el("finanInfo").textContent="Fila com "+value.concurrency+" tarefa simultânea · RAM "+Math.round(value.memory/1048576)+" MB · Drive "+(value.drive.provider||"sem configuração");
+      el("finanInfo").textContent="Fila com "+value.concurrency+" tarefa simultânea · RAM "+Math.round(value.memory/1048576)+" MB · "+(value.resources?.rendering?"Renderização detectada · ":"")+(value.resources?.pressure?"Pouca memória livre · ":"")+"Drive "+(value.drive.provider||"sem configuração");
       el("finanAgents").replaceChildren();
       for(const agent of value.agents){
         const row=document.createElement("div");row.className="row";row.style.margin="10px 0";
@@ -38,17 +57,7 @@
         const configure=document.createElement("button");configure.textContent="Frequência";configure.onclick=()=>act(async()=>{const input=prompt("Intervalo em minutos. Use 0 para execução manual.",agent.minutes||0);if(input===null)return;await api("settings",{agent:agent.id,minutes:Number(input)});refresh();});
         row.append(name,run,pause,configure);el("finanAgents").append(row);
       }
-      el("learningList").replaceChildren();
-      for(const knowledge of value.learning.knowledge){
-        const row=document.createElement("div");row.className="panel";
-        const text=document.createElement("p");text.textContent=knowledge.key+" · "+JSON.stringify(knowledge.value)+" · "+knowledge.status+" · confiança "+knowledge.confidence+" · "+knowledge.date;
-        row.append(text);
-        for(const [action,label] of [["approve","Aprovar"],["reject","Rejeitar"],["edit","Editar"],["rollback","Desfazer"],["delete","Excluir"]]){
-          const button=document.createElement("button");button.textContent=label;
-          button.onclick=()=>act(async()=>{if(action==="delete"&&!confirm("Excluir este aprendizado e bloquear sua reaprendizagem?"))return;const edited=action==="edit"?prompt("Novo valor"):undefined;if(action==="edit"&&edited===null)return;await api("learning",{action,id:knowledge.id,value:edited});refresh();});row.append(button);
-        }
-        el("learningList").append(row);
-      }
+      renderMemory(value);
       el("learningPause").textContent=value.learning.paused?"Ativar aprendizagem":"Pausar aprendizagem";
       el("learningPause").onclick=()=>act(async()=>{await api("learning",{action:"settings",mode:value.learning.mode,paused:!value.learning.paused});refresh();});
       el("finanResults").textContent=value.jobs.slice(-5).map(job=>"Agente "+job.agent+" · "+job.status+"\n"+(job.error||formatResult(job.output||{}))).join("\n\n");
@@ -71,8 +80,8 @@
   el("finanBackup").onclick=()=>act(async()=>{const response=await fetch("/api/backup",{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha no backup.");const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download="finan-backup.enc";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 
   function formatResult(value,field=""){
-    const labels={month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
-    const money=new Set(["income","expenses","balance","base","committed","total","contributions","target","saved","remaining","monthlyContribution","cents","nec","des","pou"]);
+    const labels={dailyLimit:"Disponível por dia",estimatedExpenses:"Despesas estimadas",optimistic:"Despesas no cenário otimista",conservative:"Despesas no cenário conservador",history:"Histórico usado",count:"Registros",anomalies:"Movimentações incomuns a revisar",transfers:"Possíveis transferências próprias",median:"Mediana histórica",evidence:"Registros usados como evidência",variation:"Variação patrimonial",estimatedReturn:"Rendimento estimado",distribution:"Distribuição patrimonial",type:"Tipo",percentage:"Percentual",month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
+    const money=new Set(["income","expenses","balance","base","dailyLimit","estimatedExpenses","optimistic","conservative","median","variation","estimatedReturn","committed","total","contributions","target","saved","remaining","monthlyContribution","cents","nec","des","pou"]);
     if(value===null||value===undefined)return "Dados ausentes";
     if(typeof value==="number")return field==="month"?fmtMLong(value):money.has(field)?BRL.format(value/100):String(value);
     if(Array.isArray(value))return value.length?value.map(item=>formatResult(item)).join("\n\n"):"Sem itens";
@@ -82,8 +91,8 @@
   }
   const tools=el("finanTools");
   tools.insertAdjacentHTML("beforeend",`<h3>Automação e servidor</h3>
-    <div class="row"><button id="driveToggle">Ativar / desconectar Drive</button><button id="driveSync">Sincronizar agora</button><button id="serverSettings">Configurar fila</button></div>
-    <div id="driveFiles"></div><h3>Agentes personalizados</h3><button id="customCreate">Criar agente</button><div id="customList"></div>
+    <div class="row"><button id="googleConnect">Conectar Google Drive</button><button id="googleFolder">Selecionar pasta por ID</button><button id="googleDisconnect">Desconectar Google</button><button id="driveToggle">Ativar / desconectar Drive</button><button id="driveSync">Sincronizar agora</button><button id="serverSettings">Configurar fila</button></div>
+    <div id="driveFiles"></div><h3>Alertas</h3><div id="financialAlerts"></div><h3>Lembretes pessoais</h3><button id="reminderAdd">Criar lembrete</button><div id="remindersList"></div><h3>Agentes personalizados</h3><button id="customCreate">Criar agente</button><div id="customList"></div>
     <h3>Previsões e resultados</h3><button id="freezeForecast">Registrar previsão do mês selecionado</button><div id="forecastsList"></div>
     <h3>Tarefas em andamento</h3><div id="activeJobs"></div>
     <h3>Fontes da aprendizagem</h3><select id="learningMode" aria-label="Frequência da aprendizagem"><option>híbrido</option><option>imediato</option><option>diário</option></select><div id="learningSources"></div>`);
@@ -91,11 +100,27 @@
   function button(label,run){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>act(run);return b;}
   function renderOperations(value){
     latest=value;
+    el("learningType").onchange=()=>renderMemory(latest);
+    el("learningStatus").onchange=()=>renderMemory(latest);
+    el("googleConnect").disabled=!value.drive.oauthConfigured;
+    el("googleConnect").title=value.drive.oauthConfigured?"Autorizar apenas arquivos compartilhados com o aplicativo":"Configure as credenciais OAuth no servidor.";
+    el("googleDisconnect").disabled=!value.drive.authorized;
+    el("googleFolder").disabled=!value.drive.authorized;
     el("driveFiles").replaceChildren();
     for(const f of value.files||[]){
       const row=document.createElement("p");row.textContent=f.name+" · "+f.status;
       if(f.status==="revisão")for(const accept of [true,false])row.append(button(accept?"Aceitar revisão":"Manter original",async()=>{if(confirm("Confirmar a decisão sobre este arquivo?")){await api("files/review",{id:f.id,accept,confirm:true});refresh();}}));
       el("driveFiles").append(row);
+    }
+    el("financialAlerts").replaceChildren();
+    for(const item of value.alerts||[]){
+      const row=document.createElement("p");row.textContent=item.date+" · "+item.message+" · "+item.priority;el("financialAlerts").append(row);
+    }
+    if(!(value.alerts||[]).length)el("financialAlerts").textContent="Nenhum alerta gerado. Execute o Secretário para atualizar.";
+    el("remindersList").replaceChildren();
+    for(const item of value.reminders||[]){
+      const row=document.createElement("p");row.textContent=item.title+" · "+item.date+(item.monthly?" · mensal":"");
+      row.append(button("Excluir",async()=>{if(confirm("Excluir este lembrete?")){await api("reminders",{action:"delete",id:item.id,confirm:true});refresh();}}));el("remindersList").append(row);
     }
     el("customList").replaceChildren();
     for(const c of value.custom||[]){
@@ -121,10 +146,33 @@
     }
   }
   el("learningMode").onchange=()=>act(async()=>{await api("learning",{action:"settings",mode:el("learningMode").value,paused:latest.learning.paused});refresh();});
+  el("googleConnect").onclick=()=>act(async()=>{
+    if(!confirm("Conectar sua conta usando acesso mínimo aos arquivos autorizados para este aplicativo? Após o retorno do Google, informe novamente a chave local."))return;
+    const result=await api("oauth/start",{confirm:true});
+    location.assign(result.url);
+  });
+  el("googleFolder").onclick=()=>act(async()=>{
+    const id=prompt("Identificador da pasta existente no Drive. O acesso à pasta não garante acesso a todos os arquivos.");
+    if(!id)return;
+    const result=await api("drive/folder",{id:id.trim(),confirm:true});
+    el("finanStatus").textContent=result.name+" · "+result.warning;
+  });
+  el("googleDisconnect").onclick=()=>act(async()=>{
+    if(!confirm("Desconectar o Google Drive e solicitar a revogação da permissão?"))return;
+    const result=await api("oauth/disconnect",{confirm:true});
+    await refresh();
+    if(!result.revoked)el("finanStatus").textContent="Conexão local removida. Confira a revogação na sua conta Google, pois o serviço não confirmou a solicitação.";
+  });
   el("driveToggle").onclick=()=>act(async()=>{if(confirm("Alterar a sincronização da pasta configurada no servidor?")){await api("drive",{enabled:!latest.drive.enabled,confirm:true});refresh();}});
   el("driveSync").onclick=()=>act(async()=>{await api("run",{agent:2});refresh();});
   el("serverSettings").onclick=()=>act(async()=>{const input=prompt("Concorrência de 1 a 2",latest.settings.concurrency);if(input===null)return;const economic=confirm("Ativar modo econômico com uma tarefa por vez?");await api("settings",{concurrency:Number(input),economic});refresh();});
   el("freezeForecast").onclick=()=>act(async()=>{await api("forecast",{action:"freeze",month:selMonth});refresh();});
+  el("reminderAdd").onclick=()=>act(async()=>{
+    const title=prompt("Título do lembrete");if(!title)return;
+    const date=prompt("Data no formato AAAA-MM-DD",isoD(new Date()));if(!date)return;
+    const monthly=confirm("Repetir todo mês?");
+    await api("reminders",{title,date,monthly,confirm:true});refresh();
+  });
   el("customCreate").onclick=()=>act(async()=>{
     const name=prompt("Nome do agente");if(!name)return;
     const task=Number(prompt("Número da análise local (1, 3 a 9, 11 ou 12)","5"));

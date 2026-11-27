@@ -90,15 +90,46 @@ são lidos e preservados. Arquivos revisados ficam aguardando revisão.
 Existe também um adaptador de conta de serviço dedicada, configurado por
 `FINAN_DRIVE_CREDENTIALS` e `FINAN_DRIVE_FOLDER`, para uma pasta compartilhada
 explicitamente com essa conta. As credenciais precisam ter permissão 600.
-Esse adaptador usa OAuth de conta de serviço com drive.readonly. OAuth
-interativo drive.file e seleção de pasta ainda aguardam implementação.
-A autorização e a revogação reais no Google Drive ainda precisam ser validadas.
+Esse adaptador usa OAuth de conta de serviço com drive.readonly.
 
-O motor atual usa uma tarefa simultânea. A instalação no Termux, suspensão
+A conexão interativa solicita apenas drive.file. Configure um cliente OAuth
+do Google com retorno para `http://127.0.0.1:8793/oauth/callback` e habilite a
+API do Drive no projeto correspondente. Use o retorno da porta configurada
+quando `FINAN_PORT` for diferente. Guarde o JSON de credenciais fora do
+repositório e proteja suas permissões.
+
+```sh
+chmod 600 /caminho/privado/google-oauth.json
+FINAN_GOOGLE_OAUTH_CREDENTIALS=/caminho/privado/google-oauth.json npm start
+```
+
+Em Inteligência, conecte o servidor com a chave local e use Conectar Google
+Drive. Após o retorno, informe novamente a chave local. A autenticação usa
+PKCE, estado de uso único e cookie HttpOnly associado ao navegador.
+Acesso e renovação ficam no cofre criptografado do servidor. O painel recebe
+somente o estado da autorização.
+
+Informe o ID da pasta existente no controle de seleção. O acesso à pasta
+não garante acesso aos filhos com drive.file. Quando os arquivos não estiverem
+autorizados ao aplicativo, utilize a pasta sincronizada localmente. O
+aplicativo não solicita ampliação automática de escopo. O controle Desconectar
+Google apaga os tokens locais e solicita revogação. Falhas de revogação são
+informadas para conferência na conta Google.
+
+O fluxo OAuth e a API do Drive foram testados com respostas sintéticas.
+Consentimento, credenciais reais, escopo por arquivo e compatibilidade do
+retorno OAuth no Android ainda precisam de validação com a conta do titular.
+
+O modo econômico inicia com uma tarefa simultânea. A instalação no Termux, suspensão
 Android, pressão de memória e coexistência com renderização do EstúdioClip
 ainda precisam de validação no aparelho. O serviço escuta somente loopback.
 
 O motor executa até duas tarefas simultâneas e limita a uma no modo econômico.
+A leitura disponível de processos detecta FFmpeg ou Blender e reduz a fila.
+Memória livre abaixo de 256 MiB adia importações e relatórios. A consolidação
+diária da aprendizagem também é adiada durante renderização detectada ou
+pressão de memória. A ausência de leitura dos processos limita essa detecção.
+Temperatura não é inferida.
 A área Inteligência permite cancelar tarefas, configurar frequências, criar
 agentes personalizados com prévia sintética, revisar arquivos alterados e
 consultar os resultados. Os agentes personalizados usam análises permitidas e
@@ -142,9 +173,16 @@ dependendo de teste no Termux. O serviço usa diretório, porta, banco e chaves
 próprios. Não altera processos ou arquivos do EstúdioClip.
 
 A entrega ainda exige complementos para cobrir todo o catálogo de habilidades.
-Continuam pendentes o OAuth interativo do Drive, validação real de permissões e
-revogação, cenários financeiros avançados e regras
-tributárias brasileiras verificadas. A comparação de preços foi testada com
+Os simuladores incluem juros compostos, inflação, quitação por menor saldo
+ou maior taxa, compra à vista/parcelada e cenário de orçamento base zero.
+As taxas são hipóteses informadas pelo usuário. As análises acrescentam
+distribuição patrimonial, variação, anomalias e possíveis transferências a
+revisar. O calendário inclui vencimentos próximos, fechamento, limites,
+atualização de extratos e lembretes pessoais. Nenhuma suspeita exclui dados.
+
+Continuam pendentes a validação real de permissões e revogação do Google,
+o aceite no Termux e a cobertura integral das competências, incluindo
+regras tributárias brasileiras verificadas. A comparação de preços foi testada com
 respostas sintéticas. A calibração depende de resultados completos confirmados
 pelo usuário e permanece uma estimativa.
 
@@ -154,6 +192,7 @@ Testes
 npm run test:server
 CHROME_PATH=/caminho/do/chromium npm test
 CHROME_PATH=/caminho/do/chromium node tests/features.cjs
+CHROME_PATH=/caminho/do/chromium node tests/server-ui.cjs
 ```
 
 Os testes visuais e funcionais foram executados em 390 px e 1280 px com

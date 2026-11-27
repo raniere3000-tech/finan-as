@@ -22,3 +22,8 @@ Thumbs.db
 *.key
 .env*
 __pycache__/
+
+# Credenciais privadas das integrações
+credentials.json
+client_secret*.json
+*oauth*credentials*.json
