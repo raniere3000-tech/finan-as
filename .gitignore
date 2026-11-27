@@ -15,3 +15,10 @@ node_modules/
 package-lock.json
 .DS_Store
 Thumbs.db
+
+# Cofre e credenciais locais
+*.sqlite*
+*.enc
+*.key
+.env*
+__pycache__/

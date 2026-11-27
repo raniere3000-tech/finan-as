@@ -55,3 +55,52 @@ npm test              # build + teste no computador e no celular
 ```
 
 Detalhes de arquitetura, regras do domínio e convenções: [CLAUDE.md](CLAUDE.md). Histórico das decisões: [docs/HISTORICO.md](docs/HISTORICO.md).
+
+## Servidor local Finan-as 3.0 em desenvolvimento
+
+Requer Node.js 24 ou superior e Python 3 para montar a interface.
+
+```sh
+npm install
+python3 build.py
+npm run test:server
+npm start
+```
+
+Abra http://127.0.0.1:8793. A chave de acesso fica em
+`~/.finan-as/access.key` e é informada na área Inteligência. Ela permanece
+somente em memória na interface. Para encerrar, use Ctrl+C no terminal do
+servidor. A porta pode ser definida por `FINAN_PORT`.
+
+O diretório privado pode ser definido por `FINAN_HOME`. O SQLite armazena um
+payload protegido por AES-256-GCM, com chave separada em `vault.key`.
+Os metadados do contêiner SQLite continuam visíveis. Guarde a chave separadamente
+do backup exportado. Perder essa chave impede recuperar o conteúdo.
+
+A cópia legada do navegador e os JSON exportados mantêm seu formato original
+sem criptografia. A proteção criptográfica nova se aplica ao cofre do servidor.
+A migração exige confirmação e verifica conflitos pela revisão do servidor.
+
+Para monitorar uma pasta já sincronizada, inicie com
+`FINAN_SYNC_DIR=/caminho/privado npm start`. Ative a sincronização na API
+autenticada `POST /api/drive` com `{"enabled":true,"confirm":true}` e execute
+o agente Importação. O intervalo inicial é de 15 minutos. Os originais
+são lidos e preservados. Arquivos revisados ficam aguardando revisão.
+
+Existe também um adaptador de conta de serviço dedicada, configurado por
+`FINAN_DRIVE_CREDENTIALS` e `FINAN_DRIVE_FOLDER`, para uma pasta compartilhada
+explicitamente com essa conta. As credenciais precisam ter permissão 600.
+Esse adaptador usa OAuth de conta de serviço com drive.readonly. OAuth
+interativo drive.file e seleção de pasta ainda aguardam implementação.
+A autorização e a revogação reais no Google Drive ainda precisam ser validadas.
+
+O motor atual usa uma tarefa simultânea. A instalação no Termux, suspensão
+Android, pressão de memória e coexistência com renderização do EstúdioClip
+ainda precisam de validação no aparelho. O serviço escuta somente loopback.
+
+A implementação está parcial. Os perfis de agentes possuem análises básicas.
+Pesquisa pública de preços está indisponível. Ainda faltam o catálogo completo
+de habilidades, agentes personalizados, calibração de previsões, integração
+automática de todas as fontes da aprendizagem, navegação final de cinco áreas,
+assistente em painel com histórico protegido e validação visual completa.
+Open Finance e IA externa permanecem desativados.

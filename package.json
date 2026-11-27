@@ -1,15 +1,22 @@
 {
   "name": "leitor-faturas",
-  "version": "2.24.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Leitor de faturas de cartão que roda no navegador (HTML único).",
   "scripts": {
     "build": "python3 build.py",
-    "test": "python3 build.py && node tests/smoke.js"
+    "test": "python3 build.py && node tests/smoke.js",
+    "start": "node server/http.cjs",
+    "test:server": "node --test tests/server.cjs"
   },
   "devDependencies": {
-    "playwright": "^1.47.0",
-    "pdfjs-dist": "3.11.174",
-    "xlsx": "0.18.5"
+    "playwright": "1.62.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "pdfjs-dist": "5.7.284",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

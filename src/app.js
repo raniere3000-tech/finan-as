@@ -18,7 +18,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="2.24";
+const VERSAO="3.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -184,10 +184,11 @@ setInterval(autoScan,60000);
 
 // ---------------- reading files ----------------
 async function pdfToText(buf){
-  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf)}).promise; let lines=[];
+  const doc=await pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise; let lines=[];
   for(let p=1;p<=doc.numPages;p++){ const pg=await doc.getPage(p); const tc=await pg.getTextContent(); lines=lines.concat(pdfItemsToLines(tc.items)); }
   return pdfLinesToCsv(lines);
 }
+function decodeFinancialText(buf){ const text=new TextDecoder("utf-8").decode(buf); return text.includes("�")?new TextDecoder("windows-1252").decode(buf):text; }
 async function readAny(file, nome){
   nome=nome||file.name; const low=file.name.toLowerCase();
   try{
@@ -197,8 +198,9 @@ async function readAny(file, nome){
       if(wb.SheetNames.includes("Cadastros")){ loadPlan(wb); return "plan"; }
       return {nome, origem:"xlsx", colMode:true, rows:XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""})};
     }
+    if(low.endsWith(".ofx")) return {nome, origem:"ofx", ofx:parseOfx(decodeFinancialText(buf))};
     if(low.endsWith(".pdf")){ const r=await pdfToText(buf); return r.count? {nome, origem:"pdf", colMode:false, text:r.text} : {nome, origem:"pdf", erro:"Não encontrei lançamentos neste PDF."}; }
-    let text=new TextDecoder("utf-8").decode(buf); if(text.includes("�")) text=new TextDecoder("windows-1252").decode(buf);
+    const text=decodeFinancialText(buf);
     return {nome, origem:"csv", colMode:false, text};
   }catch(e){ return {nome, origem:"?", erro:"Não consegui ler este arquivo."}; }
 }
@@ -274,9 +276,21 @@ const isCardItem=i=>i.kind==="cartao" || (i.kind==="manual" && isCardKey(i.cardK
 function catColor(cat){ const i=cfg.cats.findIndex(c=>c.nome===cat); return PALETTE[(i<0?11:i)%PALETTE.length]; }
 let ITEMS=[], INFO=[];
 function build(){
-  let items=[]; INFO=[];
+  let items=[]; INFO=[]; const ofxIds=new Set();
   for(const f of state.arquivos){
     if(f.erro){ INFO.push({nome:f.nome,erro:f.erro,origem:f.origem}); continue; }
+    if(f.ofx){
+      const entries=f.ofx.entries.flatMap((row,index)=>{
+        const id=row.fitid ? ["ofx",f.ofx.account,row.fitid].join("|") : ["ofx",f.nome,index].join("|");
+        if(ofxIds.has(id)) return [];
+        ofxIds.add(id);
+        const incoming=!f.ofx.card && row.amount>0;
+        const c=incoming ? {cat:cfg.cats.find(c=>c.tipo==="Entrada")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
+        const cardKey=f.ofx.card ? f.ofx.bank+"|"+f.ofx.account.slice(-4) : "OFX";
+        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(f.ofx.card?-row.amount:Math.abs(row.amount))/100,bank:f.ofx.bank,cardKey,meio:"OFX",file:f.nome,kind:f.ofx.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:f.ofx.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
+      });
+      items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0},origem:f.origem}); continue;
+    }
     const p=parseRows(f.colMode? f.rows : linesToRows(f.text||""), cfg, f.colMode, f.nome, state.regras);
     const seen={}, fv=fileVenc(f.nome);
     p.items.forEach(it=>{ if(fv) it.mFat=monthIndex(fv); const base=[it.cardKey,isoD(it.date),it.desc,it.val,it.n+"/"+it.N].join("|"); seen[base]=(seen[base]||0)+1; it.id=base+"#"+seen[base]; it.kind="cartao"; it.tipo="Saída";

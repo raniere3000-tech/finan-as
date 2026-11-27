@@ -1,0 +1,150 @@
+const fs = require("node:fs/promises");
+const path = require("node:path");
+const { createSign, createHash } = require("node:crypto");
+const { MAX_FILE, allowed, fileHash, inWorker, reconcile } = require("./import.cjs");
+
+const folderId = process.env.FINAN_DRIVE_FOLDER || "";
+const localFolder = process.env.FINAN_SYNC_DIR || "";
+const serviceFile = process.env.FINAN_DRIVE_CREDENTIALS || "";
+const provider = serviceFile && /^[\w-]{8,140}$/.test(folderId) ? "google" : localFolder ? "pasta sincronizada" : null;
+const driveHost = "https://www.googleapis.com/drive/v3";
+const tokenHost = "https://oauth2.googleapis.com/token";
+let token;
+
+function id(prefix, key) {
+  return prefix + ":" + createHash("sha256").update(key).digest("hex");
+}
+
+async function request(url, options = {}, signal) {
+  const result = await fetch(url, {...options, redirect:"error", signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(18000)]) : AbortSignal.timeout(18000)});
+  if (!result.ok) {
+    const error = Error(result.status === 401 || result.status === 403 ? "Acesso ao Drive revogado, expirado ou sem permissão." : "Drive indisponível (HTTP " + result.status + ").");
+    error.status = result.status;
+    const retry = result.headers.get("retry-after");
+    error.retry = retry ? Math.min(3600000,Math.max(0,/^\d+$/.test(retry)?+retry*1000:Date.parse(retry)-Date.now()) || 0) : 0;
+    await result.body?.cancel();
+    throw error;
+  }
+  return result;
+}
+
+async function accessToken(signal) {
+  if (token && token.expires > Date.now()+60000) return token.value;
+  const stat = await fs.lstat(serviceFile);
+  if (!stat.isFile() || (stat.mode & 0o077) || stat.size > 16384) throw Error("Proteja o arquivo de credenciais do Drive (chmod 600).");
+  const account = JSON.parse(await fs.readFile(serviceFile,"utf8"));
+  if (account.type !== "service_account" || !/^[^\s]+@[^\s]+\.iam\.gserviceaccount\.com$/.test(account.client_email)) throw Error("Use uma conta de serviço dedicada ao Finan-as.");
+  const jwt = obj => Buffer.from(JSON.stringify(obj)).toString("base64url");
+  const now = Math.floor(Date.now()/1000);
+  const base = jwt({alg:"RS256",typ:"JWT"}) + "." + jwt({iss:account.client_email,scope:"https://www.googleapis.com/auth/drive.readonly",aud:tokenHost,iat:now,exp:now+600});
+  const assertion = base + "." + createSign("RSA-SHA256").update(base).sign(account.private_key).toString("base64url");
+  const res = await request(tokenHost,{method:"POST",body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion})},signal);
+  const out = await res.json();
+  if (!out.access_token || !out.expires_in) throw Error("Resposta de autorização inválida.");
+  token = {value:out.access_token,expires:Date.now()+out.expires_in*1000};
+  return token.value;
+}
+
+async function* sourceFiles(signal) {
+  if (provider === "google") {
+    const headers = {Authorization:"Bearer "+await accessToken(signal)};
+    const folder = await request(driveHost+"/files/"+folderId+"?fields=id,mimeType,trashed", {headers}, signal).then(r=>r.json());
+    if (folder.trashed || folder.mimeType !== "application/vnd.google-apps.folder") throw Error("A pasta do Drive está indisponível.");
+    let page;
+    do {
+      const q = new URLSearchParams({q:"'"+folderId+"' in parents and trashed = false",fields:"nextPageToken,files(id,name,version,size,md5Checksum,mimeType)",pageSize:"100", ...(page?{pageToken:page}:{})});
+      const data = await request(driveHost+"/files?"+q,{headers},signal).then(r=>r.json());
+      for (const f of data.files || []) {
+        if (!allowed.test(f.name) || !f.size) continue;
+        yield {id:id("google",f.id), name:f.name.slice(0,240), rev:String(f.version), scope:"google", bytes:async()=>{
+          if (+f.size > MAX_FILE) throw Error("Arquivo acima do limite.");
+          if (!/^[\w-]+$/.test(f.id)) throw Error("Identificador do Drive inválido.");
+          const res = await request(driveHost+"/files/"+f.id+"?alt=media",{headers},signal);
+          const chunks = [];
+          let length = 0;
+          for await (const chunk of res.body) {
+            length += chunk.length;
+            if (length > MAX_FILE) throw Error("Arquivo acima do limite.");
+            chunks.push(chunk);
+          }
+          const bytes = Buffer.concat(chunks);
+          if (bytes.length !== +f.size || (f.md5Checksum && createHash("md5").update(bytes).digest("hex") !== f.md5Checksum)) throw Error("Arquivo mudou durante a leitura.");
+          return bytes;
+        }};
+      }
+      page = data.nextPageToken;
+    } while (page && !signal?.aborted);
+  } else if (provider) {
+    const dir = await fs.opendir(localFolder);
+    for await (const entry of dir) {
+      if (signal?.aborted) break;
+      if (!entry.isFile() || !allowed.test(entry.name)) continue;
+      const file = path.join(localFolder,entry.name);
+      const stat = await fs.lstat(file);
+      const rev = [stat.size,stat.mtimeMs,stat.ctimeMs].join(":");
+      yield {id:id("local",entry.name), name:entry.name, rev, scope:"pasta sincronizada", bytes:async()=>{
+        if (stat.size > MAX_FILE) throw Error("Arquivo acima do limite.");
+        const flags = require("node:fs").constants;
+        const handle = await fs.open(file,flags.O_RDONLY|flags.O_NOFOLLOW|flags.O_NONBLOCK);
+        try {
+          const current = await handle.stat();
+          if (!current.isFile() || current.ino !== stat.ino || current.size !== stat.size || current.mtimeMs !== stat.mtimeMs) throw Error("Arquivo ainda em sincronização.");
+          const bytes = Buffer.alloc(stat.size+1);
+          const {bytesRead} = await handle.read(bytes,0,bytes.length,0);
+          if (bytesRead !== stat.size || (await handle.stat()).mtimeMs !== stat.mtimeMs) throw Error("Arquivo ainda em sincronização.");
+          return bytes.subarray(0,bytesRead);
+        } finally { await handle.close(); }
+      }};
+    }
+  }
+}
+
+async function sync(store, signal) {
+  if (!provider) throw Error("Configure uma pasta sincronizada ou uma pasta do Drive.");
+  if (!store.read().drive.enabled) throw Error("Sincronização desligada.");
+  const counts = {processado:0,repetido:0,revisão:0,erro:0};
+  let handled = 0;
+  try {
+    for await (const {bytes,...origin} of sourceFiles(signal)) {
+      if (signal.aborted) throw Error("Sincronização cancelada.");
+      const current = store.read();
+      if (!current.drive.enabled) throw Error("Sincronização desligada.");
+      const old = current.files[origin.id];
+      if ((old?.rev === origin.rev && old.status !== "erro") || (old?.rev === origin.rev && (old.attempts >= 3 || old.retryAt > Date.now()))) continue;
+      if (++handled > 20) break;
+      try {
+        const content = await bytes();
+        const hash = fileHash(content);
+        const duplicate = Object.values(current.files).find(f=>f.hash===hash && ["processado","revisão"].includes(f.status));
+        if (duplicate) {
+          store.update(v=>{ v.files[origin.id] = duplicate.id===origin.id ? {...duplicate,rev:origin.rev} : {...origin,hash,status:"repetido",time:new Date().toISOString()}; });
+          counts.repetido++;
+          continue;
+        }
+        const file = await inWorker(content,origin.name,signal);
+        if (signal.aborted || !store.read().drive.enabled) throw Error("Sincronização cancelada.");
+        const result = store.update(v=>reconcile(v,origin,hash,file,new Date().toISOString()));
+        counts[result]++;
+      } catch (error) {
+        if (signal.aborted || error.status) throw error;
+        counts.erro++;
+        const attempts = (old?.rev === origin.rev ? old.attempts || 0 : 0) + 1;
+        store.update(v=>{ v.files[origin.id] = {...origin,status:"erro",attempts,retryAt:Date.now()+60000*2**attempts,error:"Leitura falhou ou o arquivo excedeu o limite.",time:new Date().toISOString()}; });
+      }
+    }
+    if (signal.aborted) throw Error("Sincronização cancelada.");
+    store.update(v=>Object.assign(v.drive,{lastRead:new Date().toISOString(),failures:0,nextRetry:0,error:null}));
+    return counts;
+  } catch (error) {
+    if (!signal.aborted) store.update(v=>{
+      v.drive.failures++;
+      v.drive.error = error.status || /Acesso|credenciais|indisponível/.test(error.message) ? error.message : "Falha ao ler a pasta configurada.";
+      v.drive.nextRetry = Date.now()+Math.max(error.retry||0,Math.min(3600000,60000 * 2**Math.min(6,v.drive.failures)));
+    });
+    if ([401,403].includes(error.status)) token = null;
+    throw Error(signal.aborted?"Sincronização cancelada.":store.read().drive.error);
+  }
+}
+
+function disconnect() { token = null; }
+module.exports = {provider,sync,disconnect};
