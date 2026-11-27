@@ -797,6 +797,7 @@ button.nuvem[data-st="pend"] .nv-p{display:inline;animation:nvp 1s ease-in-out i
   </section>
 
   <!-- CARTOES -->
+  <section class="view" id="v-compartilhamentos" hidden></section>
   <section class="view" id="v-cartoes" hidden>
     <div class="panel">
       <header><h2>Escolha os cartões</h2><span class="small muted" id="cFiltNote">Escolha o responsável e o cartão</span></header>
@@ -1218,7 +1219,7 @@ function parseOfx(text) {
     const amount = number(field(block,"TRNAMT"));
     const description = (field(block,"MEMO") || field(block,"NAME") || "Movimentação OFX").slice(0,300);
     if (!day || amount === null) throw Error("OFX contém lançamento inválido.");
-    return { day, amount, description, fitid:field(block,"FITID"), type:field(block,"TRNTYPE") };
+    return { day, amount, description, payer:field(block,"NAME").slice(0,100), fitid:field(block,"FITID"), type:field(block,"TRNTYPE") };
   });
   if (!entries.length || entries.length > 12000) throw Error("OFX vazio ou acima do limite de linhas.");
   return { card, account, bank, entries, balance:number(field(text,"BALAMT")), balanceDate:date(field(text,"DTASOF")) };
@@ -1253,6 +1254,258 @@ function expandAllocations(items,edits){
   });
 }
 if(typeof module!=="undefined")module.exports={validateAllocations,expandAllocations};
+
+(function(root,factory){const api=factory(typeof module==="object"&&module.exports?require("./allocations.js"):{validateAllocations:root.validateAllocations});if(typeof module==="object"&&module.exports)module.exports=api;root.FinanSharing=api;})(globalThis,function(legacy){
+ const clone=v=>JSON.parse(JSON.stringify(v)),money=n=>{if(!Number.isSafeInteger(n)||n<0||n>1e12)throw Error("Use valores em centavos inteiros, até o limite permitido.");return n;};
+ const text=(s,max=100)=>{if(typeof s!=="string"||!s.trim()||s.length>max)throw Error("Texto inválido.");return s.trim();};
+ const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const uid=()=>globalThis.crypto?.randomUUID?.()||"sh-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+ const date=s=>{if(typeof s!=="string"||!/^20\d{2}-\d{2}-\d{2}$/.test(s)||new Date(s+"T12:00:00Z").toISOString().slice(0,10)!==s)throw Error("Data inválida.");return s;};
+ const month=s=>Number(s.slice(0,4))*12+Number(s.slice(5,7))-1,iso=m=>Math.floor(m/12)+"-"+String(m%12+1).padStart(2,"0"),today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const atDay=(m,d)=>iso(m)+"-"+String(Math.min(d,new Date(Date.UTC(Math.floor(m/12),m%12+1,0)).getUTCDate())).padStart(2,"0");
+ function init(state){state.sharing||={schema:1,revision:0,participants:[{id:"self",name:"Minha parte",aliases:[],autoReconcile:false}],expenses:[],cycles:[],receipts:[],waivers:[],candidates:[],audit:[],blockedMatches:[]};return state.sharing;}
+ function divide(total,shares,method){
+  money(total);if(!Array.isArray(shares)||shares.length<2||shares.length>20||new Set(shares.map(s=>s.personId)).size!==shares.length)throw Error("Escolha de 2 a 20 participantes diferentes, incluindo sua parte.");
+  if(!["equal","percent","fixed","weights"].includes(method))throw Error("Divisão inválida.");
+  const weights=shares.map(s=>method==="equal"?1:money(s.value));
+  const sum=weights.reduce((s,n)=>s+n,0);if(!sum||(method==="percent"&&sum!==10000)||(method==="fixed"&&sum!==total))throw Error("Percentuais devem somar 100% e valores individuais devem somar o total.");
+  const parts=weights.map((w,i)=>{const product=BigInt(total)*BigInt(w);return {personId:shares[i].personId,cents:Number(product/BigInt(sum)),remainder:product%BigInt(sum),index:i};});
+  let left=total-parts.reduce((s,p)=>s+p.cents,0);for(const p of [...parts].sort((a,b)=>a.remainder===b.remainder?a.index-b.index:a.remainder>b.remainder?-1:1))if(left-->0)p.cents++;
+  const positive=parts.filter(p=>p.cents>0);if(positive.length>=2)legacy.validateAllocations(positive.map(p=>({cat:p.personId,cents:p.cents})),total);
+  return parts.map(({personId,cents})=>({personId,cents}));
+ }
+ function version(d,input,effective){
+  const amount=money(input.amount);if(!amount)throw Error("Informe valor positivo.");
+  if(!["subscription","installment","oneoff"].includes(input.type)||!["monthly","quarterly","yearly","weekly","once"].includes(input.periodicity))throw Error("Tipo ou periodicidade inválida.");
+  if(!d.participants.some(p=>p.id===input.payerId)||!input.shares?.some(s=>s.personId==="self"))throw Error("Informe o pagador original e inclua sua participação.");
+  if(input.shares.some(s=>!d.participants.some(p=>p.id===s.personId)||!Number.isInteger(s.dueDay)||s.dueDay<1||s.dueDay>31))throw Error("Participante ou vencimento inválido.");
+  if(!["equal","percent","fixed"].includes(input.method))throw Error("Divisão inválida.");divide(amount,input.shares,input.method);
+  const start=date(input.start),end=input.end?date(input.end):null;if(start<effective||end&&end<start)throw Error("Confira início e término.");
+  const count=input.type==="installment"?input.count:1;if(!Number.isInteger(count)||count<1||count>120||input.type==="installment"&&count>amount)throw Error("Use de 1 a 120 parcelas.");
+  const installmentAmounts=input.installmentAmounts||null;if(installmentAmounts&&(!Array.isArray(installmentAmounts)||installmentAmounts.length!==count||installmentAmounts.some(n=>!money(n))||installmentAmounts.reduce((a,b)=>a+b,0)!==amount))throw Error("Os valores das parcelas devem coincidir com o total e a quantidade.");
+  return {installmentAmounts,id:uid(),effectiveFrom:effective,start,end,type:input.type,periodicity:input.type==="installment"?"monthly":input.type==="oneoff"?"once":input.periodicity,amount,count,payerId:input.payerId,method:input.method,shares:clone(input.shares),category:text(input.category||"OUTROS"),sourceTxnId:input.sourceTxnId||null};
+ }
+ function occurrences(v,through){
+  const out=[],base=month(v.start),day=Number(v.start.slice(-2));
+  // Parcelas podem ultrapassar 20; a distribuição monetária simples usa quociente e resto.
+  let balances=divide(v.amount,v.shares,v.method);
+  const count=v.type==="installment"?v.count:v.periodicity==="once"?1:1200;
+  for(let n=0;n<count;n++){
+   const when=v.periodicity==="weekly"?new Date(Date.parse(v.start+"T12:00:00Z")+n*7*86400000).toISOString().slice(0,10):atDay(base+n*(v.periodicity==="yearly"?12:v.periodicity==="quarterly"?3:1),day);
+   if(month(when)>through||v.end&&when>v.end)break;
+   const amount=v.type==="installment"?(v.installmentAmounts?v.installmentAmounts[n]:Math.floor(v.amount/v.count)+(n===v.count-1?v.amount%v.count:0)):v.amount;
+   let shares;
+   if(v.type==="installment"){
+    const active=balances.filter(p=>p.cents>0);shares=amount===0?balances.map(p=>({personId:p.personId,cents:0})):active.length===1?[{personId:active[0].personId,cents:amount}]:divide(amount,active.map(p=>({personId:p.personId,value:p.cents})),"weights");
+    balances=balances.map(p=>({...p,cents:p.cents-(shares.find(s=>s.personId===p.personId)?.cents||0)}));
+   }else shares=divide(amount,v.shares,v.method);
+   out.push({date:when,amount,shares,sequence:n+1});
+  }return out;
+ }
+ function ensure(d,through=month(today())+12){
+  for(const expense of d.expenses){
+   for(let vi=0;vi<expense.versions.length;vi++){
+    const v=expense.versions[vi],until=expense.versions[vi+1]?.effectiveFrom||expense.cancelFrom;
+    for(const o of occurrences(v,through)){
+     if(o.date<v.effectiveFrom||until&&o.date>=until||expense.cancelFrom&&o.date>=expense.cancelFrom)continue;
+     const id=expense.id+":"+v.id+":"+o.date;if(d.cycles.some(c=>c.id===id&&!c.superseded))continue;
+     if(d.cycles.length>=10000)throw Error("Limite de ciclos atingido.");
+     d.cycles.push({id,expenseId:expense.id,versionId:v.id,date:o.date,month:month(o.date),sequence:o.sequence,total:o.amount,payerId:v.payerId,category:v.category,sourceTxnId:(v.type==="installment"||o.sequence===1)?v.sourceTxnId:null,funded:false,shares:o.shares.map(p=>({...p,due:atDay(month(o.date),v.shares.find(s=>s.personId===p.personId).dueDay)<o.date?atDay(month(o.date)+1,v.shares.find(s=>s.personId===p.personId).dueDay):atDay(month(o.date),v.shares.find(s=>s.personId===p.personId).dueDay)}))});
+    }
+   }
+  }return d;
+ }
+ const paid=(d,chargeId)=>d.receipts.filter(r=>!r.reversed&&!r.needsReview).flatMap(r=>r.allocations).filter(a=>a.chargeId===chargeId).reduce((s,a)=>s+a.cents,0);
+ const waived=(d,id)=>d.waivers.filter(w=>!w.reversed&&w.chargeId===id).reduce((s,w)=>s+w.cents,0);
+ function charges(d,day=today()){
+  return d.cycles.filter(c=>!c.superseded).flatMap(c=>c.shares.filter(p=>p.personId!==c.payerId&&p.cents>0).map(p=>{
+   const id=c.id+":"+p.personId,received=paid(d,id),forgiven=waived(d,id),remaining=Math.max(0,p.cents-received-forgiven),review=d.candidates.some(a=>!a.rejected&&a.allocations.some(x=>x.chargeId===id))||d.receipts.some(r=>!r.reversed&&r.needsReview&&r.allocations.some(a=>a.chargeId===id));
+   return {id,cycleId:c.id,expenseId:c.expenseId,month:c.month,date:c.date,personId:p.personId,payerId:c.payerId,due:p.due,amount:p.cents,received,waived:forgiven,remaining,isLate:remaining>0&&p.due<day,status:!remaining?(forgiven?"dispensado":"confirmado"):received>0?"parcial":review?"aguardando conferência":p.due<day?"atrasado":"pendente",direction:c.payerId==="self"?"incoming":p.personId==="self"?"outgoing":"external"};
+  }));
+ }
+ function transaction(raw){return {id:raw.id,key:raw.transactionId?"bank:"+[raw.bank||"",raw.bankAccount||"",raw.transactionId].join("|"):raw.id,date:typeof raw.date==="string"?raw.date:localISO(raw.date),cents:Math.round(Math.abs(raw.val)*100),description:String(raw.desc||""),payer:String(raw.payer||""),transactionId:String(raw.transactionId||""),direction:raw.tipo==="Entrada"?"incoming":"outgoing",ignored:!!raw.ign,m:raw.m,mEnd:raw.mEnd,n:raw.n,N:raw.N,kind:raw.kind,category:raw.cat};}
+ function localISO(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
+ const used=(d,id)=>d.receipts.filter(r=>!r.reversed&&(r.txnKey||r.txnId)===id).reduce((s,r)=>s+r.amount,0);
+ function confirm(d,cmd,transactions,automatic=false,day=today()){
+  if(!Array.isArray(cmd.allocations)||!cmd.allocations.length||cmd.allocations.length>100||new Set(cmd.allocations.map(a=>a.chargeId)).size!==cmd.allocations.length)throw Error("Informe parcelas de recebimento distintas.");
+  const available=charges(d),allocations=cmd.allocations.map(a=>{
+   const charge=available.find(q=>q.id===a.chargeId);if(!charge||!money(a.cents)||a.cents>charge.remaining)throw Error("A cobrança mudou ou a alocação supera o saldo.");return {chargeId:charge.id,cents:a.cents,direction:charge.direction,category:d.cycles.find(c=>c.id===charge.cycleId).category};
+  });
+  const direction=allocations[0].direction;if(allocations.some(a=>a.direction!==direction))throw Error("Separe entradas, saídas e pagamentos externos.");
+  const total=allocations.reduce((s,a)=>s+a.cents,0),txn=cmd.txnId?transactions.find(t=>t.id===cmd.txnId):null;
+  if(cmd.txnId&&(!txn||txn.ignored||txn.direction!==direction||used(d,txn.key)+total>txn.cents))throw Error("Movimentação ausente, já utilizada ou com valor insuficiente.");
+  if(!txn&&d.receipts.some(r=>!r.reversed&&r.manualReference&&norm(r.manualReference)===norm(cmd.reference)))throw Error("Referência de pagamento manual já utilizada.");
+  const when=txn?txn.date:date(cmd.date);if(when>day)throw Error("Recebimentos futuros são esperados, não confirmados.");
+  const receipt={id:uid(),txnId:txn?.id||null,txnKey:txn?.key||null,manualReference:txn?null:text(cmd.reference,100),amount:total,date:when,description:txn?.description||text(cmd.note||"Recebimento conferido",300),transactionFingerprint:txn?fingerprint(txn):null,allocations:allocations.map(({chargeId,cents})=>({chargeId,cents})),direction,automatic,bankVerified:txn?.kind==="extrato"&&!!txn.transactionId,created:new Date().toISOString(),reversed:false};
+  d.receipts.push(receipt);return receipt;
+ }
+ function reconcile(d,transactions,day=today(),learned=[]){
+  const open=charges(d,day).filter(c=>c.remaining>0),people=d.participants.filter(p=>p.id!=="self"),candidates=[];
+  const fingerprints=new Map();for(const t of transactions){const k=JSON.stringify([t.date,t.cents,t.description,t.direction]);fingerprints.set(k,(fingerprints.get(k)||0)+1);}
+  for(const t of transactions){
+   if(candidates.length>=200)break;if(t.ignored||t.cents<=used(d,t.key)||t.direction!=="incoming")continue;
+   const remaining=t.cents-used(d,t.key),words=" "+norm(t.payer+" "+t.description)+" ";
+   const identified=people.filter(p=>[p.name,...p.aliases,...learned.filter(l=>l.personId===p.id).map(l=>l.alias)].some(a=>norm(a).length>=3&&words.includes(" "+norm(a)+" ")));
+   const pool=open.filter(q=>q.direction==="incoming"&&(!identified.length||identified.some(p=>p.id===q.personId))&&Math.abs(Date.parse(q.due+"T12:00:00Z")-Date.parse(t.date+"T12:00:00Z"))<=365*86400000);
+   const choices=[];
+   for(const p of identified.length?identified:[{id:null}]){
+    const rows=pool.filter(q=>!p.id||q.personId===p.id).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,12);
+    for(const q of rows)if(remaining<=q.remaining)choices.push([{chargeId:q.id,cents:remaining}]);
+    function subsets(i,sum,list){if(choices.length>=12)return;if(sum===remaining&&list.length>1){choices.push(list);return;}if(sum>=remaining||i===rows.length)return;subsets(i+1,sum+rows[i].remaining,[...list,{chargeId:rows[i].id,cents:rows[i].remaining}]);subsets(i+1,sum,list);}
+    subsets(0,0,[]);
+   }
+   const distinct=[...new Map(choices.map(a=>[JSON.stringify(a),a])).values()];
+   const nearChoices=distinct.filter(a=>a.every(x=>{const q=pool.find(q=>q.id===x.chargeId);return q&&Math.abs(Date.parse(t.date)-Date.parse(q.due))<=7*86400000;}));
+   for(const allocations of distinct.slice(0,12)){
+    const target=pool.find(q=>q.id===allocations[0].chargeId),exp=d.expenses.find(e=>e.id===target?.expenseId),person=people.find(p=>p.id===target?.personId);
+    const strong=identified.length===1&&nearChoices.length===1&&JSON.stringify(nearChoices[0])===JSON.stringify(allocations)&&allocations.length===1&&t.kind==="extrato"&&t.transactionId&&[person?.name,...(person?.aliases||[]),...learned.filter(l=>l.personId===person?.id).map(l=>l.alias)].some(a=>norm(a).length>=3&&norm(a)===norm(t.payer))&&allocations[0].cents===target.remaining&&norm(t.description).includes(norm(exp?.title))&&Math.abs(Date.parse(t.date)-Date.parse(target.due))<=7*86400000&&fingerprints.get(JSON.stringify([t.date,t.cents,t.description,t.direction]))===1;
+    const history=d.receipts.some(r=>!r.reversed&&r.bankVerified&&r.allocations.some(a=>open.find(q=>q.id===a.chargeId)?.personId===person?.id||d.cycles.some(c=>c.shares.some(p=>c.id+":"+p.personId===a.chargeId&&p.personId===person?.id))));
+    if(strong&&history&&person?.autoReconcile&&!d.blockedMatches.includes(t.id)&&!d.blockedMatches.includes("reject:"+t.id)){
+     const receipt=confirm(d,{txnId:t.id,allocations},transactions,true,day);for(const a of receipt.allocations){const q=open.find(q=>q.id===a.chargeId);if(q)q.remaining-=a.cents;}break;
+    }
+    candidates.push({id:t.id+":"+allocations.map(a=>a.chargeId+"="+a.cents).join("|"),txnId:t.id,allocations,identified:identified.map(p=>p.id),confidence:strong?0.98:identified.length===1?0.8:0.2,reason:identified.length===1?(distinct.length===1?"Pagador identificado; confirme a destinação.":"Há mais de uma destinação possível."):"Identidade insuficiente; valor sozinho não comprova pagamento.",timing:t.date<target?.date?"antecipado":t.date>target?.due?"atrasado":"no prazo",rejected:d.blockedMatches.includes("reject:"+t.id)});
+   }
+  }
+  d.candidates=candidates;return candidates;
+ }
+ function summary(state,raw,options={}){
+  const d=clone(init(state)),day=options.today||today(),to=options.through??month(day)+12;ensure(d,to);checkReceipts(d,raw.map(transaction));
+  const all=charges(d,day),selected=all.filter(q=>(options.month===undefined?(options.includeFuture||q.date<=day):q.month===options.month)&&(!options.personId||q.personId===options.personId||q.payerId===options.personId)&&(!options.expenseId||q.expenseId===options.expenseId)&&(!options.status||q.status===options.status||options.status==="atrasado"&&q.isLate));
+  const cycles=d.cycles.filter(c=>!c.superseded&&(options.month===undefined?(options.includeFuture||c.date<=day):c.month===options.month)&&(!options.expenseId||c.expenseId===options.expenseId)&&(!options.personId||c.shares.some(p=>p.personId===options.personId)));
+  const cycleIds=new Set(cycles.map(c=>c.id));
+  const ownPortion=cycles.reduce((s,c)=>s+(c.shares.find(p=>p.personId==="self")?.cents||0),0),grossPaid=cycles.filter(c=>c.funded&&c.payerId==="self").reduce((s,c)=>s+c.total,0);
+  const received=all.filter(q=>cycleIds.has(q.cycleId)&&q.direction==="incoming").reduce((s,q)=>s+q.received,0),pending=all.filter(q=>cycleIds.has(q.cycleId)&&q.direction==="incoming").reduce((s,q)=>s+q.remaining,0),paidOut=all.filter(q=>cycleIds.has(q.cycleId)&&q.direction==="outgoing").reduce((s,q)=>s+q.received,0),forgiven=all.filter(q=>cycleIds.has(q.cycleId)&&q.direction==="incoming").reduce((s,q)=>s+q.waived,0);
+  const transactions=raw.map(transaction),issues=d.receipts.filter(r=>!r.reversed&&r.txnId).flatMap(r=>{const t=transactions.find(t=>t.id===r.txnId);return r.needsReview?[{receiptId:r.id,message:"O extrato vinculado mudou ou está ausente. Confira o recebimento."}]:[];});
+  for(const c of cycles.filter(c=>c.funded&&c.sourceTxnId)){const original=raw.find(i=>i.id===c.sourceTxnId);if(!original||original.m>c.month||original.mEnd<c.month||Math.round(Math.abs(original.val)*100)!==c.total||original.est)issues.push({cycleId:c.id,message:"O pagamento original está ausente, mudou ou possui estorno. Confira as participações e o vínculo bancário."});}
+  return {participants:d.participants,expenses:d.expenses,cycles,charges:selected,receipts:d.receipts,candidates:d.candidates.filter(c=>!c.rejected),waivers:d.waivers,history:d.audit,issues,revision:d.revision,totals:{grossExpense:cycles.reduce((s,c)=>s+c.total,0),grossPaid,ownPortion,received,pending,paidOut,netCurrent:grossPaid-received+paidOut,expectedFinal:ownPortion+forgiven-all.filter(q=>cycleIds.has(q.cycleId)&&q.direction==="outgoing").reduce((s,q)=>s+q.waived,0)},coverage:"Recebimentos esperados não são saldo disponível. Confira a atualização e a cobertura dos extratos."};
+ }
+ function mutate(state,command,raw,options={}){
+  const current=init(state);if(command.revision!==undefined&&command.revision!==current.revision)throw Error("O compartilhamento mudou. Atualize e confira novamente.");
+  if(!command.confirm)throw Error("Confirme a alteração.");const d=clone(current),day=options.today||today(),transactions=raw.map(transaction);ensure(d,options.through??month(day)+12);
+  if(command.commandId&&d.audit.some(a=>a.commandId===command.commandId))return {duplicate:true};
+  let result;
+  switch(command.action){
+   case "participant":{
+    const old=d.participants.find(p=>p.id===command.id),id=old?.id||uid(),name=text(command.name,100),aliases=(command.aliases||[]).map(a=>text(a,100));if(aliases.length>20||aliases.some(a=>norm(a).length<3))throw Error("Use até vinte aliases com pelo menos três caracteres.");
+    if(!old&&d.participants.length>=200)throw Error("Limite de participantes atingido.");const row={id,name,aliases:[...new Set(aliases)],autoReconcile:!!command.autoReconcile};if(old)Object.assign(old,row);else d.participants.push(row);result=row;break;
+   }
+   case "expense":{
+    if(d.expenses.length>=200)throw Error("Limite de compartilhamentos atingido.");
+    const input=clone(command.expense),source=input.sourceTxnId?transactions.find(t=>t.id===input.sourceTxnId):null;if(input.sourceTxnId&&(!source||source.direction!=="outgoing"||source.ignored))throw Error("Selecione uma despesa existente válida.");
+    if(source&&input.payerId!=="self")throw Error("Uma despesa da sua conta deve ter você como pagador original. Registre despesas pagas por terceiros sem vincular uma saída própria.");
+    const v=version(d,input,input.start),e={id:uid(),title:text(input.title),company:String(input.company||"generic").slice(0,40),versions:[v],created:new Date().toISOString(),cancelFrom:null};d.expenses.push(e);ensure(d,options.through??month(day)+12);
+    const first=d.cycles.filter(c=>c.expenseId===e.id).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    if(source&&first&&(first.month<source.m||first.month>source.mEnd))throw Error("O lançamento original não pertence ao período da despesa.");
+    if(input.originalPaid&&first&&first.date<=day){if(v.payerId==="self"&&source&&first.total!==source.cents)throw Error("O valor do ciclo precisa coincidir com a despesa selecionada.");if(source&&d.cycles.some(c=>c.id!==first.id&&!c.superseded&&c.funded&&c.sourceTxnId===source.id&&c.month===first.month))throw Error("Esta despesa já financia outro compartilhamento no mesmo mês.");first.funded=true;first.fundedDate=source?.date||first.date;}
+    result=e;break;
+   }
+   case "revise":{
+    const e=d.expenses.find(e=>e.id===command.id);if(!e)throw Error("Compartilhamento ausente.");
+    const effective=date(command.effectiveFrom);if(effective<iso(month(day)+1)+"-01"||e.versions.some(v=>v.effectiveFrom===effective))throw Error("Alterações entram em vigor a partir do próximo mês, em datas distintas.");
+    const previous=e.versions.filter(v=>v.effectiveFrom<effective).at(-1);if(!previous)throw Error("Vigência inválida.");
+    const nextExisting=e.versions.find(v=>v.effectiveFrom>effective);const future=d.cycles.filter(c=>c.expenseId===e.id&&!c.superseded&&c.date>=effective&&(!nextExisting||c.date<nextExisting.effectiveFrom));
+    if(future.some(c=>c.funded||d.receipts.some(r=>!r.reversed&&r.allocations.some(a=>a.chargeId.startsWith(c.id+":")))||d.waivers.some(w=>!w.reversed&&w.chargeId.startsWith(c.id+":"))))throw Error("Reverta pagamentos e dispensas dos ciclos futuros antes de mudar seus valores.");
+    const next=version(d,{...previous,...command.changes,start:effective,sourceTxnId:null},effective);for(const c of future)c.superseded=true;
+    e.versions.push(next);e.versions.sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));ensure(d,options.through??month(day)+12);result=next;break;
+   }
+   case "cancel":{
+    const e=d.expenses.find(e=>e.id===command.id);if(!e)throw Error("Compartilhamento ausente.");const effective=date(command.effectiveFrom);if(effective<day)throw Error("Cancelamento não pode apagar períodos anteriores.");
+    const future=d.cycles.filter(c=>c.expenseId===e.id&&!c.superseded&&c.date>=effective);if(future.some(c=>c.funded||d.receipts.some(r=>!r.reversed&&r.allocations.some(a=>a.chargeId.startsWith(c.id+":")))||d.waivers.some(w=>!w.reversed&&w.chargeId.startsWith(c.id+":"))))throw Error("Reverta pagamentos futuros antes de cancelar esses ciclos.");
+    e.cancelFrom=effective;for(const c of future)c.superseded=true;result=e;break;
+   }
+   case "fund":{
+    const cycle=d.cycles.find(c=>c.id===command.cycleId&&!c.superseded);if(!cycle||cycle.funded)throw Error("Ciclo ausente ou já pago.");if(cycle.date>day)throw Error("Registre pagamentos originais somente após a data do ciclo.");
+    const t=command.txnId?transactions.find(t=>t.id===command.txnId):null;if(command.txnId&&(!t||t.direction!=="outgoing"||t.ignored||t.cents!==cycle.total))throw Error("Confira a despesa original e seu valor.");
+    if(t&&(cycle.payerId!=="self"||cycle.month<t.m||cycle.month>t.mEnd))throw Error("Confira o pagador e o período da saída original.");
+    if(date(command.date||t?.date||cycle.date)>day)throw Error("O pagamento original não pode ter data futura.");
+    if(t&&d.cycles.some(c=>!c.superseded&&c.funded&&c.sourceTxnId===t.id&&c.month===cycle.month))throw Error("Despesa já vinculada neste mês.");
+    cycle.funded=true;cycle.fundedDate=t?.date||date(command.date||cycle.date);cycle.sourceTxnId=t?.id||cycle.sourceTxnId;result=cycle;break;
+   }
+   case "linkOriginal":{
+    const cycle=d.cycles.find(c=>c.id===command.cycleId&&!c.superseded),t=transactions.find(t=>t.id===command.txnId);
+    if(!cycle||!cycle.funded||cycle.payerId!=="self"||!t||t.ignored||t.direction!=="outgoing"||t.cents!==cycle.total)throw Error("Confira o pagamento original e seu valor.");
+    if(cycle.month<t.m||cycle.month>t.mEnd)throw Error("A saída original não pertence ao período do ciclo.");
+    if(d.cycles.some(c=>c.id!==cycle.id&&!c.superseded&&c.funded&&c.sourceTxnId===t.id&&c.month===cycle.month))throw Error("Pagamento original já utilizado neste mês.");cycle.sourceTxnId=t.id;cycle.fundedDate=t.date;result=cycle;break;
+   }
+   case "receipt":result=confirm(d,command,transactions,false,day);break;
+   case "correct":{
+    const old=d.receipts.find(r=>r.id===command.id&&!r.reversed);if(!old)throw Error("Recebimento ausente.");old.reversed=true;old.reversedReason=text(command.reason||"Correção confirmada",300);if(old.txnId&&!d.blockedMatches.includes(old.txnId))d.blockedMatches.push(old.txnId);
+    result=confirm(d,{...command,txnId:command.txnId??old.txnId},transactions,false,day);result.corrects=old.id;break;
+   }
+   case "reverse":{
+    const r=d.receipts.find(r=>r.id===command.id&&!r.reversed);if(!r)throw Error("Recebimento já revertido ou ausente.");r.reversed=true;r.reversedReason=text(command.reason||"Reversão confirmada",300);r.reversedAt=new Date().toISOString();if(r.txnId&&!d.blockedMatches.includes(r.txnId))d.blockedMatches.push(r.txnId);result=r;break;
+   }
+   case "attach":{
+    const r=d.receipts.find(r=>r.id===command.id&&!r.reversed&&!r.txnId),t=transactions.find(t=>t.id===command.txnId);if(!r||!t||t.ignored||t.direction!==r.direction||used(d,t.key)+r.amount>t.cents)throw Error("Confira o recebimento manual e o extrato.");
+    r.txnId=t.id;r.txnKey=t.key;r.date=t.date;r.transactionFingerprint=fingerprint(t);result=r;break;
+   }
+   case "waive":{
+    const q=charges(d,day).find(q=>q.id===command.chargeId);if(!q||!q.remaining)throw Error("Cobrança sem saldo pendente.");const row={id:uid(),chargeId:q.id,cents:q.remaining,reason:text(command.reason,300),created:new Date().toISOString(),reversed:false};d.waivers.push(row);result=row;break;
+   }
+   case "unwaive":{const w=d.waivers.find(w=>w.id===command.id&&!w.reversed);if(!w)throw Error("Dispensa ausente.");w.reversed=true;result=w;break;}
+   case "reject":{const row=d.candidates.find(c=>c.id===command.id);if(!row)throw Error("Sugestão ausente.");d.blockedMatches.push("reject:"+row.txnId);d.candidates=d.candidates.filter(c=>c.txnId!==row.txnId);result={rejected:true};break;}
+   case "reconcile":reconcile(d,transactions,day,options.learned||[]);result={candidates:d.candidates.length};break;
+   default:throw Error("Operação de compartilhamento inválida.");
+  }
+  if(command.learnAlias){const p=d.participants.find(p=>p.id===command.personId),alias=text(command.learnAlias,100);if(!p||p.id==="self"||norm(alias).length<3)throw Error("Confira o pagador a aprender.");if(!p.aliases.includes(alias)){if(p.aliases.length>=20)throw Error("Limite de aliases atingido.");p.aliases.push(alias);}}
+  checkReceipts(d,transactions);
+  const openIds=new Map(charges(d,day).map(q=>[q.id,q.remaining]));d.candidates=d.candidates.filter(c=>c.allocations.every(a=>(openIds.get(a.chargeId)||0)>=a.cents));
+  d.revision++;d.audit.push({id:uid(),commandId:command.commandId||null,action:command.action,reference:result?.id||command.id||null,date:new Date().toISOString(),details:clone({result,reason:command.reason||null})});
+  if(d.audit.length>10000)throw Error("Limite de histórico atingido; exporte os dados antes de continuar.");const next={sharing:d};validate(next);state.sharing=d;return result;
+ }
+ function fingerprint(t){return JSON.stringify([t.date,t.cents,t.direction,t.transactionId,t.payer,t.description]);}
+ function checkReceipts(d,transactions){for(const r of d.receipts.filter(r=>!r.reversed&&r.txnId)){const t=transactions.find(t=>t.id===r.txnId);r.needsReview=!t||t.ignored||fingerprint(t)!==r.transactionFingerprint||used(d,t.key)>t.cents;}return d;}
+ function adjustItems(state,items,raw){
+  if(!state.sharing)return items;const d=clone(state.sharing);ensure(d,month(today())+12);const tx=raw.map(transaction);checkReceipts(d,tx);
+  const all=charges(d),receipts=d.receipts.filter(r=>!r.reversed&&!r.needsReview),originalIds=new Set(d.cycles.filter(c=>!c.superseded&&c.sourceTxnId).map(c=>c.sourceTxnId)),result=items.map(i=>({...i,sharingOriginal:originalIds.has(i.allocationSource||i.id)}));
+  for(const cycle of d.cycles.filter(c=>!c.superseded&&c.funded&&c.payerId==="self"&&!c.sourceTxnId))result.push({id:"sharing:expense:"+cycle.id,desc:d.expenses.find(e=>e.id===cycle.expenseId)?.title||"Despesa compartilhada",date:new Date((cycle.fundedDate||cycle.date)+"T12:00:00"),val:cycle.total/100,tipo:"Saída",cat:cycle.category,sub:"",kind:"sharing",sharingOriginal:true,cardKey:"Compartilhamentos",n:1,N:1,m:cycle.month,mEnd:cycle.month,ign:false});
+  for(const receipt of receipts){
+   if(receipt.direction==="external")continue;
+   if(receipt.txnId){
+    const targets=result.filter(i=>(i.id===receipt.txnId||i.allocationSource===receipt.txnId)&&i.val>0&&!i.ign);
+    if(targets.length){const cuts=targets.length===1?[{personId:"0",cents:receipt.amount}]:divide(receipt.amount,targets.map((i,n)=>({personId:String(n),value:Math.round(i.val*100)})),"weights");for(const cut of cuts){const i=targets[Number(cut.personId)];i.val=Math.round(i.val*100-cut.cents)/100;i.recoveryLinked=true;if(Math.abs(i.val)<0.00001)i.ign=true;}}
+   }
+   for(const allocation of receipt.allocations){
+    const charge=all.find(q=>q.id===allocation.chargeId),cycle=d.cycles.find(c=>c.id===charge?.cycleId);if(!cycle)continue;
+    const sourceParts=cycle.sourceTxnId?items.filter(i=>i.id===cycle.sourceTxnId||i.allocationSource===cycle.sourceTxnId).filter(i=>i.val>0):[];
+    const parts=sourceParts.length>=2?divide(allocation.cents,sourceParts.map((i,n)=>({personId:String(n),value:Math.round(i.val*100)})),"weights").map(p=>({cat:sourceParts[Number(p.personId)].cat,sub:sourceParts[Number(p.personId)].sub,cents:p.cents})):[{cat:cycle.category,sub:"",cents:allocation.cents}];
+    for(let n=0;n<parts.length;n++)result.push({id:"sharing:recovery:"+receipt.id+":"+allocation.chargeId+":"+n,desc:(receipt.direction==="incoming"?"Recuperação de despesa: ":"Pagamento de participação: ")+d.expenses.find(e=>e.id===cycle.expenseId)?.title,date:new Date(receipt.date+"T12:00:00"),val:(receipt.direction==="incoming"?-1:1)*parts[n].cents/100,tipo:"Saída",cat:parts[n].cat,sub:parts[n].sub||"",kind:"sharing",recovery:receipt.direction==="incoming",sharingSettlement:true,cardKey:"Compartilhamentos",n:1,N:1,m:month(receipt.date),mEnd:month(receipt.date),ign:false});
+   }
+  }return result;
+ }
+ function statement(state,raw,personId,options={}){const view=summary(state,raw,{...options,personId}),person=view.participants.find(p=>p.id===personId);if(!person)throw Error("Participante ausente.");const rows=view.charges;return {person,rows,received:rows.reduce((s,q)=>s+q.received,0),pending:rows.reduce((s,q)=>s+q.remaining,0),monthly:[...new Set(rows.map(q=>q.month))].sort().map(m=>({month:m,due:rows.filter(q=>q.month===m).reduce((s,q)=>s+q.amount,0),received:rows.filter(q=>q.month===m).reduce((s,q)=>s+q.received,0),pending:rows.filter(q=>q.month===m).reduce((s,q)=>s+q.remaining,0)})),message:"Olá, "+person.name+"! No controle de despesas compartilhadas, há R$ "+(rows.reduce((s,q)=>s+q.remaining,0)/100).toFixed(2).replace(".",",")+" pendentes. Podemos conferir os pagamentos? Esta mensagem depende da conferência dos extratos."};}
+ function conversation(state,raw,query,options={}){
+  if(!/compartilh|(?:quem|quanto).*(?:deve|pagou)|reembolso|recebimentos?.*(?:pessoa|assinatura)|assinatura.*(?:divid|parte)/i.test(query))return null;
+  const data=summary(state,raw,options),words=" "+norm(query)+" ",people=data.participants.filter(p=>p.id!=="self"),matches=people.filter(p=>[p.name,...p.aliases].some(a=>words.includes(" "+norm(a)+" "))),first=people.filter(p=>words.includes(" "+norm(p.name).split(" ")[0]+" ")),person=matches.length===1?matches[0]:first.length===1?first[0]:null;
+  const rows=data.charges.filter(q=>person?q.personId===person.id:q.direction==="incoming"),pending=rows.reduce((s,q)=>s+q.remaining,0),money=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+  return {message:(person?"As participações de "+person.name+" têm ":"Há ")+money.format(pending/100)+" pendentes nos ciclos do período selecionado. Confira a atualização dos extratos antes de cobrar.",sharing:data.totals,participations:rows.map(q=>({name:data.participants.find(p=>p.id===q.personId)?.name,description:data.expenses.find(e=>e.id===q.expenseId)?.title,deadline:q.due,amount:q.amount,received:q.received,remaining:q.remaining,status:q.status})),lastImport:state.lastStatementImport||null,coverage:data.coverage};
+ }
+ function bankRows(rows,name){
+  if(!Array.isArray(rows)||rows.length<2)return null;const headers=rows[0].map(norm),column=names=>headers.findIndex(h=>names.includes(h));
+  const dc=column(["data","date","data da transacao"]),description=column(["descricao","description","historico","memo"]),amount=column(["valor","amount"]),type=column(["tipo","natureza","direction","credito debito"]),credit=column(["credito","credit"]),debit=column(["debito","debit"]),payer=column(["pagador","payer","nome do pagador","nome"]),id=column(["identificador","id","transaction id","e2eid","fitid"]);
+  if(dc<0||description<0||!(amount>=0&&type>=0||credit>=0&&debit>=0))return null;
+  function number(value){if(typeof value==="number"){if(!Number.isFinite(value)||Math.abs(value)>1e10)throw Error("Valor de extrato inválido.");return Math.round(value*100);}let t=String(value||"0").replace(/R\$/g,"").replace(/\s/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");if(!/^-?\d+(?:\.\d{1,2})?$/.test(t))throw Error("Valor de extrato inválido.");if(Math.abs(Number(t))>1e10)throw Error("Valor de extrato inválido.");return Math.round(Number(t)*100);}
+  const entries=[];
+  for(const row of rows.slice(1).filter(r=>r.some(c=>String(c).trim()))){
+   const v=String(row[dc]||"").trim(),when=/^\d{2}\/\d{2}\/20\d{2}$/.test(v)?v.slice(6)+"-"+v.slice(3,5)+"-"+v.slice(0,2):v.slice(0,10);date(when);
+   let cents;if(type>=0){const flow=norm(row[type]);if(!["entrada","credito","recebimento","credit","saida","debito","pagamento","debit"].includes(flow))throw Error("Tipo de movimentação bancária inválido.");cents=Math.abs(number(row[amount]))*(["entrada","credito","recebimento","credit"].includes(flow)?1:-1);}else cents=number(row[credit])-number(row[debit]);
+   entries.push({day:when,amount:cents,description:String(row[description]||"Movimentação bancária").slice(0,300),payer:payer>=0?String(row[payer]||"").slice(0,100):"",fitid:id>=0?String(row[id]||"").slice(0,150):"",type:cents>0?"CREDIT":"DEBIT"});
+  }
+  const accountColumn=column(["conta","account","numero da conta"]),bankColumn=column(["banco","bank"]),accountValues=accountColumn>=0?[...new Set(rows.slice(1).filter(r=>r.some(c=>String(c).trim())).map(r=>String(r[accountColumn]||"").trim()))]:[],bankValues=bankColumn>=0?[...new Set(rows.slice(1).filter(r=>r.some(c=>String(c).trim())).map(r=>String(r[bankColumn]||"").trim()))]:[];
+  if(accountValues.length>1||bankValues.length>1)throw Error("Importe uma conta e um banco por arquivo.");
+  return {card:false,explicitAccount:accountValues[0]||"",account:accountValues[0]||"csv:"+String(name).replace(/20\d{2}[-_]\d{2}(?:[-_]\d{2})?/g,"").replace(/\.(csv|xlsx|xls)$/i,""),bank:bankValues[0]||"Extrato CSV",entries};
+ }
+ function validate(state){
+  const d=state.sharing;if(d===undefined)return true;if(!d||d.schema!==1||!Number.isSafeInteger(d.revision)||d.revision<0)throw Error("Compartilhamentos incompatíveis.");
+  for(const [key,limit] of [["participants",200],["expenses",200],["cycles",10000],["receipts",10000],["waivers",10000],["candidates",200],["audit",10000],["blockedMatches",10000]])if(!Array.isArray(d[key])||d[key].length>limit)throw Error("Lista de compartilhamentos inválida: "+key);
+  const ids=new Set();for(const p of d.participants){text(p.id,100);text(p.name,100);if(ids.has(p.id)||!Array.isArray(p.aliases)||p.aliases.length>20)throw Error("Participantes inválidos.");ids.add(p.id);for(const a of p.aliases)text(a,100);}if(!ids.has("self"))throw Error("Sua participação está ausente.");
+  const expenses=new Set();for(const e of d.expenses){if(expenses.has(e.id)||!e.versions?.length||e.versions.length>200)throw Error("Versões de despesa inválidas.");expenses.add(text(e.id,100));text(e.title,100);if(e.cancelFrom)date(e.cancelFrom);let last="";for(const v of e.versions){date(v.effectiveFrom);if(v.effectiveFrom<=last)throw Error("Vigências fora de ordem.");last=v.effectiveFrom;version(d,v,v.effectiveFrom);}}
+  const cycles=new Set(),obligations=new Map();for(const c of d.cycles){if(cycles.has(c.id)||!expenses.has(c.expenseId)||!ids.has(c.payerId)||!Array.isArray(c.shares)||c.shares.length>20||new Set(c.shares.map(p=>p.personId)).size!==c.shares.length)throw Error("Ciclo inválido.");date(c.date);if(c.month!==month(c.date))throw Error("Competência inválida.");money(c.total);if(c.shares.reduce((s,p)=>s+money(p.cents),0)!==c.total)throw Error("Divisão do ciclo inconsistente.");cycles.add(c.id);for(const p of c.shares){if(!ids.has(p.personId))throw Error("Pessoa do ciclo ausente.");date(p.due);if(p.personId!==c.payerId)obligations.set(c.id+":"+p.personId,{amount:p.cents,active:!c.superseded,used:0});}}
+  const receipts=new Set();for(const r of d.receipts){if(receipts.has(r.id)||!Array.isArray(r.allocations)||r.allocations.length<1||r.allocations.length>100)throw Error("Recebimento inválido.");receipts.add(r.id);date(r.date);if(r.allocations.reduce((s,a)=>s+money(a.cents),0)!==money(r.amount))throw Error("Recebimento inconsistente.");for(const a of r.allocations){const q=obligations.get(a.chargeId);if(!q||!r.reversed&&!q.active)throw Error("Cobrança do recebimento ausente.");if(!r.reversed)q.used+=a.cents;}}
+  for(const w of d.waivers){const q=obligations.get(w.chargeId);if(!q)throw Error("Cobrança da dispensa ausente.");if(!w.reversed)q.used+=money(w.cents);}if([...obligations.values()].some(q=>q.used>q.amount))throw Error("Valor recebido e dispensado supera a participação.");return true;
+ }
+ return {init,divide,ensure,charges,summary,mutate,transaction,adjustItems,statement,checkReceipts,month,iso,today,norm,date,fingerprint,bankRows,validate,conversation};
+});
 
 /*CORE-END*/
 /*PDF-START*/
@@ -1334,7 +1587,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.6";
+const VERSAO="4.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -1473,7 +1726,7 @@ async function scanFolder0(first, quiet){
     if(prev && prev.mod===file.lastModified && prev.size===file.size){ nFat++; continue; }
     const r=await readAny(file, path);
     if(r==="plan"){ nPlan++; state.planMod=Object.assign(state.planMod||{},{[path]:{mod:file.lastModified,size:file.size,plan:true}}); continue; }
-    if(r){ r.mod=file.lastModified; r.size=file.size; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r); nFat++; nNew++; }
+    if(r){ r.mod=file.lastModified; r.size=file.size; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r); state.lastStatementImport=new Date().toISOString();nFat++; nNew++; }
   }
   // arquivos que saíram da pasta deixam de contar (os escolhidos à mão ficam)
   const gone=state.arquivos.filter(a=>!a.manual && !seen.has(a.nome)); if(gone.length) state.arquivos=state.arquivos.filter(a=>a.manual || seen.has(a.nome));
@@ -1525,7 +1778,7 @@ async function addFiles(list){
   for(const [ix,f] of arr.entries()){ loadStep(ix, arr.length, f.name);
     if(/\.json$/i.test(f.name)){ await openJson(f); continue; }
     const r=await readAny(f); if(r && r!=="plan"){ if(state.seed){ state=Object.assign(blank(),{cfg:state.cfg,cartoes:state.cartoes,regras:state.regras}); applyCfg(); }
-      r.manual=true; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r); n++; }
+      r.manual=true; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r);state.lastStatementImport=new Date().toISOString();n++; }
   }
   save(); render(); if(arr.length) await loadEnd();
   if(n){ closeCoverNow(); go("lancamentos"); showBanner(`${n} fatura(s) carregada(s). Agora lance aqui os Pix, boletos e outros gastos do mês.`,"ok"); }
@@ -1578,7 +1831,7 @@ function loadPlan(wb){
   save();
 }
 async function openJson(f){
-  try{ const data=JSON.parse(await f.text()); if(!data.versao) throw 0; state=Object.assign(blank(),data); state.seed=false; applyCfg(); save(); render(); toast("Dados carregados do JSON."); }
+  try{ const data=JSON.parse(await f.text()); if(!data.versao) throw 0;if(state.sharing?.expenses.length&&!data.sharing)throw Error("O JSON não contém os compartilhamentos atuais.");FinanSharing.validate(data);state=Object.assign(blank(),data); state.seed=false; applyCfg(); save(); render(); toast("Dados carregados do JSON."); }
   catch(e){ toast("Esse arquivo não é um JSON do Leitor de Faturas."); }
 }
 
@@ -1595,15 +1848,16 @@ function build(){
   let items=[]; INFO=[]; const ofxIds=new Set();
   for(const f of state.arquivos){
     if(f.erro){ INFO.push({nome:f.nome,erro:f.erro,origem:f.origem}); continue; }
-    if(f.ofx){
-      const entries=f.ofx.entries.flatMap((row,index)=>{
-        const id=row.fitid ? ["ofx",f.ofx.account,row.fitid].join("|") : ["ofx",f.nome,index].join("|");
+    let bankStatement=f.ofx;try{if(!bankStatement)bankStatement=FinanSharing.bankRows(f.colMode?f.rows:linesToRows(f.text||""),f.nome);}catch(error){INFO.push({nome:f.nome,erro:"Extrato inválido: "+error.message,origem:f.origem});continue;}
+    if(bankStatement){
+      const entries=bankStatement.entries.flatMap((row,index)=>{
+        const id=row.fitid ? ["ofx",bankStatement.account,row.fitid].join("|") : ["ofx",f.nome,index].join("|");
         if(ofxIds.has(id)) return [];
         ofxIds.add(id);
-        const incoming=!f.ofx.card && row.amount>0;
+        const incoming=!bankStatement.card && row.amount>0;
         const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
-        const cardKey=f.ofx.card ? f.ofx.bank+"|"+f.ofx.account.slice(-4) : "OFX";
-        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(f.ofx.card?-row.amount:Math.abs(row.amount))/100,bank:f.ofx.bank,cardKey,meio:"OFX",file:f.nome,kind:f.ofx.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:f.ofx.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
+        const cardKey=bankStatement.card ? bankStatement.bank+"|"+bankStatement.account.slice(-4) : "OFX";
+        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
       });
       items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0},origem:f.origem}); continue;
     }
@@ -1639,7 +1893,7 @@ function build(){
     }
   }
   RAW_ITEMS=items;
-  ITEMS=expandAllocations(items,state.edicoes);
+  ITEMS=FinanSharing.adjustItems(state,expandAllocations(items,state.edicoes),items);
 }
 const inM=(i,m)=>!i.ign && i.m<=m && i.mEnd>=m;
 const isOut=i=>i.tipo!=="Entrada";
@@ -1651,7 +1905,7 @@ function showBanner(html, cls){ const b=$("banner"); b.innerHTML=`<span>${html}<
 // troca de aba pelo usuário entra no histórico: o botão voltar do celular volta para a aba anterior em vez de sair
 function go(t, push){ if(t==="pasta") t="dados"; tab=t; if(location.hash!=="#"+t){ try{ history[push?"pushState":"replaceState"](null,"","#"+t); }catch(e){ location.hash=t; } } render(); }
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ if(b.dataset.tab!==tab) go(b.dataset.tab,true); if(b.dataset.tab==="lancamentos") setTimeout(()=>{ const i=$("lTx").querySelector("tr.newrow [data-f=desc]"); if(i) i.focus(); },60); });
-window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1)||"resumo"; if(!$("drawer").hidden) dwFechar(); if(["resumo","cartoes","orcamento","invest","analise","lancamentos","pasta","dados"].includes(h)){ const t=h==="pasta"?"dados":h; if(t!==tab){ tab=t; render(); } } });
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1)||"resumo"; if(!$("drawer").hidden) dwFechar(); if(["resumo","cartoes","orcamento","invest","analise","compartilhamentos","lancamentos","pasta","dados"].includes(h)){ const t=h==="pasta"?"dados":h; if(t!==tab){ tab=t; render(); } } });
 $("mPrev").onclick=()=>{ selMonth--; render(); };
 $("mNext").onclick=()=>{ selMonth++; render(); };
 
@@ -1718,7 +1972,7 @@ function render(){
   $("mCur").textContent=fmtMLong(selMonth);
   $("monthbar").hidden = tab==="pasta"||tab==="dados";
   if(state.seed && !$("banner").dataset.seen){ $("banner").dataset.seen="1"; showBanner("Mostrando os dados de exemplo. Clique em <b>Conectar pasta</b> para usar as suas faturas.","info"); }
-  ({resumo:rResumo,cartoes:rCartoes,orcamento:rOrc,invest:()=>rInv(selMonth),analise:rAnalise,lancamentos:rLanc,pasta:rPasta,dados:()=>{ rDados(); rPasta(); }})[tab]();
+  ({resumo:rResumo,cartoes:rCartoes,orcamento:rOrc,invest:()=>rInv(selMonth),analise:rAnalise,compartilhamentos:()=>window.renderSharing?.(),lancamentos:rLanc,pasta:rPasta,dados:()=>{ rDados(); rPasta(); }})[tab]();
   alerts(); estAviso();
   updateCover();
 }
@@ -1742,7 +1996,7 @@ $("cvSkip").onclick=closeCover;
 $("cvDir").onclick=()=>{ $("bDir").click(); };
 $("cvConn").onclick=()=>{ if(!FS_OK){ $("fFiles").click(); return; } $("bDir").click(); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("cover").hidden) closeCover(); });
-function applyTabs(){ document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab)); ["resumo","cartoes","orcamento","invest","analise","lancamentos","pasta","dados"].forEach(t=>$("v-"+t).hidden= !(t===tab || (t==="pasta"&&tab==="dados"))); }
+function applyTabs(){ document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab)); ["resumo","cartoes","orcamento","invest","analise","compartilhamentos","lancamentos","pasta","dados"].forEach(t=>$("v-"+t).hidden= !(t===tab || (t==="pasta"&&tab==="dados"))); }
 
 function rResumo(){
   const m=selMonth, cur=ITEMS.filter(i=>inM(i,m));
@@ -2677,7 +2931,7 @@ document.addEventListener("drop",e=>{ e.preventDefault(); if(e.dataTransfer?.fil
 
 // ---------------- start ----------------
 (async()=>{
-  const h=location.hash.slice(1); if(["resumo","cartoes","orcamento","invest","analise","lancamentos","pasta","dados"].includes(h)) tab= h==="pasta"?"dados":h;
+  const h=location.hash.slice(1); if(["resumo","cartoes","orcamento","invest","analise","compartilhamentos","lancamentos","pasta","dados"].includes(h)) tab= h==="pasta"?"dados":h;
   const ls=lsGet(); state= ls&&ls.versao>=3 ? Object.assign(blank(),ls) : seedState(); applyCfg();
   render();
   if(FS_OK){ const saved=await idbGet("dir");
@@ -3035,13 +3289,14 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   document.querySelectorAll("[data-report]").forEach(button=>button.onclick=()=>act(async()=>{const response=await window.finanConnection.request("/api/report?month="+selMonth+"&format="+button.dataset.report+"&period="+el("reportPeriod").value+"&start="+el("reportStart").value+"&end="+el("reportEnd").value+"&category="+encodeURIComponent(el("reportCategory").value)+"&person="+encodeURIComponent(el("reportPerson").value));if(!response.ok)throw Error("Falha ao gerar relatório.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="relatorio."+button.dataset.report;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
 
   el("finanUpload").onclick=()=>act(async()=>{if(confirm("Salvar o estado deste navegador no servidor? A versão atual será substituída.")){const result=await api("state",{state,rev,confirm:true});rev=result.rev;el("finanStatus").textContent="Cópia salva no banco protegido."; }});
-  el("finanDownload").onclick=()=>act(async()=>{if(confirm("Substituir os dados deste navegador pela cópia do servidor? Exporte seu JSON antes de continuar.")){const v=await api("state");state=Object.assign(blank(),v.state);rev=v.rev;applyCfg();save();render();el("finanStatus").textContent="Cópia carregada."; }});
+  el("finanDownload").onclick=()=>act(async()=>{if(confirm("Substituir os dados deste navegador pela cópia do servidor? Exporte seu JSON antes de continuar.")){const v=await api("state");state=Object.assign(blank(),v.state);rev=v.rev;applyCfg();save();render();el("finanStatus").textContent="Cópia carregada.";window.dispatchEvent(new CustomEvent("finan:data-loaded",{detail:{rev:v.rev}})); }});
   el("finanBackup").onclick=()=>act(async()=>{const response=await window.finanConnection.request("/api/backup");if(!response.ok)throw Error("Falha no backup.");const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download="finan-backup.enc";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 
   function formatResult(value,field=""){
-    const labels={quality:"Avaliação das execuções",evaluated:"Execuções concluídas",failed:"Falhas de execução",agentOutputs:"Conferência das saídas dos agentes",valid:"Valores válidos",issues:"Problemas",baselineMonth:"Mês da referência",reductionPlans:"Planos de redução de despesas",monthlyTarget:"Despesa mensal pretendida",withinTarget:"Dentro do valor planejado",periodComplete:"Período completo conferido",startMonth:"Início do plano",pattern:"Evidência do padrão",variationCoefficient:"Variação relativa dos valores",availableMonthlyMargin:"Margem mensal conhecida",contributionWithinKnownIncome:"Aporte cabe na renda conhecida",suggestedLimits:"Limites sugeridos pelo histórico",monthlyCents:"Limite mensal sugerido",adjustments:"Ajustes de orçamento para confirmação",declaredLimit:"Limite declarado",observed:"Resultado observado",proposed:"Limite proposto",requiresConfirmation:"Exige confirmação",commitmentsEnding:"Compromissos que se encerram",lastMonth:"Último mês",monthlyReleased:"Valor liberado por mês",household:"Família ou responsável",seasonalEvidence:"Anos usados para sazonalidade",adjustment:"Ajuste validado",riskNegative:"Risco de diferença negativa",archive:"Relatório arquivado",created:"Gerado em",period:"Periodicidade",duplicateReviews:"Duplicidades a revisar",suppressed:"Alertas suprimidos por feedback",classified:"Classificação",merchant:"Estabelecimento",flow:"Movimentação",payment:"Forma de pagamento",frequency:"Padrão observado",person:"Responsável",suggested:"Sugestão",plan:"Plano de análises",paused:"Pausado",system:"Sistema",pending:"Tarefas pendentes",knowledgeUsed:"Conhecimentos utilizados",version:"Versão",analyses:"Análises",priorities:"Prioridades",agent:"Agente",recommendations:"Recomendações",potentialMonthly:"Economia mensal simulada",potentialAnnual:"Economia anual simulada",baseline:"Referência congelada",actual:"Realizado informado",outcomes:"Resultados observados",observedChange:"Variação observada",attribution:"Interpretação",zeroBased:"Orçamento base zero",household:"Família",householdRemaining:"Disponibilidade familiar declarada",debtPlan:"Plano de quitação",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro",totalPaid:"Total pago",complete:"Concluído",scenarios:"Cenários",adherence:"Aderência ao orçamento",overBudget:"Limites ultrapassados",covered:"Limites conferidos",monthlyEssentials:"Necessidades mensais",emergencyReserve:"Reserva de emergência",months:"Meses",estimatedMonths:"Meses estimados",acceleratedMonths:"Prazo com aporte 10% maior",overdue:"Prazo ultrapassado",liquidity:"Liquidez e prazos",liquidityDays:"Prazo de liquidez em dias",maturity:"Vencimento",declaredRisk:"Risco declarado",concentration:"Concentração",concentrationIndex:"Índice de concentração",institution:"Instituição",fees:"Juros, multas e tarifas",invoices:"Conferência de faturas",balances:"Conciliação de saldos",installments:"Inconsistências de parcelas",unknownRecurring:"Recorrências a conferir",periodComparison:"Comparação de períodos",current:"Atual",previous:"Anterior",difference:"Diferença",calculated:"Calculado",opening:"Saldo inicial",closing:"Saldo final",start:"Início",end:"Fim",status:"Estado",history:"Histórico",watches:"Produtos monitorados",promotions:"Reduções de preço observadas",affordability:"Capacidade de compra",historicalMonthlyMargin:"Margem mensal histórica",withinKnownMargin:"Comparação com a margem conhecida",within:"Dentro da margem histórica",specifications:"Especificações públicas",value:"Informação",dailyLimit:"Disponível por dia",estimatedExpenses:"Despesas estimadas",optimistic:"Despesas no cenário otimista",conservative:"Despesas no cenário conservador",history:"Histórico usado",count:"Registros",anomalies:"Movimentações incomuns a revisar",transfers:"Possíveis transferências próprias",median:"Mediana histórica",evidence:"Registros usados como evidência",variation:"Variação patrimonial",estimatedReturn:"Rendimento estimado",distribution:"Distribuição patrimonial",type:"Tipo",percentage:"Percentual",month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
-    const money=new Set(["income","expenses","balance","base","dailyLimit","estimatedExpenses","optimistic","conservative","median","variation","estimatedReturn","committed","total","contributions","target","saved","remaining","monthlyContribution","potentialMonthly","potentialAnnual","baseline","actual","observedChange","householdRemaining","totalPaid","monthlyEssentials","current","previous","difference","calculated","opening","closing","historicalMonthlyMargin","cents","nec","des","pou","availableMonthlyMargin","monthlyCents","declaredLimit","observed","proposed","monthlyReleased","adjustment","monthlyTarget"]);
+    const labels={sharing:"Compartilhamentos",participations:"Participações",receipts:"Recebimentos",charges:"Cobranças",expectedRecoveries:"Recuperações esperadas",expectedPayables:"Participações a pagar",alreadyReceivedForCycle:"Já recebido para estes ciclos",remainingWithExpected:"Diferença incluindo valores esperados",amount:"Devido",received:"Recebido",issues:"Conferências necessárias",quality:"Avaliação das execuções",evaluated:"Execuções concluídas",failed:"Falhas de execução",agentOutputs:"Conferência das saídas dos agentes",valid:"Valores válidos",issues:"Problemas",baselineMonth:"Mês da referência",reductionPlans:"Planos de redução de despesas",monthlyTarget:"Despesa mensal pretendida",withinTarget:"Dentro do valor planejado",periodComplete:"Período completo conferido",startMonth:"Início do plano",pattern:"Evidência do padrão",variationCoefficient:"Variação relativa dos valores",availableMonthlyMargin:"Margem mensal conhecida",contributionWithinKnownIncome:"Aporte cabe na renda conhecida",suggestedLimits:"Limites sugeridos pelo histórico",monthlyCents:"Limite mensal sugerido",adjustments:"Ajustes de orçamento para confirmação",declaredLimit:"Limite declarado",observed:"Resultado observado",proposed:"Limite proposto",requiresConfirmation:"Exige confirmação",commitmentsEnding:"Compromissos que se encerram",lastMonth:"Último mês",monthlyReleased:"Valor liberado por mês",household:"Família ou responsável",seasonalEvidence:"Anos usados para sazonalidade",adjustment:"Ajuste validado",riskNegative:"Risco de diferença negativa",archive:"Relatório arquivado",created:"Gerado em",period:"Periodicidade",duplicateReviews:"Duplicidades a revisar",suppressed:"Alertas suprimidos por feedback",classified:"Classificação",merchant:"Estabelecimento",flow:"Movimentação",payment:"Forma de pagamento",frequency:"Padrão observado",person:"Responsável",suggested:"Sugestão",plan:"Plano de análises",paused:"Pausado",system:"Sistema",pending:"Tarefas pendentes",knowledgeUsed:"Conhecimentos utilizados",version:"Versão",analyses:"Análises",priorities:"Prioridades",agent:"Agente",recommendations:"Recomendações",potentialMonthly:"Economia mensal simulada",potentialAnnual:"Economia anual simulada",baseline:"Referência congelada",actual:"Realizado informado",outcomes:"Resultados observados",observedChange:"Variação observada",attribution:"Interpretação",zeroBased:"Orçamento base zero",household:"Família",householdRemaining:"Disponibilidade familiar declarada",debtPlan:"Plano de quitação",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro",totalPaid:"Total pago",complete:"Concluído",scenarios:"Cenários",adherence:"Aderência ao orçamento",overBudget:"Limites ultrapassados",covered:"Limites conferidos",monthlyEssentials:"Necessidades mensais",emergencyReserve:"Reserva de emergência",months:"Meses",estimatedMonths:"Meses estimados",acceleratedMonths:"Prazo com aporte 10% maior",overdue:"Prazo ultrapassado",liquidity:"Liquidez e prazos",liquidityDays:"Prazo de liquidez em dias",maturity:"Vencimento",declaredRisk:"Risco declarado",concentration:"Concentração",concentrationIndex:"Índice de concentração",institution:"Instituição",fees:"Juros, multas e tarifas",invoices:"Conferência de faturas",balances:"Conciliação de saldos",installments:"Inconsistências de parcelas",unknownRecurring:"Recorrências a conferir",periodComparison:"Comparação de períodos",current:"Atual",previous:"Anterior",difference:"Diferença",calculated:"Calculado",opening:"Saldo inicial",closing:"Saldo final",start:"Início",end:"Fim",status:"Estado",history:"Histórico",watches:"Produtos monitorados",promotions:"Reduções de preço observadas",affordability:"Capacidade de compra",historicalMonthlyMargin:"Margem mensal histórica",withinKnownMargin:"Comparação com a margem conhecida",within:"Dentro da margem histórica",specifications:"Especificações públicas",value:"Informação",dailyLimit:"Disponível por dia",estimatedExpenses:"Despesas estimadas",optimistic:"Despesas no cenário otimista",conservative:"Despesas no cenário conservador",history:"Histórico usado",count:"Registros",anomalies:"Movimentações incomuns a revisar",transfers:"Possíveis transferências próprias",median:"Mediana histórica",evidence:"Registros usados como evidência",variation:"Variação patrimonial",estimatedReturn:"Rendimento estimado",distribution:"Distribuição patrimonial",type:"Tipo",percentage:"Percentual",month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
+    const money=new Set(["income","expenses","balance","base","dailyLimit","estimatedExpenses","optimistic","conservative","median","variation","estimatedReturn","committed","total","contributions","target","saved","remaining","monthlyContribution","potentialMonthly","potentialAnnual","baseline","actual","observedChange","householdRemaining","totalPaid","monthlyEssentials","current","previous","difference","calculated","opening","closing","historicalMonthlyMargin","cents","nec","des","pou","availableMonthlyMargin","monthlyCents","declaredLimit","observed","proposed","monthlyReleased","adjustment","monthlyTarget","amount","received","expectedRecoveries","expectedPayables","alreadyReceivedForCycle","remainingWithExpected"]);
     if(value===null||value===undefined)return "Dados ausentes";
+    if(typeof value==="object"&&Object.hasOwn(value,"grossPaid")&&Object.hasOwn(value,"netCurrent")){const names={grossExpense:"Despesa bruta",grossPaid:"Valor original pago",ownPortion:"Minha participação",received:"Recuperado",pending:"A receber",paidOut:"Participações pagas",netCurrent:"Desembolso líquido atual",expectedFinal:"Custo final esperado"};return Object.entries(value).map(([k,n])=>(names[k]||k)+" · "+BRL.format(n/100)).join("\n");}
     if(typeof value==="boolean")return value?"Sim":"Não";
     if(typeof value==="number"&&["v","val","avg"].includes(field))return BRL.format(value);
     if(typeof value==="number"&&field==="percentage")return value.toLocaleString("pt-BR")+"%";
@@ -3170,7 +3425,8 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
         if(result.preferenceProposal){const save=document.createElement("button");save.type="button";save.textContent="Confirmar preferência: "+result.preferenceProposal.description;save.onclick=()=>act(async()=>{if(confirm(result.preferenceProposal.description+" nas próximas análises?")){await api("assistant-preference",{text,confirm:true});save.disabled=true;save.textContent="Preferência guardada";refresh();}});el("assistantHistory").append(save);}
       }else{
         build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);
-        const reply=document.createElement("p");reply.textContent=/receita|entrada/i.test(text)?"Receitas "+BRL.format(sum(false)/100):/saldo|sobra/i.test(text)?"Diferença "+BRL.format((sum(false)-sum(true))/100):"Despesas "+BRL.format(sum(true)/100);
+        const shared=window.FinanSharing?.conversation(state,RAW_ITEMS,text,{month:selMonth});
+        const reply=document.createElement("p");reply.textContent=shared?shared.message+"\n"+formatResult({participations:shared.participations,lastImport:shared.lastImport,coverage:shared.coverage}):/receita|entrada/i.test(text)?"Receitas "+BRL.format(sum(false)/100):/saldo|sobra/i.test(text)?"Diferença "+BRL.format((sum(false)-sum(true))/100):"Despesas "+BRL.format(sum(true)/100);
         reply.append(document.createTextNode(" · Fonte dos cálculos, lançamentos deste navegador · "+fmtMLong(selMonth)+" · atualização "+(state.atualizado||"ausente")));el("assistantHistory").append(reply);
       }
     }catch(error){const reply=document.createElement("p");reply.textContent=error.message;el("assistantHistory").append(reply);}
@@ -3181,7 +3437,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
 
 (function(){
   const el=id=>document.getElementById(id);
-  const finance=["cartoes","orcamento","invest","analise"];
+  const finance=["cartoes","orcamento","invest","analise","compartilhamentos"];
   const style=document.createElement("style");
   style.textContent=`
     #primaryNav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:30;gap:2px}
@@ -3208,7 +3464,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   }
   document.body.append(nav);
   const sub=document.createElement("nav");sub.id="financeNav";sub.setAttribute("aria-label","Finanças");
-  for(const [route,label] of [["cartoes","Cartões"],["orcamento","Orçamento"],["invest","Investimentos e metas"],["analise","Análise"]]){
+  for(const [route,label] of [["cartoes","Cartões"],["orcamento","Orçamento"],["invest","Investimentos e metas"],["analise","Análise"],["compartilhamentos","Compartilhamentos"]]){
     const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>navigate(route);sub.append(b);
   }
   el("monthbar").after(sub);
@@ -3218,7 +3474,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   el("moreData").onclick=()=>navigate("dados");
   el("moreServer").onclick=()=>navigate("inteligencia");
   el("moreReports").onclick=()=>{navigate("inteligencia");el("finanTools").scrollIntoView();};
-  for(const [label,route] of [["Inteligência","inteligencia"],["Relatórios","inteligencia"],["Configurações","dados"]]){
+  for(const [label,route] of [["Compartilhamentos","compartilhamentos"],["Inteligência","inteligencia"],["Relatórios","inteligencia"],["Configurações","dados"]]){
     const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>navigate(route);document.querySelector("nav.tabs .wrap").append(b);
   }
   let special=null;
@@ -3621,6 +3877,145 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  }
  el("devicesRefresh").onclick=()=>action(devices);
  window.addEventListener("finan:status",event=>render(event.detail));
+})();
+
+(function(){
+ const sh=window.FinanSharing,el=id=>document.getElementById(id),root=el("v-compartilhamentos"),fmt=n=>BRL.format(n/100),parse=s=>Math.round(parseValue(s,false)*100);
+ let view=null,active="overview",editing=null,correcting=null,expenseDirty=false,loadedMarker=null,requestNumber=0;
+ const styles=document.createElement("style");styles.textContent=`
+ #v-compartilhamentos{--share-ink:#193d37} .sh-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:20px 0}.sh-kicker{text-transform:uppercase;letter-spacing:.12em;font-size:.73rem;color:var(--accent);font-weight:700}.sh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:16px 0}.sh-kpi,.sh-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.sh-kpi strong{display:block;font-size:1.3rem;margin-top:8px;color:var(--share-ink)}.sh-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}.sh-tabs button[aria-selected=true]{background:var(--accent);color:white}.sh-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}.sh-card header{display:flex;align-items:center;gap:10px;margin-bottom:12px}.sh-brand{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;flex:none;background:var(--soft);font-weight:700}.sh-brand svg{width:28px;height:28px}.sh-card p{margin:7px 0;overflow-wrap:anywhere}.sh-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.sh-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;padding:15px 0}.sh-form label{display:flex;flex-direction:column;gap:5px;min-width:0}.sh-form input,.sh-form select{max-width:100%;width:100%;min-width:0}.sh-members{display:grid;gap:8px}.sh-member{display:grid;grid-template-columns:minmax(110px,1fr) minmax(70px,.7fr) minmax(70px,.6fr);gap:8px;align-items:center;padding:8px;background:var(--soft);border-radius:10px}.sh-member input{min-width:0;width:100%}.sh-member input[type=checkbox]{width:auto}.sh-status{padding:12px 15px;background:var(--accent-soft);border-radius:12px;overflow-wrap:anywhere}.sh-warning{border-left:4px solid #bc8520}.sh-table{overflow:auto;max-width:100%}.sh-table table{width:100%;min-width:580px}#v-compartilhamentos details{margin:16px 0}#v-compartilhamentos h3{margin:18px 0 12px}#v-compartilhamentos textarea{width:100%}@media(max-width:450px){.sh-list{grid-template-columns:1fr}.sh-member{grid-template-columns:minmax(95px,1fr) 70px 65px}.sh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-kpi{padding:12px}.sh-kpi strong{font-size:1.1rem}.sh-form{grid-template-columns:1fr}}
+ `;document.head.append(styles);
+ root.innerHTML=`<header class="sh-head"><div><span class="sh-kicker">Finanças · Finan-as 4.0</span><h1>Compartilhamentos</h1><p>Assinaturas, compras e despesas divididas em um só lugar.</p></div><button id="shRefresh">Atualizar</button></header><p id="shMessage" class="sh-status" role="status"></p><div class="sh-form"><label>Dados<select id="shSource"><option value="local">Este navegador · offline</option><option value="server">Cofre do servidor</option></select></label><label>Pessoa<select id="shPersonFilter"></select></label><label>Despesa<select id="shExpenseFilter"></select></label><label>Período<select id="shPeriod"><option value="month">Mês do painel</option><option value="all">Todos os ciclos emitidos</option></select></label><label>Situação<select id="shStatus"><option value="">Todas</option><option>confirmado</option><option>parcial</option><option>pendente</option><option>atrasado</option><option>aguardando conferência</option><option>dispensado</option></select></label><label><span>Ciclos futuros esperados</span><input id="shFuture" type="checkbox"></label></div><p id="shFreshness" class="muted"></p><p id="shSyncNote" class="muted"></p><div class="sh-actions"><button id="shLoadServer">Carregar cofre neste navegador para uso offline</button><button id="shReconcile">Conferir extratos e procurar pagamentos</button></div><nav id="shTabs" class="sh-tabs" aria-label="Compartilhamentos"></nav><div id="shMetrics" class="sh-grid"></div><div id="shView"></div>
+ <details id="shPersonDetails"><summary>Cadastrar ou editar participante</summary><form id="shPersonForm"><div class="sh-form"><label>Nome<input id="shPersonName" required maxlength="100"></label><label>Aliases reconhecidos, separados por vírgula<input id="shAliases" maxlength="1000"></label><label><span>Autorizar conciliação automática estrita</span><input id="shAuto" type="checkbox"></label></div><p>Somente após histórico confirmado, com nome exato do pagador, identificador bancário, referência da despesa e destinação única. As demais situações exigem conferência.</p><button>Salvar participante</button><button id="shCancelPersonEdit" type="button">Limpar edição</button></form></details>
+ <details id="shExpenseDetails"><summary>Cadastrar assinatura ou despesa compartilhada</summary><form id="shExpenseForm"><div class="sh-form"><label>Lançamento existente opcional<select id="shOriginal"></select></label><label>Nome da despesa<input id="shTitle" required maxlength="100"></label><label>Empresa<select id="shCompany"><option value="generic">Outra / sem empresa</option><option value="netflix">Netflix</option><option value="spotify">Spotify</option><option value="youtube">YouTube</option><option value="disney">Disney+</option><option value="prime">Prime Video</option><option value="microsoft">Microsoft</option><option value="apple">Apple</option></select></label><label>Tipo<select id="shType"><option value="subscription">Assinatura recorrente</option><option value="installment">Compra parcelada</option><option value="oneoff">Despesa avulsa</option></select></label><label>Valor total da cobrança / compra (R$)<input id="shAmount" inputmode="decimal" required></label><label>Parcelas da compra<input id="shCount" type="number" min="1" max="120" value="1" required></label><label>Parcelas com valores diferentes, separadas por ponto e vírgula (opcional)<input id="shInstallmentAmounts" placeholder="33,33;33,33;33,35"></label><label>Periodicidade<select id="shFrequency"><option value="monthly">Mensal</option><option value="quarterly">Trimestral</option><option value="yearly">Anual</option><option value="weekly">Semanal</option><option value="once">Única</option></select></label><label>Início / vigência da alteração<input id="shStart" type="date" required></label><label>Término opcional<input id="shEnd" type="date"></label><label>Categoria da despesa<select id="shCategory"></select></label><label>Quem pagou originalmente<select id="shPayer"></select></label><label>Divisão<select id="shMethod"><option value="equal">Igualitária</option><option value="percent">Percentual</option><option value="fixed">Valor individual</option></select></label><label><span>Pagamento original já confirmado no primeiro ciclo</span><input id="shOriginalPaid" type="checkbox" checked></label></div><div id="shMembers" class="sh-members"></div><p>Na compra parcelada, informe o total das parcelas cadastradas. Valores individuais também representam o total da compra; os centavos são distribuídos entre parcelas sem perda.</p><p id="shPreview" role="status"></p><button>Ver prévia e salvar</button><button id="shCancelEdit" type="button">Cancelar edição</button></form></details>
+ <details id="shReceiptDetails"><summary>Registrar, vincular ou corrigir recebimento</summary><form id="shReceiptForm"><div class="sh-form"><label>Movimentação do extrato<select id="shReceiptTxn"></select></label><label>Data do pagamento manual<input id="shReceiptDate" type="date"></label><label>Referência única do pagamento manual<input id="shReceiptRef" maxlength="100"></label><label>Observação<input id="shReceiptNote" maxlength="300"></label><label>Participante para aprender alias<select id="shLearnPerson"></select></label><label>Alias a aprender, somente se conferido<input id="shLearnAlias" maxlength="100"></label></div><div id="shReceiptLines" class="sh-members"></div><p id="shReceiptTotal" role="status"></p><button>Confirmar distribuição do pagamento</button><button id="shClearReceipt" type="button">Limpar edição</button></form></details>
+ <section class="panel"><h3>Demonstrativos</h3><p>Use o filtro por pessoa para gerar um demonstrativo individual. As mensagens são apenas copiadas; nenhum envio ou cobrança é automático.</p><div class="sh-actions"><button id="shCopyReminder">Copiar lembrete para WhatsApp</button><button data-sh-export="html">HTML / salvar PDF por impressão</button><button data-sh-export="csv">CSV</button><button data-sh-export="xlsx">Excel</button></div></section>`;
+ const tabs=[["overview","Visão geral"],["subscription","Assinaturas recorrentes"],["installment","Compras parceladas"],["oneoff","Despesas avulsas"],["people","Participantes"],["receipts","Recebimentos"],["pending","Pendências"],["history","Histórico"]];
+ for(const [id,title] of tabs){const b=document.createElement("button");b.type="button";b.textContent=title;b.dataset.shTab=id;b.onclick=()=>{active=id;paint();};el("shTabs").append(b);}
+ function option(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.append(o);}
+ function select(id,list,placeholder){const s=el(id),old=s.value;s.replaceChildren();if(placeholder)option(s,"",placeholder);for(const [value,label] of list)option(s,value,label);if([...s.options].some(o=>o.value===old))s.value=old;}
+ function message(text,error=false){el("shMessage").textContent=text;el("shMessage").classList.toggle("sh-warning",error);}
+ const source=()=>el("shSource").value;
+ function filters(){return {month:el("shPeriod").value==="month"?selMonth:undefined,personId:el("shPersonFilter").value||undefined,expenseId:el("shExpenseFilter").value||undefined,status:el("shStatus").value||undefined,includeFuture:el("shFuture").checked};}
+ async function refresh(){
+  if(tab!=="compartilhamentos")return;const turn=++requestNumber;
+  try{
+   let next;if(source()==="server"){
+    const f=filters(),params=new URLSearchParams();for(const [k,v] of Object.entries(f))if(v!==undefined&&v!==false)params.set(k,String(v));next=await window.finanAPI("sharing?"+params);
+   }else{build();sh.init(state);next={...sh.summary(state,RAW_ITEMS,filters()),transactions:RAW_ITEMS.map(sh.transaction),lastImport:state.lastStatementImport||null,mode:"local"};}
+   if(turn!==requestNumber)return;view=next;paint();message(source()==="server"?"Cofre do servidor · mudanças protegidas por revisão.":"Modo offline · dados deste navegador.");
+  }catch(e){message(e.message+" Os dados já exibidos podem estar desatualizados.",true);}
+ }
+ window.renderSharing=refresh;
+ async function run(command,label="Confirmar esta alteração?"){
+  if(!view)throw Error("Atualize os dados antes de continuar.");if(!confirm(label))return false;
+  const previous=view,cmd={...command,confirm:true,revision:view.revision,commandId:crypto.randomUUID()};
+  try{
+   if(source()==="server"){
+    const result=await window.finanAPI("sharing",{...cmd,rev:view.rev});
+    if(loadedMarker&&loadedMarker.rev===previous.rev&&loadedMarker.updated===state.atualizado){state.sharing=clone(result.sharing||result.model);save();loadedMarker={rev:result.rev,updated:state.atualizado};}
+    view=result;
+   }else{build();sh.mutate(state,cmd,RAW_ITEMS);save();}
+   await refresh();return true;
+  }catch(e){message(e.message,true);return false;}
+ }
+ const clone=v=>JSON.parse(JSON.stringify(v));
+ function button(label,fn){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>Promise.resolve(fn()).catch(e=>message(e.message,true));return b;}
+ function p(parent,text){const n=document.createElement("p");n.textContent=text;parent.append(n);return n;}
+ function brand(company){const n=document.createElement("span");n.className="sh-brand";n.setAttribute("aria-label","Ícone local de "+company);const icons={netflix:'<svg viewBox="0 0 30 30" aria-hidden="true"><path fill="#db1726" d="M6 4h6l8 16V4h4v22h-6L10 10v16H6z"/></svg>',spotify:'<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#1db954"/><g fill="none" stroke="#143629" stroke-width="2" stroke-linecap="round"><path d="M7 11q8-3 16 1M8 16q7-3 14 1M10 21q5-2 10 0"/></g></svg>',youtube:'<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="5" rx="6" width="28" height="20" fill="#e62117"/><path fill="white" d="m12 10 9 5-9 5z"/></svg>',microsoft:'<svg viewBox="0 0 30 30" aria-hidden="true"><path fill="#f25022" d="M2 2h12v12H2z"/><path fill="#7fba00" d="M16 2h12v12H16z"/><path fill="#00a4ef" d="M2 16h12v12H2z"/><path fill="#ffb900" d="M16 16h12v12H16z"/></svg>'};if(icons[company])n.innerHTML=icons[company];else n.textContent=({disney:"D+",prime:"P",apple:"A",generic:"↔"})[company]||company.slice(0,2).toUpperCase();return n;}
+ function card(title,company){const c=document.createElement("article");c.className="sh-card";const h=document.createElement("header"),t=document.createElement("h3");t.textContent=title;h.append(brand(company||"generic"),t);c.append(h);return c;}
+ const person=id=>view?.participants.find(p=>p.id===id)?.name||"Participante",expense=id=>view?.expenses.find(e=>e.id===id)?.title||"Despesa";
+ function txnSelect(id,direction){select(id,(view?.transactions||[]).filter(t=>!t.ignored&&(!direction||t.direction===direction)).slice(-1000).reverse().map(t=>[t.id,t.date+" · "+t.description+" · "+fmt(t.cents)]),"Pagamento manual / sem vínculo bancário");}
+ function members(shares){
+  el("shMembers").replaceChildren();for(const member of view.participants){const old=shares?.find(s=>s.personId===member.id),row=document.createElement("div");row.className="sh-member";row.dataset.person=member.id;
+   const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=shares?!!old:true;check.dataset.share="selected";label.append(check,document.createTextNode(member.name));
+   const weight=document.createElement("input");weight.dataset.share="weight";weight.inputMode="decimal";weight.placeholder="Valor / %";weight.setAttribute("aria-label","Valor ou percentual de "+member.name);weight.value=old?.value!==undefined?fmtNum(old.value/100):"";
+   const due=document.createElement("input");due.type="number";due.min="1";due.max="31";due.value=old?.dueDay||10;due.dataset.share="due";due.setAttribute("aria-label","Dia de vencimento de "+member.name);row.append(label,weight,due);el("shMembers").append(row);
+  }preview();
+ }
+ function shares(){return [...el("shMembers").children].filter(r=>r.querySelector('[data-share="selected"]').checked).map(r=>({personId:r.dataset.person,value:el("shMethod").value==="equal"?0:parse(r.querySelector('[data-share="weight"]').value),dueDay:Number(r.querySelector('[data-share="due"]').value)}));}
+ function preview(){try{const parts=sh.divide(parse(el("shAmount").value),shares(),el("shMethod").value);el("shPreview").textContent=parts.map(s=>person(s.personId)+": "+fmt(s.cents)).join(" · ");}catch{el("shPreview").textContent="Preencha o total e a divisão para ver a prévia.";}}
+ function receiptLines(selected=[],oldReceipt=null){
+  el("shReceiptLines").replaceChildren();for(const q of view.charges){const previous=oldReceipt?.allocations.find(a=>a.chargeId===q.id)?.cents||0,remaining=q.remaining+previous;if(!remaining)continue;
+   const row=document.createElement("div");row.className="sh-member";row.dataset.charge=q.id;const lab=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.dataset.receipt="selected";check.checked=selected.some(a=>a.chargeId===q.id);lab.append(check,document.createTextNode(person(q.personId)+" · "+expense(q.expenseId)+" · "+q.due));const val=document.createElement("input");val.dataset.receipt="amount";val.inputMode="decimal";val.value=fmtNum((selected.find(a=>a.chargeId===q.id)?.cents||remaining)/100);val.setAttribute("aria-label","Valor alocado a "+person(q.personId));const info=document.createElement("span");info.textContent=fmt(remaining);row.append(lab,val,info);el("shReceiptLines").append(row);
+  }receiptTotal();
+ }
+ function allocations(){return [...el("shReceiptLines").children].filter(r=>r.querySelector('[data-receipt="selected"]').checked).map(r=>({chargeId:r.dataset.charge,cents:parse(r.querySelector('[data-receipt="amount"]').value)}));}
+ function receiptTotal(){el("shReceiptTotal").textContent="Distribuição selecionada: "+fmt(allocations().reduce((s,a)=>s+a.cents,0));}
+ async function openReceipt(allocations,txnId="",old=null){if(allocations.some(a=>!view.charges.some(q=>q.id===a.chargeId))){el("shPeriod").value="all";el("shFuture").checked=true;el("shPersonFilter").value="";el("shExpenseFilter").value="";el("shStatus").value="";await refresh();}correcting=old?.id||null;txnSelect("shReceiptTxn");el("shReceiptTxn").value=txnId;el("shReceiptDate").value=old?.date||sh.today();el("shReceiptRef").value=old?.manualReference||"";receiptLines(allocations,old);el("shReceiptDetails").open=true;el("shReceiptDetails").scrollIntoView({block:"start"});}
+ function paint(){
+  if(!view)return;select("shPersonFilter",view.participants.map(p=>[p.id,p.name]),"Todas as pessoas");select("shExpenseFilter",view.expenses.map(e=>[e.id,e.title]),"Todas as despesas");
+  el("shFreshness").textContent="Última atualização dos extratos: "+(view.lastImport?new Date(view.lastImport).toLocaleString("pt-BR"):"não informada")+". Ausência de conciliação não prova falta de pagamento.";
+  el("shSyncNote").textContent=source()==="server"?"Os cálculos desta central usam o cofre. Para refletir os mesmos registros nas demais telas e usá-los offline, carregue a cópia do servidor.":"Reembolsos vinculados reduzem despesas neste navegador. Sincronize a cópia pela área Inteligência quando necessário.";
+  el("shLoadServer").hidden=source()!=="server";for(const b of el("shTabs").children)b.setAttribute("aria-selected",b.dataset.shTab===active);
+  el("shMetrics").replaceChildren();for(const [key,label] of [["grossPaid","Bruto pago"],["ownPortion","Minha participação"],["received","Recuperado"],["pending","A receber"],["netCurrent","Desembolso líquido atual"],["expectedFinal","Custo final esperado"]]){const c=document.createElement("div");c.className="sh-kpi";c.textContent=label;const v=document.createElement("strong");v.textContent=fmt(view.totals[key]);c.append(v);el("shMetrics").append(c);}
+  const container=el("shView");container.replaceChildren();for(const issue of view.issues)p(container,issue.message);
+  if(!expenseDirty&&!el("shExpenseForm").contains(document.activeElement)){
+   select("shPayer",view.participants.map(p=>[p.id,p.name]));select("shLearnPerson",view.participants.filter(p=>p.id!=="self").map(p=>[p.id,p.name]),"Escolha a pessoa");select("shCategory",cfg.cats.filter(c=>c.tipo==="Despesa").map(c=>[c.nome,c.nome]));if(!el("shCategory").value)option(el("shCategory"),"OUTROS","OUTROS");
+   txnSelect("shOriginal","outgoing");members();
+  }
+  if(!el("shReceiptDetails").open){txnSelect("shReceiptTxn");receiptLines();}
+  if(active==="people"){
+   const list=document.createElement("div");list.className="sh-list";for(const member of view.participants){const c=card(member.name);p(c,"Aliases: "+(member.aliases.join(", ")||"nenhum"));c.append(button("Página desta pessoa",()=>{el("shPersonFilter").value=member.id;el("shPeriod").value="all";active="overview";return refresh();}),button("Editar participante",()=>{el("shPersonForm").dataset.id=member.id;el("shPersonName").value=member.name;el("shAliases").value=member.aliases.join(", ");el("shAuto").checked=member.autoReconcile;el("shPersonDetails").open=true;el("shPersonDetails").scrollIntoView();}));list.append(c);}container.append(list);return;
+  }
+  if(active==="history"){
+   const labels={participant:"Participante atualizado",expense:"Compartilhamento cadastrado",revise:"Alteração futura agendada",cancel:"Cancelamento agendado",fund:"Pagamento original confirmado",receipt:"Recebimento confirmado",reverse:"Recebimento revertido",correct:"Conciliação corrigida",attach:"Pagamento manual vinculado",waive:"Saldo dispensado",unwaive:"Dispensa revertida",reconcile:"Extratos conferidos",linkOriginal:"Pagamento original vinculado",reject:"Sugestão rejeitada"};for(const h of [...view.history].reverse().slice(0,200))p(container,new Date(h.date).toLocaleString("pt-BR")+" · "+(labels[h.action]||h.action)+(h.details.reason?" · "+h.details.reason:""));for(const w of view.waivers.filter(w=>!w.reversed))container.append(button("Reverter dispensa de "+fmt(w.cents),()=>run({action:"unwaive",id:w.id})));return;
+  }
+  if(active==="receipts"){
+   const list=document.createElement("div");list.className="sh-list";for(const r of [...view.receipts].reverse().filter(r=>(el("shPeriod").value==="all"||sh.month(r.date)===selMonth)&&(!el("shPersonFilter").value||r.allocations.some(a=>a.chargeId.endsWith(":"+el("shPersonFilter").value)))&&(!el("shExpenseFilter").value||r.allocations.some(a=>a.chargeId.startsWith(el("shExpenseFilter").value+":")))&&(!el("shStatus").value||el("shStatus").value===(r.needsReview?"aguardando conferência":r.reversed?"revertido":"confirmado")))){
+    const c=card(fmt(r.amount));p(c,r.date+" · "+(r.reversed?"revertido":r.needsReview?"aguardando conferência":r.automatic?"confirmado por regra estrita":"confirmado manualmente"));p(c,r.description);p(c,r.txnId?"Vinculado ao extrato original":"Manual · referência "+r.manualReference);
+    if(!r.reversed){c.append(button("Reverter",()=>{const reason=prompt("Motivo da reversão");return reason?run({action:"reverse",id:r.id,reason}):null;}),button("Corrigir destinação",()=>openReceipt(r.allocations,r.txnId||"",r)));
+     if(!r.txnId){const s=document.createElement("select");option(s,"","Escolha a movimentação do extrato");for(const t of view.transactions.filter(t=>!t.ignored&&t.direction===r.direction))option(s,t.id,t.date+" · "+t.description+" · "+fmt(t.cents));c.append(s,button("Vincular ao extrato",()=>run({action:"attach",id:r.id,txnId:s.value})));}
+    }list.append(c);
+   }container.append(list);return;
+  }
+  if(active==="overview"||active==="pending"){
+   if(el("shPersonFilter").value){const member=view.participants.find(p=>p.id===el("shPersonFilter").value);const title=document.createElement("h2");title.textContent="Página de "+member.name;container.append(title);p(container,"Histórico mensal e todas as participações no período escolhido.");const rows=view.charges.filter(q=>q.personId===member.id);for(const m of [...new Set(rows.map(q=>q.month))].sort((a,b)=>b-a)){const group=rows.filter(q=>q.month===m);p(container,fmtMLong(m)+" · devido "+fmt(group.reduce((s,q)=>s+q.amount,0))+" · recebido "+fmt(group.reduce((s,q)=>s+q.received,0))+" · pendente "+fmt(group.reduce((s,q)=>s+q.remaining,0)));}}
+   for(const candidate of view.candidates){if(!candidate.allocations.some(a=>view.charges.some(q=>q.id===a.chargeId)))continue;const t=view.transactions.find(t=>t.id===candidate.txnId),c=card("Pagamento para conferir");p(c,(t?.date||"")+" · "+(t?.description||"")+" · "+fmt(candidate.allocations.reduce((s,a)=>s+a.cents,0)));p(c,candidate.reason+" · "+candidate.timing);c.append(button("Conferir distribuição",()=>openReceipt(candidate.allocations,candidate.txnId)),button("Rejeitar correspondência",()=>run({action:"reject",id:candidate.id})));container.append(c);}
+   const list=document.createElement("div");list.className="sh-list";for(const q of view.charges.filter(q=>active!=="pending"||q.remaining>0)){
+    const e=view.expenses.find(e=>e.id===q.expenseId),c=card(e?.title||"Despesa",e?.company);p(c,person(q.personId)+" → "+person(q.payerId));p(c,"Vence "+q.due+" · "+q.status+(q.isLate&&q.status!=="atrasado"?" · em atraso":""));p(c,"Devido "+fmt(q.amount)+" · recebido "+fmt(q.received)+" · pendente "+fmt(q.remaining));
+    if(q.remaining>0)c.append(button("Registrar pagamento",()=>openReceipt([{chargeId:q.id,cents:q.remaining}])),button("Dispensar saldo",()=>{const reason=prompt("Motivo da dispensa");return reason?run({action:"waive",chargeId:q.id,reason}):null;}));list.append(c);
+   }if(!list.children.length)p(list,"Nenhuma cobrança para os filtros selecionados.");container.append(list);return;
+  }
+  const list=document.createElement("div");list.className="sh-list";
+  for(const e of view.expenses.filter(e=>e.versions.at(-1).type===active&&(!el("shExpenseFilter").value||e.id===el("shExpenseFilter").value)&&(!el("shPersonFilter").value||e.versions.some(v=>v.shares.some(p=>p.personId===el("shPersonFilter").value)))&&(el("shPeriod").value==="all"||view.cycles.some(c=>c.expenseId===e.id)))){
+   const v=e.versions.at(-1),c=card(e.title,e.company);p(c,fmt(v.amount)+" · "+({monthly:"mensal",quarterly:"trimestral",yearly:"anual",weekly:"semanal",once:"única"})[v.periodicity]+(v.type==="installment"?" · "+v.count+" parcelas":""));p(c,"Pagador original: "+person(v.payerId));if(e.cancelFrom)p(c,"Cancelamento a partir de "+e.cancelFrom);
+   c.append(button("Ver cobranças",()=>{el("shExpenseFilter").value=e.id;active="overview";return refresh();}),button("Agendar alteração",()=>editExpense(e)),button("Cancelar cobranças futuras",()=>{const when=prompt("Cancelar a partir de (AAAA-MM-DD)",sh.iso(sh.month(sh.today())+1)+"-01");return when?run({action:"cancel",id:e.id,effectiveFrom:when}):null;}));
+   for(const cycle of view.cycles.filter(q=>q.expenseId===e.id)){
+    p(c,cycle.date+" · ciclo "+cycle.sequence+" · "+fmt(cycle.total)+" · original "+(cycle.funded?"confirmado":"a confirmar"));
+    if(!cycle.funded&&cycle.date<=sh.today())c.append(button("Confirmar pagamento original",()=>{const when=prompt("Data do pagamento original",cycle.date);return when?run({action:"fund",cycleId:cycle.id,date:when}):null;}));
+    if(cycle.funded&&cycle.payerId==="self"){const s=document.createElement("select");option(s,"","Vincular / corrigir saída original");for(const t of view.transactions.filter(t=>!t.ignored&&t.direction==="outgoing"&&t.cents===cycle.total))option(s,t.id,t.date+" · "+t.description);c.append(s,button("Vincular pagamento original",()=>run({action:"linkOriginal",cycleId:cycle.id,txnId:s.value})));}
+   }list.append(c);
+  }if(!list.children.length)p(list,"Nenhum compartilhamento deste tipo. Cadastre abaixo ou selecione um lançamento existente.");container.append(list);
+ }
+ function editExpense(e){const v=e.versions.at(-1);editing=e.id;expenseDirty=true;el("shTitle").value=e.title;el("shTitle").disabled=true;el("shCompany").value=e.company;el("shCompany").disabled=true;el("shType").value=v.type;el("shAmount").value=fmtNum(v.amount/100);el("shCount").value=v.count;el("shFrequency").value=v.periodicity;el("shStart").value=sh.iso(sh.month(sh.today())+1)+"-01";el("shEnd").value=v.end||"";el("shPayer").value=v.payerId;el("shMethod").value=v.method;el("shCategory").value=v.category;el("shOriginal").value="";el("shOriginal").disabled=true;el("shOriginalPaid").checked=false;members(v.shares);if(v.type==="installment"){el("shAmount").value="";el("shCount").value="";el("shPreview").textContent="Na alteração de uma compra, informe apenas o total e a quantidade de parcelas restantes.";}el("shInstallmentAmounts").value=v.installmentAmounts?.map(n=>fmtNum(n/100)).join(";")||"";el("shExpenseDetails").open=true;el("shExpenseDetails").scrollIntoView();}
+ el("shExpenseForm").addEventListener("input",()=>{expenseDirty=true;preview();});el("shMembers").addEventListener("input",preview);el("shReceiptLines").addEventListener("input",receiptTotal);
+ el("shCancelEdit").onclick=()=>{editing=null;expenseDirty=false;el("shExpenseForm").reset();for(const id of ["shTitle","shCompany","shOriginal"])el(id).disabled=false;el("shStart").value=sh.today();paint();};
+ el("shExpenseForm").onsubmit=async e=>{e.preventDefault();const input={title:el("shTitle").value,company:el("shCompany").value,type:el("shType").value,periodicity:el("shFrequency").value,amount:parse(el("shAmount").value),count:Number(el("shCount").value),installmentAmounts:el("shInstallmentAmounts").value.trim()?el("shInstallmentAmounts").value.split(";").map(parse):null,start:el("shStart").value,end:el("shEnd").value||null,payerId:el("shPayer").value,method:el("shMethod").value,shares:shares(),category:el("shCategory").value,sourceTxnId:el("shOriginal").value||null,originalPaid:el("shOriginalPaid").checked};try{const parts=sh.divide(input.amount,input.shares,input.method);const ok=await run(editing?{action:"revise",id:editing,effectiveFrom:input.start,changes:input}:{action:"expense",expense:input},"Confirmar "+(editing?"alteração futura":"cadastro")+"? "+parts.map(p=>person(p.personId)+" "+fmt(p.cents)).join(" · ")+". Meses anteriores serão preservados.");if(ok)el("shCancelEdit").click();}catch(error){message(error.message,true);}};
+ el("shOriginal").onchange=()=>{const t=view.transactions.find(t=>t.id===el("shOriginal").value);if(!t)return;el("shTitle").value=t.description.slice(0,100);el("shAmount").value=fmtNum(t.cents/100);el("shStart").value=t.date;el("shPayer").value="self";if(t.N>1){el("shType").value="installment";el("shCount").value=Math.min(120,t.mEnd-t.m+1);el("shAmount").value=fmtNum(t.cents*Number(el("shCount").value)/100);el("shStart").value=sh.iso(t.m)+"-01";}expenseDirty=true;preview();};
+ el("shPersonForm").onsubmit=async e=>{e.preventDefault();if(await run({action:"participant",id:el("shPersonForm").dataset.id||undefined,name:el("shPersonName").value,aliases:el("shAliases").value.split(",").map(t=>t.trim()).filter(Boolean),autoReconcile:el("shAuto").checked}))el("shCancelPersonEdit").click();};
+ el("shCancelPersonEdit").onclick=()=>{el("shPersonForm").reset();delete el("shPersonForm").dataset.id;};
+ el("shReceiptForm").onsubmit=async e=>{e.preventDefault();try{const cmd={action:correcting?"correct":"receipt",id:correcting||undefined,reason:correcting?"Destinação corrigida após conferência":undefined,txnId:el("shReceiptTxn").value||null,date:el("shReceiptDate").value,reference:el("shReceiptRef").value,note:el("shReceiptNote").value,allocations:allocations(),learnAlias:el("shLearnAlias").value||undefined,personId:el("shLearnPerson").value};if(await run(cmd,"Confirmar estes pagamentos e suas destinações? Confira pagador, identificador, valor e data. Nenhuma cobrança será enviada."))el("shClearReceipt").click();}catch(error){message(error.message,true);}};
+ el("shReceiptTxn").onchange=()=>{const t=view.transactions.find(t=>t.id===el("shReceiptTxn").value);if(t){el("shReceiptDate").value=t.date;el("shLearnAlias").value=t.payer||"";}};
+ el("shClearReceipt").onclick=()=>{correcting=null;el("shReceiptForm").reset();el("shReceiptDate").value=sh.today();receiptLines();};
+ el("shRefresh").onclick=refresh;el("shReconcile").onclick=()=>run({action:"reconcile"},"Conferir os extratos disponíveis? Só regras estritas explicitamente autorizadas poderão confirmar automaticamente.");
+ el("shLoadServer").onclick=()=>el("finanDownload").click();
+ for(const id of ["shPersonFilter","shExpenseFilter","shPeriod","shStatus","shFuture"])el(id).onchange=refresh;
+ el("shSource").onchange=()=>{loadedMarker=null;view=null;expenseDirty=false;refresh();};
+ async function copy(text){if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);else{const t=document.createElement("textarea");t.value=text;root.append(t);t.select();document.execCommand("copy");t.remove();}}
+ el("shCopyReminder").onclick=async()=>{const id=el("shPersonFilter").value;if(!id){message("Escolha a pessoa para copiar um lembrete individual.",true);return;}const rows=view.charges.filter(q=>q.personId===id&&q.remaining>0);const text="Olá, "+person(id)+"! Vamos conferir as despesas compartilhadas? "+rows.map(q=>expense(q.expenseId)+" ("+q.due+"): "+fmt(q.remaining)).join("; ")+". Total pendente neste demonstrativo: "+fmt(rows.reduce((s,q)=>s+q.remaining,0))+". Última atualização dos extratos: "+(view.lastImport||"não informada")+". Caso já tenha pago, podemos conferir o comprovante.";try{await copy(text);message("Lembrete copiado. O envio pelo WhatsApp é manual.");}catch{message("O navegador não permitiu copiar. Confira suas permissões.",true);}};
+ function download(bytes,type,name){const url=URL.createObjectURL(new Blob([bytes],{type})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ for(const b of root.querySelectorAll("[data-sh-export]"))b.onclick=async()=>{try{const format=b.dataset.shExport;if(source()==="server"){const params=new URLSearchParams({format});const f=filters();for(const [k,v] of Object.entries(f))if(v!==undefined&&v!==false)params.set(k,String(v));await window.finanDownload("sharing/report?"+params,"compartilhamentos."+format);return;}
+   const rows=[["Pessoa","Despesa","Vencimento","Devido (centavos)","Recebido (centavos)","Pendente (centavos)","Situação"],...view.charges.map(q=>[person(q.personId),expense(q.expenseId),q.due,q.amount,q.received,q.remaining,q.status])];
+   if(format==="xlsx"){if(!window.XLSX)throw Error("Excel indisponível neste ambiente offline. Use CSV ou HTML.");const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet(rows),"Compartilhamentos");download(XLSX.write(w,{type:"array",bookType:"xlsx"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet","compartilhamentos.xlsx");}
+   else if(format==="csv")download("\ufeff"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"').join(";")).join("\r\n"),"text/csv","compartilhamentos.csv");
+   else download('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><h1>Demonstrativo de compartilhamentos</h1><p>Última atualização: '+esc(view.lastImport||"não informada")+'</p><table>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</table><p>Imprima para salvar PDF. Valores em centavos. Nenhuma cobrança foi enviada.</p></html>',"text/html","compartilhamentos.html");
+  }catch(e){message(e.message,true);}};
+ window.addEventListener("finan:data-loaded",event=>{loadedMarker={rev:event.detail.rev,updated:state.atualizado};refresh();});
+ window.addEventListener("finan:connection",event=>{if(event.detail.state==="connected"&&state.sharing?.expenses.length===0)el("shSource").value="server";});
+ el("shStart").value=sh.today();el("shReceiptDate").value=sh.today();sh.init(state);
+ if(window.finanConnection.hasSession)el("shSource").value="server";
+ if(tab==="compartilhamentos")refresh();
 })();
 
 </script>

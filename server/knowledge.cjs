@@ -1,7 +1,7 @@
 const permissions = {
-  1:["priority:","goal:","protected:","preference:","feedback:","forecast:","performance:"],
-  2:["import:","format:"],3:["category:","merchant:","feedback:"],
-  4:["audit:","feedback:","recurrence:"],5:["protected:","recurrence:","feedback:","savings:"],
+  1:["sharing:","priority:","goal:","protected:","preference:","feedback:","forecast:","performance:"],
+  2:["import:","format:"],3:["payer:","category:","merchant:","feedback:"],
+  4:["payer:","sharing:","audit:","feedback:","recurrence:"],5:["protected:","recurrence:","feedback:","savings:"],
   6:["profile:","goal:","budget:","preference:"],7:["forecast:","recurrence:","profile:"],
   8:["investment:","goal:","preference:risk"],9:["goal:","profile:","priority:"],
   10:["price:"],11:["report:","preference:report"],12:["notification:","reminder:","recurrence:"]

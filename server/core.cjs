@@ -15,6 +15,7 @@ const code = [
   src("pdf-lines.js").split("/*PDF-START*/")[1].split("/*PDF-END*/")[0],
   src("ofx.js"),
   src("allocations.js"),
+  src("sharing.js"),
   'const isoD=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");',
   snippet("const blank=", "// dados de exemplo"),
   snippet("function descM", "// ---------------- render"),

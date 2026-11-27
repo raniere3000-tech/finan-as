@@ -1,6 +1,6 @@
 (function(){
   const el=id=>document.getElementById(id);
-  const finance=["cartoes","orcamento","invest","analise"];
+  const finance=["cartoes","orcamento","invest","analise","compartilhamentos"];
   const style=document.createElement("style");
   style.textContent=`
     #primaryNav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:30;gap:2px}
@@ -27,7 +27,7 @@
   }
   document.body.append(nav);
   const sub=document.createElement("nav");sub.id="financeNav";sub.setAttribute("aria-label","Finanças");
-  for(const [route,label] of [["cartoes","Cartões"],["orcamento","Orçamento"],["invest","Investimentos e metas"],["analise","Análise"]]){
+  for(const [route,label] of [["cartoes","Cartões"],["orcamento","Orçamento"],["invest","Investimentos e metas"],["analise","Análise"],["compartilhamentos","Compartilhamentos"]]){
     const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>navigate(route);sub.append(b);
   }
   el("monthbar").after(sub);
@@ -37,7 +37,7 @@
   el("moreData").onclick=()=>navigate("dados");
   el("moreServer").onclick=()=>navigate("inteligencia");
   el("moreReports").onclick=()=>{navigate("inteligencia");el("finanTools").scrollIntoView();};
-  for(const [label,route] of [["Inteligência","inteligencia"],["Relatórios","inteligencia"],["Configurações","dados"]]){
+  for(const [label,route] of [["Compartilhamentos","compartilhamentos"],["Inteligência","inteligencia"],["Relatórios","inteligencia"],["Configurações","dados"]]){
     const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>navigate(route);document.querySelector("nav.tabs .wrap").append(b);
   }
   let special=null;

@@ -18,7 +18,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.6";
+const VERSAO="4.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -157,7 +157,7 @@ async function scanFolder0(first, quiet){
     if(prev && prev.mod===file.lastModified && prev.size===file.size){ nFat++; continue; }
     const r=await readAny(file, path);
     if(r==="plan"){ nPlan++; state.planMod=Object.assign(state.planMod||{},{[path]:{mod:file.lastModified,size:file.size,plan:true}}); continue; }
-    if(r){ r.mod=file.lastModified; r.size=file.size; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r); nFat++; nNew++; }
+    if(r){ r.mod=file.lastModified; r.size=file.size; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r); state.lastStatementImport=new Date().toISOString();nFat++; nNew++; }
   }
   // arquivos que saíram da pasta deixam de contar (os escolhidos à mão ficam)
   const gone=state.arquivos.filter(a=>!a.manual && !seen.has(a.nome)); if(gone.length) state.arquivos=state.arquivos.filter(a=>a.manual || seen.has(a.nome));
@@ -209,7 +209,7 @@ async function addFiles(list){
   for(const [ix,f] of arr.entries()){ loadStep(ix, arr.length, f.name);
     if(/\.json$/i.test(f.name)){ await openJson(f); continue; }
     const r=await readAny(f); if(r && r!=="plan"){ if(state.seed){ state=Object.assign(blank(),{cfg:state.cfg,cartoes:state.cartoes,regras:state.regras}); applyCfg(); }
-      r.manual=true; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r); n++; }
+      r.manual=true; state.arquivos=state.arquivos.filter(a=>a.nome!==r.nome); state.arquivos.push(r);state.lastStatementImport=new Date().toISOString();n++; }
   }
   save(); render(); if(arr.length) await loadEnd();
   if(n){ closeCoverNow(); go("lancamentos"); showBanner(`${n} fatura(s) carregada(s). Agora lance aqui os Pix, boletos e outros gastos do mês.`,"ok"); }
@@ -262,7 +262,7 @@ function loadPlan(wb){
   save();
 }
 async function openJson(f){
-  try{ const data=JSON.parse(await f.text()); if(!data.versao) throw 0; state=Object.assign(blank(),data); state.seed=false; applyCfg(); save(); render(); toast("Dados carregados do JSON."); }
+  try{ const data=JSON.parse(await f.text()); if(!data.versao) throw 0;if(state.sharing?.expenses.length&&!data.sharing)throw Error("O JSON não contém os compartilhamentos atuais.");FinanSharing.validate(data);state=Object.assign(blank(),data); state.seed=false; applyCfg(); save(); render(); toast("Dados carregados do JSON."); }
   catch(e){ toast("Esse arquivo não é um JSON do Leitor de Faturas."); }
 }
 
@@ -279,15 +279,16 @@ function build(){
   let items=[]; INFO=[]; const ofxIds=new Set();
   for(const f of state.arquivos){
     if(f.erro){ INFO.push({nome:f.nome,erro:f.erro,origem:f.origem}); continue; }
-    if(f.ofx){
-      const entries=f.ofx.entries.flatMap((row,index)=>{
-        const id=row.fitid ? ["ofx",f.ofx.account,row.fitid].join("|") : ["ofx",f.nome,index].join("|");
+    let bankStatement=f.ofx;try{if(!bankStatement)bankStatement=FinanSharing.bankRows(f.colMode?f.rows:linesToRows(f.text||""),f.nome);}catch(error){INFO.push({nome:f.nome,erro:"Extrato inválido: "+error.message,origem:f.origem});continue;}
+    if(bankStatement){
+      const entries=bankStatement.entries.flatMap((row,index)=>{
+        const id=row.fitid ? ["ofx",bankStatement.account,row.fitid].join("|") : ["ofx",f.nome,index].join("|");
         if(ofxIds.has(id)) return [];
         ofxIds.add(id);
-        const incoming=!f.ofx.card && row.amount>0;
+        const incoming=!bankStatement.card && row.amount>0;
         const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
-        const cardKey=f.ofx.card ? f.ofx.bank+"|"+f.ofx.account.slice(-4) : "OFX";
-        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(f.ofx.card?-row.amount:Math.abs(row.amount))/100,bank:f.ofx.bank,cardKey,meio:"OFX",file:f.nome,kind:f.ofx.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:f.ofx.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
+        const cardKey=bankStatement.card ? bankStatement.bank+"|"+bankStatement.account.slice(-4) : "OFX";
+        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
       });
       items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0},origem:f.origem}); continue;
     }
@@ -323,7 +324,7 @@ function build(){
     }
   }
   RAW_ITEMS=items;
-  ITEMS=expandAllocations(items,state.edicoes);
+  ITEMS=FinanSharing.adjustItems(state,expandAllocations(items,state.edicoes),items);
 }
 const inM=(i,m)=>!i.ign && i.m<=m && i.mEnd>=m;
 const isOut=i=>i.tipo!=="Entrada";
@@ -335,7 +336,7 @@ function showBanner(html, cls){ const b=$("banner"); b.innerHTML=`<span>${html}<
 // troca de aba pelo usuário entra no histórico: o botão voltar do celular volta para a aba anterior em vez de sair
 function go(t, push){ if(t==="pasta") t="dados"; tab=t; if(location.hash!=="#"+t){ try{ history[push?"pushState":"replaceState"](null,"","#"+t); }catch(e){ location.hash=t; } } render(); }
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{ if(b.dataset.tab!==tab) go(b.dataset.tab,true); if(b.dataset.tab==="lancamentos") setTimeout(()=>{ const i=$("lTx").querySelector("tr.newrow [data-f=desc]"); if(i) i.focus(); },60); });
-window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1)||"resumo"; if(!$("drawer").hidden) dwFechar(); if(["resumo","cartoes","orcamento","invest","analise","lancamentos","pasta","dados"].includes(h)){ const t=h==="pasta"?"dados":h; if(t!==tab){ tab=t; render(); } } });
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1)||"resumo"; if(!$("drawer").hidden) dwFechar(); if(["resumo","cartoes","orcamento","invest","analise","compartilhamentos","lancamentos","pasta","dados"].includes(h)){ const t=h==="pasta"?"dados":h; if(t!==tab){ tab=t; render(); } } });
 $("mPrev").onclick=()=>{ selMonth--; render(); };
 $("mNext").onclick=()=>{ selMonth++; render(); };
 
@@ -402,7 +403,7 @@ function render(){
   $("mCur").textContent=fmtMLong(selMonth);
   $("monthbar").hidden = tab==="pasta"||tab==="dados";
   if(state.seed && !$("banner").dataset.seen){ $("banner").dataset.seen="1"; showBanner("Mostrando os dados de exemplo. Clique em <b>Conectar pasta</b> para usar as suas faturas.","info"); }
-  ({resumo:rResumo,cartoes:rCartoes,orcamento:rOrc,invest:()=>rInv(selMonth),analise:rAnalise,lancamentos:rLanc,pasta:rPasta,dados:()=>{ rDados(); rPasta(); }})[tab]();
+  ({resumo:rResumo,cartoes:rCartoes,orcamento:rOrc,invest:()=>rInv(selMonth),analise:rAnalise,compartilhamentos:()=>window.renderSharing?.(),lancamentos:rLanc,pasta:rPasta,dados:()=>{ rDados(); rPasta(); }})[tab]();
   alerts(); estAviso();
   updateCover();
 }
@@ -426,7 +427,7 @@ $("cvSkip").onclick=closeCover;
 $("cvDir").onclick=()=>{ $("bDir").click(); };
 $("cvConn").onclick=()=>{ if(!FS_OK){ $("fFiles").click(); return; } $("bDir").click(); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("cover").hidden) closeCover(); });
-function applyTabs(){ document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab)); ["resumo","cartoes","orcamento","invest","analise","lancamentos","pasta","dados"].forEach(t=>$("v-"+t).hidden= !(t===tab || (t==="pasta"&&tab==="dados"))); }
+function applyTabs(){ document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab)); ["resumo","cartoes","orcamento","invest","analise","compartilhamentos","lancamentos","pasta","dados"].forEach(t=>$("v-"+t).hidden= !(t===tab || (t==="pasta"&&tab==="dados"))); }
 
 function rResumo(){
   const m=selMonth, cur=ITEMS.filter(i=>inM(i,m));
@@ -1361,7 +1362,7 @@ document.addEventListener("drop",e=>{ e.preventDefault(); if(e.dataTransfer?.fil
 
 // ---------------- start ----------------
 (async()=>{
-  const h=location.hash.slice(1); if(["resumo","cartoes","orcamento","invest","analise","lancamentos","pasta","dados"].includes(h)) tab= h==="pasta"?"dados":h;
+  const h=location.hash.slice(1); if(["resumo","cartoes","orcamento","invest","analise","compartilhamentos","lancamentos","pasta","dados"].includes(h)) tab= h==="pasta"?"dados":h;
   const ls=lsGet(); state= ls&&ls.versao>=3 ? Object.assign(blank(),ls) : seedState(); applyCfg();
   render();
   if(FS_OK){ const saved=await idbGet("dir");

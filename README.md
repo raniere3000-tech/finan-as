@@ -369,3 +369,47 @@ Cloudflare e o Android é conferida pelo comando ao iniciar no seu aparelho.
 ```sh
 CHROME_PATH=/caminho/do/chromium node tests/remote-ui.cjs
 ```
+
+## Finan-as 4.0.0 · Despesas e assinaturas compartilhadas
+
+Em **Finanças → Compartilhamentos**, cadastre participantes e suas assinaturas,
+compras parceladas ou despesas avulsas, inclusive a partir de lançamentos existentes.
+Divida igualmente, por percentuais ou por valores individuais; configure o pagador
+original e os vencimentos de cada pessoa. Parcelas podem ter valores diferentes.
+Reajustes, trocas de participantes e cancelamentos têm vigência futura e preservam
+as competências anteriores. Todos os cálculos de divisão usam centavos inteiros.
+
+O painel distingue desembolso bruto, parte própria, recuperações confirmadas,
+pendências, desembolso líquido e custo esperado. Reembolsos vinculados são
+recuperações de despesas, sem inflar a renda do orçamento 50/30/20. Os movimentos
+bancários originais são preservados. Previsões separam recuperações esperadas e
+confirmadas; antecipações já recebidas não entram novamente no saldo futuro.
+
+Importações OFX e CSV/XLSX bancários tipados (Data, Descrição, Valor, Tipo ou
+Crédito/Débito; opcionais Pagador, Identificador, Conta e Banco) alimentam os agentes
+existentes. O extrato deve conter apenas uma conta por arquivo. O A3 reconhece
+nomes e aliases; o A4 sugere conciliações agrupadas, parciais e individuais.
+A confirmação automática exige autorização explícita por participante, histórico
+bancário confirmado, identidade, referência da despesa, identificador e ausência
+de ambiguidade. Sem essas evidências a sugestão exige conferência humana.
+Valor semelhante sozinho nunca confirma pagamento. Um recebimento pode ser
+repartido, mas sua capacidade não pode ser consumida duas vezes. Correções,
+estornos, dispensas, rejeições e reversões deixam trilha no histórico.
+
+A página de cada pessoa oferece histórico mensal, demonstrativos HTML/PDF pela
+impressão, CSV e XLSX. Lembretes são copiados para envio manual; não há cobranças
+automáticas. Ícones de empresas são recursos locais. A Capi consulta os dados
+reais de compartilhamento; os agentes de economia, planejamento, previsão,
+relatórios e secretaria usam o mesmo motor e o conhecimento aprendido.
+
+Há seleção explícita entre dados deste navegador e do servidor. Carregar o cofre
+no navegador exige a confirmação existente; cópias offline divergentes não são
+sobrescritas silenciosamente. Os compartilhamentos integram o JSON de recuperação
+e o cofre criptografado existente. A data de atualização de extratos é exibida
+para diferenciar atraso de pagamento de extratos ainda não atualizados.
+
+Testes específicos: `node --test tests/sharing.cjs tests/sharing-api.cjs` e
+`CHROME_PATH=/caminho/do/chromium node tests/sharing-ui.cjs`.
+A validação com extratos pessoais, Drive real, Android/Termux e coexistência com
+o EstúdioClip permanece para o aparelho do usuário; nenhum dado real é necessário
+para executar os testes automatizados.

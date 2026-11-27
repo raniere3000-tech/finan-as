@@ -47,6 +47,7 @@ function validateState(value) {
     }
   }
   inspect(value);
+  require("../src/sharing.js").validate(value);
   for (const entry of value.manuais) {
     const date = typeof entry.date==="string" ? new Date(entry.date+"T12:00:00Z") : null;
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==entry.date) throw Error("Lançamento manual com data inválida.");
@@ -55,6 +56,7 @@ function validateState(value) {
   core.snapshot(value,core.monthIndex(new Date()));
 }
 function changeState(v,next){
+  if(v.state.sharing?.expenses.length&&!next.sharing)throw Error("Esta cópia não contém os compartilhamentos. Atualize o cliente antes de substituir o cofre.");
   validateState(next);
   init(v);
   const before=v.state;

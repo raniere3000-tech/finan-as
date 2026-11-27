@@ -87,7 +87,7 @@ function analyzeBase(v,id,month) {
 }
 function analyze(v,id,month){
   const output=analyzeBase(v,id,month);
-  return {...output,knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
+  return {...output,...([1,3,4,5,6,7,11,12].includes(id)&&v.state.sharing?.expenses.length?{sharing:require("./sharing.cjs").insight(v,id,Number.isInteger(month)?month:core.monthIndex(new Date()))}:{}),knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
 }
 function createEngine(store) {
   const active=new Map();
@@ -115,6 +115,7 @@ function createEngine(store) {
       await new Promise(resolve=>setImmediate(resolve));
       if(controller.signal.aborted)throw Error("Tarefa cancelada.");
       const started=Date.now();
+      if(job.agent===4)store.update(v=>require("./sharing.cjs").reconcile(v));
       let v=store.read();
       const custom=job.customId?v.custom.find(c=>c.id===job.customId):null;
       if(job.customId&&!custom)throw Error("Agente personalizado excluído.");

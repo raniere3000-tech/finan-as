@@ -166,6 +166,17 @@ const server=http.createServer(async(req,res)=>{
         const report=(store.read().reportArchive||[]).find(r=>r.id===url.searchParams.get("id"));if(!report)throw Error("Relatório ausente.");
         res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Disposition":'attachment; filename="relatorio.html"'});return res.end(report.html);
       }
+      if(req.method==="GET"&&url.pathname==="/api/sharing"){
+        const month=url.searchParams.has("month")?Number(url.searchParams.get("month")):undefined;
+        if(month!==undefined&&(!Number.isInteger(month)||month<24000||month>25200))throw Error("Período inválido.");
+        return reply(200,require("./sharing.cjs").view(store.read(),{month,personId:url.searchParams.get("personId")||undefined,expenseId:url.searchParams.get("expenseId")||undefined,status:url.searchParams.get("status")||undefined,includeFuture:url.searchParams.get("includeFuture")==="true"}));
+      }
+      if(req.method==="POST"&&url.pathname==="/api/sharing"){
+        const b=await body(req);return reply(200,store.update(v=>require("./sharing.cjs").command(v,b)));
+      }
+      if(req.method==="GET"&&url.pathname==="/api/sharing/report"){
+        const out=require("./sharing.cjs").report(store.read(),{month:url.searchParams.has("month")?Number(url.searchParams.get("month")):undefined,personId:url.searchParams.get("personId")||undefined,expenseId:url.searchParams.get("expenseId")||undefined,status:url.searchParams.get("status")||undefined,includeFuture:url.searchParams.get("includeFuture")==="true",format:url.searchParams.get("format")||"html"});res.writeHead(200,{"Content-Type":out.type,"Content-Disposition":'attachment; filename="compartilhamentos.'+(url.searchParams.get("format")||"html")+'"'});return res.end(out.bytes);
+      }
       if(req.method==="POST"&&url.pathname==="/api/domain"){
         const b=await body(req);return reply(200,store.update(v=>require("./domains.cjs").update(v,b)));
       }

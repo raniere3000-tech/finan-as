@@ -18,7 +18,7 @@ function parseOfx(text) {
     const amount = number(field(block,"TRNAMT"));
     const description = (field(block,"MEMO") || field(block,"NAME") || "Movimentação OFX").slice(0,300);
     if (!day || amount === null) throw Error("OFX contém lançamento inválido.");
-    return { day, amount, description, fitid:field(block,"FITID"), type:field(block,"TRNTYPE") };
+    return { day, amount, description, payer:field(block,"NAME").slice(0,100), fitid:field(block,"FITID"), type:field(block,"TRNTYPE") };
   });
   if (!entries.length || entries.length > 12000) throw Error("OFX vazio ou acima do limite de linhas.");
   return { card, account, bank, entries, balance:number(field(text,"BALAMT")), balanceDate:date(field(text,"DTASOF")) };

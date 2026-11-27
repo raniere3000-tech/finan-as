@@ -61,6 +61,7 @@ function change(v,id,action,value){
       if(v.state.regras.length!==before)v.rev++;
     }
     if(k.key.startsWith("format:")&&!k.key.includes(":candidate:"))v.importMappings=(v.importMappings||[]).filter(m=>m.prefix!==k.key.slice(7));
+    if(k.key.startsWith("payer:")&&!k.key.includes(":candidate:")&&v.state.sharing){const person=v.state.sharing.participants.find(p=>p.id===k.value?.personId);if(person){person.aliases=person.aliases.filter(a=>require("../src/sharing.js").norm(a)!==require("../src/sharing.js").norm(k.value.alias));v.state.sharing.revision++;v.rev++;}}
     const consumed=new Set(l.events.slice(0,l.cursor).map(e=>e.id));
     l.events=l.events.filter(e=>e.key!==k.key);l.cursor=l.events.filter(e=>consumed.has(e.id)).length;
     l.knowledge=l.knowledge.filter(item=>item.key!==k.key&&!item.key.startsWith(k.key+":candidate:")&&(k.key.includes(":candidate:")||!item.evidence.some(e=>k.evidence.includes(e))));
