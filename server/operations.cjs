@@ -51,7 +51,7 @@ function changeState(v,next){
     const old=(before.regras||[]).find(r=>r.k===rule.k);
     if(!old || old.t!==rule.t){
       const id="correction:"+createHash("sha256").update(JSON.stringify(rule)).digest("hex");
-      learning.record(v,{id,source:"corrections",agent:3,reference:rule.k,key:"category:"+rule.k,value:{target:rule.t},explicit:true,type:"procedimental"});
+      learning.record(v,{id,source:"corrections",agent:3,reference:rule.k,key:"category:"+(rule.k.length>140?"hash:"+createHash("sha256").update(rule.k).digest("hex"):rule.k),value:{target:rule.t,merchant:rule.k},explicit:true,type:"procedimental"});
     }
   }
   for(const [name,goal] of Object.entries(next.alvos||{})){
@@ -59,6 +59,9 @@ function changeState(v,next){
       const id="goal:"+createHash("sha256").update(JSON.stringify([name,goal])).digest("hex");
       learning.record(v,{id,source:"corrections",agent:9,reference:name,key:"goal:"+name,value:goal,explicit:true,type:"estratégica"});
     }
+  }
+  for(const [key,limit] of Object.entries(next.orc||{})){
+    if(limit!==(before.orc||{})[key])learning.record(v,{id:"budget:"+createHash("sha256").update(JSON.stringify([key,limit,next.atualizado])).digest("hex"),source:"corrections",agent:6,key:"budget:"+key,value:{limitCents:Math.round(Number(limit)*100)},explicit:true,type:"procedimental"});
   }
   v.state=next;
   v.rev++;
@@ -71,13 +74,10 @@ function freeze(v,month){
   if(!Number.isInteger(month))throw Error("Mês inválido.");
   const current=core.monthIndex(new Date());
   if(month<current)throw Error("Previsões históricas não podem ser criadas retroativamente.");
-  const snapshot=core.snapshot(v.state,month);
-  const known=snapshot.items.filter(i=>!i.ign&&i.tipo!=="Entrada"&&i.m<=month&&i.mEnd>=month).reduce((sum,i)=>sum+Math.round(i.val*100),0);
   const previous=v.forecasts.find(f=>f.month===month);
   if(previous)return previous;
-  const parameter=v.learning.knowledge.find(k=>k.key==="forecast:adjustment"&&k.status==="ativo");
-  const adjustment=parameter?.value?.cents||0;
-  const forecast={id:randomUUID(),month,base:known,adjustment,predicted:Math.max(0,known+adjustment),created:new Date().toISOString(),availableThrough:current,observed:null};
+  const projected=require("./forecast.cjs").project(v,month-1,1).projection[0];
+  const forecast={id:randomUUID(),month,base:projected.base,adjustment:projected.adjustment,predicted:projected.estimatedExpenses,created:new Date().toISOString(),availableThrough:current,observed:null};
   v.forecasts.push(forecast);
   return forecast;
 }
@@ -90,29 +90,31 @@ function observe(v,id,actual,complete){
   f.observed=actual;f.error=Math.abs(actual-f.predicted);f.bias=actual-f.predicted;
   const samples=v.forecasts.filter(f=>f.observed!==null).sort((a,b)=>a.month-b.month);
   learning.record(v,{id:"outcome:"+f.id+":"+actual,source:"outcomes",agent:7,reference:f.id,key:"forecast:"+f.id,value:{absoluteError:f.error,bias:f.bias},type:"desempenho"});
-  if(samples.length<6)return {samples:samples.length,status:"dados insuficientes"};
-  const train=samples.slice(-6,-2),validation=samples.slice(-2);
-  const adjustment=Math.round(train.reduce((s,f)=>s+f.bias,0)/train.length);
-  const bounded=Math.max(-50000,Math.min(50000,adjustment));
+  const required=v.learning.minimumSamples||6;
+  if(samples.length<required)return {samples:samples.length,status:"dados insuficientes"};
+  const validationSize=Math.max(2,Math.floor(required/3));
+  const train=samples.slice(-required,-validationSize),validation=samples.slice(-validationSize);
+  const adjustment=Math.round(train.reduce((s,f)=>s+f.observed-(f.base??f.predicted),0)/train.length);
+  const bounded=Math.max(-v.learning.adjustmentLimit,Math.min(v.learning.adjustmentLimit,adjustment));
   const baseline=validation.reduce((s,f)=>s+f.error,0);
-  const adjusted=validation.reduce((s,f)=>s+Math.abs(f.observed-f.predicted-bounded),0);
-  if(adjusted<baseline){
+  const adjusted=validation.reduce((s,f)=>s+Math.abs(f.observed-(f.base??f.predicted)-bounded),0);
+  if(adjusted<baseline&&!v.learning.paused&&v.learning.sources.outcomes){
     const eventId="calibration:"+samples.at(-1).id;
-    learning.record(v,{id:eventId,source:"outcomes",agent:7,key:"forecast:adjustment",value:{cents:bounded,samples:6,baseline,adjusted},type:"semântica"});
+    learning.record(v,{id:eventId,source:"outcomes",agent:7,key:"forecast:adjustment",value:{cents:bounded,samples:required,baseline,adjusted,validAfter:samples.at(-1).month+1},type:"semântica"});
     learning.consolidate(v);
     const parameter=v.learning.knowledge.find(k=>k.evidence.includes(eventId));
     if(parameter){parameter.status="ativo";parameter.confidence=0.8;}
   }
-  return {samples:samples.length,baseline,adjusted,status:adjusted<baseline?"ajuste em revisão":"versão anterior preservada"};
+  return {samples:samples.length,baseline,adjusted,status:adjusted<baseline&&!v.learning.paused&&v.learning.sources.outcomes?"ajuste validado aplicado":"versão anterior preservada"};
 }
 function applyLearnedRule(v,id,confirm,revision){
   init(v);
   const knowledge=v.learning.knowledge.find(k=>k.id===id);
   if(!knowledge||knowledge.status!=="ativo"||!knowledge.key.startsWith("category:")||knowledge.key.includes(":candidate:"))throw Error("Aprove uma regra de categoria antes de aplicá-la.");
-  const key=knowledge.key.slice(9).toLowerCase(),target=knowledge.value?.target;
+  const key=(knowledge.value?.merchant||knowledge.key.slice(9)).toLowerCase(),target=knowledge.value?.target;
   const snapshot=core.snapshot(v.state,core.monthIndex(new Date()));
   const valid=snapshot.configuration.cats.some(c=>c.nome===target)||snapshot.configuration.subs.some(s=>s[0]===target);
-  if(!valid||!key.trim()||key.length>160)throw Error("A categoria da regra precisa existir nos cadastros.");
+  if(!valid||!key.trim()||key.length>1000)throw Error("A categoria da regra precisa existir nos cadastros.");
   const preview={merchant:key,target,affected:snapshot.rawItems.filter(i=>i.desc.toLowerCase().includes(key)&&!i.edited).length,rev:v.rev};
   if(!confirm)return preview;
   if(revision!==v.rev)throw Error("Os dados mudaram. Revise a prévia novamente.");
@@ -124,16 +126,7 @@ function applyLearnedRule(v,id,confirm,revision){
 }
 function assistant(v,text,month,remember){
   init(v);
-  if(typeof text!=="string"||!text.trim()||text.length>500)throw Error("Escreva uma pergunta de até 500 caracteres.");
-  const id=/parcela|previs|fluxo/i.test(text)?7:/meta/i.test(text)?9:/invest|patrim/i.test(text)?8:/econom|assinatura/i.test(text)?5:/orçamento|orcamento|limite/i.test(text)?6:/duplic|auditor|estorno|incomum/i.test(text)?4:/alerta|vencimento|lembrete/i.test(text)?12:1;
-  const changing=/\b(apague|exclua|altere|edite|transfira|pague|compre)\b/i.test(text);
-  const recognized=/saldo|sobra|receita|entrada|despesa|gasto|parcela|previs|fluxo|meta|invest|patrim|econom|assinatura|orçamento|orcamento|limite|duplic|auditor|estorno|incomum|alerta|vencimento|lembrete/i.test(text);
-  const output=changing?{message:"Para alterar dados financeiros, utilize os controles com prévia e confirmação. Esta consulta não executou alterações."}:recognized?require("./engine.cjs").analyze(v,id,month):{message:"Posso consultar receitas, despesas, diferença, parcelas, orçamento, investimentos, metas, economia, auditoria e alertas. Selecione o mês no painel."};
-  const result={id:randomUUID(),query:text,agent:id,output,created:new Date().toISOString(),source:"Banco privado do servidor",month,lastImport:v.lastImport};
-  if(remember){
-    v.chat.push(result);v.chat=v.chat.slice(-50);
-    learning.record(v,{id:"command:"+result.id,source:"commands",agent:1,reference:result.id,key:"command:"+result.id,value:{agent:id,month},type:"episódica"});
-  }
-  return result;
+  return require("./coordinator.cjs").answer(v,text,month,remember);
 }
+
 module.exports={init,validateState,customManifest,previewCustom,changeState,learnImport,freeze,observe,applyLearnedRule,assistant};

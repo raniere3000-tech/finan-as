@@ -18,7 +18,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.3";
+const VERSAO="3.4";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -285,7 +285,7 @@ function build(){
         if(ofxIds.has(id)) return [];
         ofxIds.add(id);
         const incoming=!f.ofx.card && row.amount>0;
-        const c=incoming ? {cat:cfg.cats.find(c=>c.tipo==="Entrada")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
+        const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
         const cardKey=f.ofx.card ? f.ofx.bank+"|"+f.ofx.account.slice(-4) : "OFX";
         return [{...c,id,date:parseDate(row.day),desc:row.description,val:(f.ofx.card?-row.amount:Math.abs(row.amount))/100,bank:f.ofx.bank,cardKey,meio:"OFX",file:f.nome,kind:f.ofx.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:f.ofx.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
       });
@@ -505,7 +505,7 @@ $("obSug").onclick=()=>{ const O=orc(), m=selMonth, ms=[m-3,m-2,m-1], Gs=ms.map(
 // ---------------- meus investimentos (digitados à mão) ----------------
 // metas dos investimentos = subcategorias do grupo poupança (fora dívidas). state.alvos = {sub:{alvo, prazo:"AAAA-MM"}}
 function ivMetaList(){ const desp=new Set(cfg.cats.filter(c=>c.tipo==="Despesa").map(c=>c.nome));
-  return cfg.subs.filter(s=>desp.has(s[1]) && !/D[IÍ]VIDA/i.test(s[1]) && grpOf(s[1],s[0])==="pou").map(s=>s[0]); }
+  return [...new Set([...cfg.subs.filter(s=>desp.has(s[1]) && !/D[IÍ]VIDA/i.test(s[1]) && grpOf(s[1],s[0])==="pou").map(s=>s[0]),...Object.keys(state.alvos||{})])]; }
 function alvos(){ if(!state.alvos||typeof state.alvos!=="object") state.alvos={}; return state.alvos; }
 function ivMetaOpts(sel){ return `<option value="">Sem meta</option>`+ivMetaList().map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("")+(sel&&!ivMetaList().includes(sel)?`<option selected>${esc(sel)}</option>`:""); }
 function rIvMetas(m){

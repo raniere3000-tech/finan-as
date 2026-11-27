@@ -92,8 +92,13 @@ function budget(input) {
   if (!days) throw Error("O período precisa ter ao menos um dia.");
   return {income,remaining,dailyLimit:Math.max(0,Math.floor(remaining/days)),zeroBased:remaining===0,targets:{essentials:Math.round(income*0.5),wishes:Math.round(income*0.3),savings:Math.round(income*0.2)}};
 }
+function savings(input){
+ if(!Number.isSafeInteger(input.monthly)||input.monthly<0||!Number.isFinite(input.percent)||input.percent<0||input.percent>100)throw Error("Informe valor e redução entre 0 e 100%.");
+ const saved=input.protected?0:Math.round(input.monthly*input.percent/100);
+ return {monthlySaving:saved,annualSaving:saved*12,remaining:input.monthly-saved,coverage:"Simulação. A economia efetiva exige observar resultados de período completo."};
+}
 function run(kind,input) {
-  const handlers={compound,debt:debtComparison,purchase,budget,prices:require("./prices.cjs").compare};
+  const handlers={savings,variableTax:require("./investments.cjs").variableIncome,investmentTax:require("./investments.cjs").fixedIncome,investmentReturn:require("./investments.cjs").returns,compound,debt:debtComparison,purchase,budget,prices:require("./prices.cjs").compare};
   if (!Object.hasOwn(handlers,kind)) throw Error("Simulação não permitida.");
   return handlers[kind](input);
 }

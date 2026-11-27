@@ -1334,7 +1334,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="3.3";
+const VERSAO="3.4";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -1601,7 +1601,7 @@ function build(){
         if(ofxIds.has(id)) return [];
         ofxIds.add(id);
         const incoming=!f.ofx.card && row.amount>0;
-        const c=incoming ? {cat:cfg.cats.find(c=>c.tipo==="Entrada")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
+        const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
         const cardKey=f.ofx.card ? f.ofx.bank+"|"+f.ofx.account.slice(-4) : "OFX";
         return [{...c,id,date:parseDate(row.day),desc:row.description,val:(f.ofx.card?-row.amount:Math.abs(row.amount))/100,bank:f.ofx.bank,cardKey,meio:"OFX",file:f.nome,kind:f.ofx.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:f.ofx.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
       });
@@ -1821,7 +1821,7 @@ $("obSug").onclick=()=>{ const O=orc(), m=selMonth, ms=[m-3,m-2,m-1], Gs=ms.map(
 // ---------------- meus investimentos (digitados à mão) ----------------
 // metas dos investimentos = subcategorias do grupo poupança (fora dívidas). state.alvos = {sub:{alvo, prazo:"AAAA-MM"}}
 function ivMetaList(){ const desp=new Set(cfg.cats.filter(c=>c.tipo==="Despesa").map(c=>c.nome));
-  return cfg.subs.filter(s=>desp.has(s[1]) && !/D[IÍ]VIDA/i.test(s[1]) && grpOf(s[1],s[0])==="pou").map(s=>s[0]); }
+  return [...new Set([...cfg.subs.filter(s=>desp.has(s[1]) && !/D[IÍ]VIDA/i.test(s[1]) && grpOf(s[1],s[0])==="pou").map(s=>s[0]),...Object.keys(state.alvos||{})])]; }
 function alvos(){ if(!state.alvos||typeof state.alvos!=="object") state.alvos={}; return state.alvos; }
 function ivMetaOpts(sel){ return `<option value="">Sem meta</option>`+ivMetaList().map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("")+(sel&&!ivMetaList().includes(sel)?`<option selected>${esc(sel)}</option>`:""); }
 function rIvMetas(m){
@@ -2827,7 +2827,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
 
 (function(){
   const main=document.querySelector("main");
-  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Chave de acesso local<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button></form><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios</h3><label>Período<select id="reportPeriod"><option value="month">Mês selecionado</option><option value="year">Ano selecionado</option><option value="week">Semana</option></select></label><label>Início da semana<input id="reportStart" type="date"></label><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><p id="learningMetrics"></p><div class="row"><label>Tipo de memória<select id="learningType"><option value="">Todos</option><option>episódica</option><option>semântica</option><option>procedimental</option><option>preferências</option><option>desempenho</option><option>estratégica</option></select></label><label>Estado<select id="learningStatus"><option value="">Todos</option><option>ativo</option><option>revisão</option><option>conflito</option><option>rejeitado</option></select></label></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
+  main.insertAdjacentHTML("beforeend",'<section id="finanPanel" class="panel" hidden><header><h2>Inteligência</h2><button id="finanClose">Voltar</button></header><p id="finanStatus" role="status">Servidor desconectado. As funções locais continuam disponíveis.</p><form id="finanConnect" class="form"><label>Chave de acesso local<input id="finanKey" type="password" autocomplete="off"></label><button>Conectar servidor</button></form><div id="finanTools" hidden><div class="row"><button id="finanUpload">Salvar cópia no servidor</button><button id="finanDownload">Carregar cópia do servidor</button><button id="finanRefresh">Atualizar</button><button id="finanBackup">Backup criptografado</button></div><p id="finanInfo"></p><div id="finanAgents"></div><h3>Relatórios</h3><label>Período<select id="reportPeriod"><option value="month">Mês selecionado</option><option value="year">Ano selecionado</option><option value="week">Semana</option><option value="custom">Personalizado</option></select></label><label>Início da semana<input id="reportStart" type="date"></label><div class="row"><button data-report="html">HTML / PDF por impressão</button><button data-report="csv">CSV</button><button data-report="xlsx">Excel</button></div><label>Fim do relatório personalizado<input id="reportEnd" type="date"></label><label>Categoria opcional<input id="reportCategory"></label><label>Responsável opcional<input id="reportPerson"></label><h3>Aprendizagem</h3><p>Preferências confirmadas e memórias em revisão. A exclusão bloqueia a reaprendizagem da mesma chave. Backups antigos conservam versões anteriores.</p><div class="row"><button id="learningPause">Pausar / ativar</button><button id="learningAdd">Registrar preferência</button><button id="learningDaily">Consolidar agora</button></div><p id="learningMetrics"></p><div class="row"><label>Tipo de memória<select id="learningType"><option value="">Todos</option><option>episódica</option><option>semântica</option><option>procedimental</option><option>preferências</option><option>desempenho</option><option>estratégica</option></select></label><label>Estado<select id="learningStatus"><option value="">Todos</option><option>ativo</option><option>revisão</option><option>conflito</option><option>rejeitado</option></select></label></div><div id="learningList"></div><h3>Resultados</h3><pre id="finanResults" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></div></section>');
   const bar=document.querySelector(".tabs") || document.querySelector("nav");
   const open=document.createElement("button");open.textContent="Inteligência";open.type="button";open.id="finanOpen";document.querySelector(".monthbar").append(open);
   open.style.flexShrink="0";
@@ -2841,7 +2841,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   const connection=document.createElement("span");connection.className="pill";connection.id="serverConnection";connection.setAttribute("role","status");connection.textContent="Servidor desconectado";document.querySelector(".brand").append(connection);
   window.addEventListener("offline",()=>{connection.textContent="Offline · funções locais disponíveis";});
   const renderedChats=new Set();
-  let key="",rev=null;
+  let key="",rev=null,assistantContext=null,reportPreferenceLoaded=false;
   const el=id=>document.getElementById(id);
   async function api(url,data){
     if(!window.FINAN_SERVER)throw Error("Abra a interface pelo servidor local para usar esta função.");
@@ -2849,6 +2849,11 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     const value=await r.json();if(!r.ok)throw Error(value.error);return value;
   }
   window.finanAPI=api;
+  window.finanDownload=async(path,name)=>{
+    const response=await fetch("/api/"+path,{headers:{Authorization:"Bearer "+key},cache:"no-store"});
+    if(!response.ok)throw Error("Não foi possível baixar o arquivo.");
+    const url=URL.createObjectURL(await response.blob()),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   function renderMemory(value){
       el("learningList").replaceChildren();
       const memories=value.learning.knowledge;
@@ -2862,7 +2867,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
         row.append(text);
         for(const [action,label] of [["approve","Aprovar"],["reject","Rejeitar"],["edit","Editar"],["rollback","Desfazer"],["delete","Excluir"]]){
           const button=document.createElement("button");button.textContent=label;
-          button.onclick=()=>act(async()=>{if(action==="delete"&&!confirm("Excluir este aprendizado e bloquear sua reaprendizagem?"))return;const edited=action==="edit"?prompt("Novo valor"):undefined;if(action==="edit"&&edited===null)return;await api("learning",{action,id:knowledge.id,value:edited});refresh();});row.append(button);
+          button.onclick=()=>act(async()=>{if(action==="delete"&&!confirm("Excluir este aprendizado e bloquear sua reaprendizagem?"))return;if(action==="approve"&&knowledge.status==="conflito"&&!confirm("Substituir a preferência explícita anterior por este valor?"))return;let edited=action==="edit"?prompt("Novo valor (texto ou JSON)",JSON.stringify(knowledge.value)):undefined;if(action==="edit"&&edited===null)return;if(action==="edit"){try{edited=JSON.parse(edited);}catch{}}await api("learning",{action,id:knowledge.id,value:edited});refresh();});row.append(button);
         }
         if(knowledge.key.startsWith("category:")&&knowledge.status==="ativo"){
           const apply=document.createElement("button");apply.type="button";apply.textContent="Aplicar regra com prévia";
@@ -2873,6 +2878,12 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
             }
           });row.append(apply);
         }
+        const permissions=document.createElement("button");permissions.type="button";permissions.textContent="Permissões e validade";
+        permissions.onclick=()=>act(async()=>{
+          const ids=prompt("Agentes permitidos, separados por vírgula. Vazio mantém a política por finalidade.",(knowledge.agents||[]).join(","));if(ids===null)return;
+          const until=prompt("Validade ISO opcional (AAAA-MM-DD). Vazio remove a validade.",knowledge.validUntil||"");if(until===null)return;
+          await api("learning",{id:knowledge.id,action:"metadata",value:{agents:ids.trim()?ids.split(",").map(Number):undefined,validUntil:until||null}});refresh();
+        });row.append(permissions);
         el("learningList").append(row);
       }
   }
@@ -2888,17 +2899,20 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
       for(const agent of value.agents){
         const row=document.createElement("div");row.className="row";row.style.margin="10px 0";
         const job=value.jobs.filter(j=>j.agent===agent.id).at(-1);
-        const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":job?.status||"espera")+" · última execução "+(agent.last||"ausente");
+        const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":job?.status||"espera")+" · última execução "+(agent.last||"ausente")+" · próxima "+(agent.nextExecution||"manual / por evento");
         const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras"):undefined;if(product===null)return;await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
         const pause=document.createElement("button");pause.textContent=agent.paused?"Ativar":"Pausar";pause.onclick=()=>act(async()=>{await api("pause",{agent:agent.id,paused:!agent.paused});await refresh();});
         const configure=document.createElement("button");configure.textContent="Frequência";configure.onclick=()=>act(async()=>{const input=prompt("Intervalo em minutos. Use 0 para execução manual.",agent.minutes||0);if(input===null)return;await api("settings",{agent:agent.id,minutes:Number(input)});refresh();});
-        row.append(name,run,pause,configure);el("finanAgents").append(row);
+        row.append(name,run,pause,configure);
+        const skills=document.createElement("details"),summary=document.createElement("summary");summary.textContent="Competências vinculadas";skills.append(summary);for(const skill of agent.skills||[]){const p=document.createElement("p");p.textContent=skill.name;skills.append(p);}row.append(skills);el("finanAgents").append(row);
       }
       renderMemory(value);
       el("learningPause").textContent=value.learning.paused?"Ativar aprendizagem":"Pausar aprendizagem";
       el("learningPause").onclick=()=>act(async()=>{await api("learning",{action:"settings",mode:value.learning.mode,paused:!value.learning.paused});refresh();});
       el("finanResults").textContent=value.jobs.slice(-5).map(job=>"Agente "+job.agent+" · "+job.status+"\n"+(job.error||formatResult(job.output||{}))).join("\n\n");
+      if(!reportPreferenceLoaded&&value.reportPreferences){if(["month","year","week","custom"].includes(value.reportPreferences.period))el("reportPeriod").value=value.reportPreferences.period;reportPreferenceLoaded=true;}
       renderOperations(value);
+      window.dispatchEvent(new CustomEvent("finan:status",{detail:value}));
       for(const chat of value.chat||[]){
         if(renderedChats.has(chat.id))continue;
         renderedChats.add(chat.id);
@@ -2914,20 +2928,23 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   el("finanClose").onclick=()=>{el("finanPanel").hidden=true;};
   el("finanConnect").onsubmit=e=>{e.preventDefault();key=el("finanKey").value.trim();el("finanKey").value="";refresh();};
   el("finanRefresh").onclick=refresh;
-  el("reportStart").value=isoD(new Date());
+  el("reportStart").value=isoD(new Date());el("reportEnd").value=isoD(new Date());
   el("learningAdd").onclick=()=>act(async()=>{const key=prompt("Nome da preferência");if(!key)return;const value=prompt("Valor da preferência");if(value===null)return;if(confirm("Guardar esta preferência para consultas futuras?")){let parsed=value;try{parsed=JSON.parse(value);}catch{}await api("learning",{action:"record",key,value:parsed,confirm:true});refresh();}});
   el("learningDaily").onclick=()=>act(async()=>{await api("learning",{action:"consolidate"});refresh();});
-  document.querySelectorAll("[data-report]").forEach(button=>button.onclick=()=>act(async()=>{const response=await fetch("/api/report?month="+selMonth+"&format="+button.dataset.report+"&period="+el("reportPeriod").value+"&start="+el("reportStart").value,{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha ao gerar relatório.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="relatorio."+button.dataset.report;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
+  document.querySelectorAll("[data-report]").forEach(button=>button.onclick=()=>act(async()=>{const response=await fetch("/api/report?month="+selMonth+"&format="+button.dataset.report+"&period="+el("reportPeriod").value+"&start="+el("reportStart").value+"&end="+el("reportEnd").value+"&category="+encodeURIComponent(el("reportCategory").value)+"&person="+encodeURIComponent(el("reportPerson").value),{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha ao gerar relatório.");const url=URL.createObjectURL(await response.blob());const link=document.createElement("a");link.href=url;link.download="relatorio."+button.dataset.report;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
 
   el("finanUpload").onclick=()=>act(async()=>{if(confirm("Salvar o estado deste navegador no servidor? A versão atual será substituída.")){const result=await api("state",{state,rev,confirm:true});rev=result.rev;el("finanStatus").textContent="Cópia salva no banco protegido."; }});
   el("finanDownload").onclick=()=>act(async()=>{if(confirm("Substituir os dados deste navegador pela cópia do servidor? Exporte seu JSON antes de continuar.")){const v=await api("state");state=Object.assign(blank(),v.state);rev=v.rev;applyCfg();save();render();el("finanStatus").textContent="Cópia carregada."; }});
   el("finanBackup").onclick=()=>act(async()=>{const response=await fetch("/api/backup",{headers:{Authorization:"Bearer "+key}});if(!response.ok)throw Error("Falha no backup.");const url=URL.createObjectURL(await response.blob());const a=document.createElement("a");a.href=url;a.download="finan-backup.enc";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 
   function formatResult(value,field=""){
-    const labels={dailyLimit:"Disponível por dia",estimatedExpenses:"Despesas estimadas",optimistic:"Despesas no cenário otimista",conservative:"Despesas no cenário conservador",history:"Histórico usado",count:"Registros",anomalies:"Movimentações incomuns a revisar",transfers:"Possíveis transferências próprias",median:"Mediana histórica",evidence:"Registros usados como evidência",variation:"Variação patrimonial",estimatedReturn:"Rendimento estimado",distribution:"Distribuição patrimonial",type:"Tipo",percentage:"Percentual",month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
-    const money=new Set(["income","expenses","balance","base","dailyLimit","estimatedExpenses","optimistic","conservative","median","variation","estimatedReturn","committed","total","contributions","target","saved","remaining","monthlyContribution","cents","nec","des","pou"]);
+    const labels={quality:"Avaliação das execuções",evaluated:"Execuções concluídas",failed:"Falhas de execução",agentOutputs:"Conferência das saídas dos agentes",valid:"Valores válidos",issues:"Problemas",baselineMonth:"Mês da referência",reductionPlans:"Planos de redução de despesas",monthlyTarget:"Despesa mensal pretendida",withinTarget:"Dentro do valor planejado",periodComplete:"Período completo conferido",startMonth:"Início do plano",pattern:"Evidência do padrão",variationCoefficient:"Variação relativa dos valores",availableMonthlyMargin:"Margem mensal conhecida",contributionWithinKnownIncome:"Aporte cabe na renda conhecida",suggestedLimits:"Limites sugeridos pelo histórico",monthlyCents:"Limite mensal sugerido",adjustments:"Ajustes de orçamento para confirmação",declaredLimit:"Limite declarado",observed:"Resultado observado",proposed:"Limite proposto",requiresConfirmation:"Exige confirmação",commitmentsEnding:"Compromissos que se encerram",lastMonth:"Último mês",monthlyReleased:"Valor liberado por mês",household:"Família ou responsável",seasonalEvidence:"Anos usados para sazonalidade",adjustment:"Ajuste validado",riskNegative:"Risco de diferença negativa",archive:"Relatório arquivado",created:"Gerado em",period:"Periodicidade",duplicateReviews:"Duplicidades a revisar",suppressed:"Alertas suprimidos por feedback",classified:"Classificação",merchant:"Estabelecimento",flow:"Movimentação",payment:"Forma de pagamento",frequency:"Padrão observado",person:"Responsável",suggested:"Sugestão",plan:"Plano de análises",paused:"Pausado",system:"Sistema",pending:"Tarefas pendentes",knowledgeUsed:"Conhecimentos utilizados",version:"Versão",analyses:"Análises",priorities:"Prioridades",agent:"Agente",recommendations:"Recomendações",potentialMonthly:"Economia mensal simulada",potentialAnnual:"Economia anual simulada",baseline:"Referência congelada",actual:"Realizado informado",outcomes:"Resultados observados",observedChange:"Variação observada",attribution:"Interpretação",zeroBased:"Orçamento base zero",household:"Família",householdRemaining:"Disponibilidade familiar declarada",debtPlan:"Plano de quitação",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro",totalPaid:"Total pago",complete:"Concluído",scenarios:"Cenários",adherence:"Aderência ao orçamento",overBudget:"Limites ultrapassados",covered:"Limites conferidos",monthlyEssentials:"Necessidades mensais",emergencyReserve:"Reserva de emergência",months:"Meses",estimatedMonths:"Meses estimados",acceleratedMonths:"Prazo com aporte 10% maior",overdue:"Prazo ultrapassado",liquidity:"Liquidez e prazos",liquidityDays:"Prazo de liquidez em dias",maturity:"Vencimento",declaredRisk:"Risco declarado",concentration:"Concentração",concentrationIndex:"Índice de concentração",institution:"Instituição",fees:"Juros, multas e tarifas",invoices:"Conferência de faturas",balances:"Conciliação de saldos",installments:"Inconsistências de parcelas",unknownRecurring:"Recorrências a conferir",periodComparison:"Comparação de períodos",current:"Atual",previous:"Anterior",difference:"Diferença",calculated:"Calculado",opening:"Saldo inicial",closing:"Saldo final",start:"Início",end:"Fim",status:"Estado",history:"Histórico",watches:"Produtos monitorados",promotions:"Reduções de preço observadas",affordability:"Capacidade de compra",historicalMonthlyMargin:"Margem mensal histórica",withinKnownMargin:"Comparação com a margem conhecida",within:"Dentro da margem histórica",specifications:"Especificações públicas",value:"Informação",dailyLimit:"Disponível por dia",estimatedExpenses:"Despesas estimadas",optimistic:"Despesas no cenário otimista",conservative:"Despesas no cenário conservador",history:"Histórico usado",count:"Registros",anomalies:"Movimentações incomuns a revisar",transfers:"Possíveis transferências próprias",median:"Mediana histórica",evidence:"Registros usados como evidência",variation:"Variação patrimonial",estimatedReturn:"Rendimento estimado",distribution:"Distribuição patrimonial",type:"Tipo",percentage:"Percentual",month:"Período",income:"Receitas",expenses:"Despesas",balance:"Diferença",source:"Fonte",lastImport:"Última importação",review:"Itens a revisar",description:"Descrição",category:"Categoria",confidence:"Confiança",duplicates:"Possíveis duplicidades",refunds:"Estornos",errors:"Falhas",action:"Orientação",subscriptions:"Assinaturas",smallPurchases:"Pequenos gastos",increases:"Aumentos",avoidable:"Gastos evitáveis",protectedCategories:"Categorias protegidas",base:"Base",groups:"Grupos 50/30/20",percentages:"Percentuais",limits:"Limites",projection:"Projeção",committed:"Comprometido",coverage:"Cobertura",total:"Total",contributions:"Aportes",holdings:"Investimentos",limitation:"Dados adicionais",goals:"Metas",name:"Nome",target:"Objetivo",saved:"Acumulado",remaining:"Restante",deadline:"Prazo",monthlyContribution:"Aporte mensal necessário",alerts:"Alertas",message:"Mensagem",offers:"Ofertas",product:"Produto",date:"Consulta",shipping:"Frete",title:"Título",cents:"Valor",categories:"Categorias",nec:"Necessidades",des:"Desejos",pou:"Poupança e dívidas"};
+    const money=new Set(["income","expenses","balance","base","dailyLimit","estimatedExpenses","optimistic","conservative","median","variation","estimatedReturn","committed","total","contributions","target","saved","remaining","monthlyContribution","potentialMonthly","potentialAnnual","baseline","actual","observedChange","householdRemaining","totalPaid","monthlyEssentials","current","previous","difference","calculated","opening","closing","historicalMonthlyMargin","cents","nec","des","pou","availableMonthlyMargin","monthlyCents","declaredLimit","observed","proposed","monthlyReleased","adjustment","monthlyTarget"]);
     if(value===null||value===undefined)return "Dados ausentes";
-    if(typeof value==="number")return field==="month"?fmtMLong(value):money.has(field)?BRL.format(value/100):String(value);
+    if(typeof value==="boolean")return value?"Sim":"Não";
+    if(typeof value==="number"&&["v","val","avg"].includes(field))return BRL.format(value);
+    if(typeof value==="number"&&field==="percentage")return value.toLocaleString("pt-BR")+"%";
+    if(typeof value==="number")return ["month","lastMonth","startMonth","baselineMonth"].includes(field)?fmtMLong(value):money.has(field)?BRL.format(value/100):String(value);
     if(Array.isArray(value))return value.length?value.map(item=>formatResult(item)).join("\n\n"):"Sem itens";
     if(field==="percentages")return Object.entries(value).map(([key,item])=>(labels[key]||key)+" "+item+"%").join(", ");
     if(typeof value==="object")return Object.entries(value).filter(([key])=>!["id","file","reference"].includes(key)).map(([key,item])=>(labels[key]||key)+" · "+formatResult(item,key)).join("\n");
@@ -2964,6 +2981,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     el("remindersList").replaceChildren();
     for(const item of value.reminders||[]){
       const row=document.createElement("p");row.textContent=item.title+" · "+item.date+(item.monthly?" · mensal":"");
+      row.append(button("Marcar obrigação conferida",async()=>{if(confirm("Confirmar que esta obrigação foi atendida?")){await api("domain",{action:"reminder-paid",id:item.id,confirm:true});refresh();}}));
       row.append(button("Excluir",async()=>{if(confirm("Excluir este lembrete?")){await api("reminders",{action:"delete",id:item.id,confirm:true});refresh();}}));el("remindersList").append(row);
     }
     el("customList").replaceChildren();
@@ -2984,7 +3002,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     }
     el("learningMode").value=value.learning.mode;
     el("learningSources").replaceChildren();
-    const labels={imports:"Novos arquivos",corrections:"Correções",commands:"Comandos",approved:"Sugestões aprovadas",rejected:"Sugestões rejeitadas",outcomes:"Resultados reais"};
+    const labels={quality:"Avaliação das execuções",evaluated:"Execuções concluídas",failed:"Falhas de execução",agentOutputs:"Conferência das saídas dos agentes",valid:"Valores válidos",issues:"Problemas",baselineMonth:"Mês da referência",reductionPlans:"Planos de redução de despesas",monthlyTarget:"Despesa mensal pretendida",withinTarget:"Dentro do valor planejado",periodComplete:"Período completo conferido",startMonth:"Início do plano",pattern:"Evidência do padrão",variationCoefficient:"Variação relativa dos valores",availableMonthlyMargin:"Margem mensal conhecida",contributionWithinKnownIncome:"Aporte cabe na renda conhecida",suggestedLimits:"Limites sugeridos pelo histórico",monthlyCents:"Limite mensal sugerido",adjustments:"Ajustes de orçamento para confirmação",declaredLimit:"Limite declarado",observed:"Resultado observado",proposed:"Limite proposto",requiresConfirmation:"Exige confirmação",commitmentsEnding:"Compromissos que se encerram",lastMonth:"Último mês",monthlyReleased:"Valor liberado por mês",household:"Família ou responsável",seasonalEvidence:"Anos usados para sazonalidade",adjustment:"Ajuste validado",riskNegative:"Risco de diferença negativa",archive:"Relatório arquivado",created:"Gerado em",period:"Periodicidade",duplicateReviews:"Duplicidades a revisar",suppressed:"Alertas suprimidos por feedback",classified:"Classificação",merchant:"Estabelecimento",flow:"Movimentação",payment:"Forma de pagamento",frequency:"Padrão observado",person:"Responsável",suggested:"Sugestão",plan:"Plano de análises",paused:"Pausado",system:"Sistema",pending:"Tarefas pendentes",knowledgeUsed:"Conhecimentos utilizados",version:"Versão",analyses:"Análises",priorities:"Prioridades",agent:"Agente",recommendations:"Recomendações",potentialMonthly:"Economia mensal simulada",potentialAnnual:"Economia anual simulada",baseline:"Referência congelada",actual:"Realizado informado",outcomes:"Resultados observados",observedChange:"Variação observada",attribution:"Interpretação",zeroBased:"Orçamento base zero",household:"Família",householdRemaining:"Disponibilidade familiar declarada",debtPlan:"Plano de quitação",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro",totalPaid:"Total pago",complete:"Concluído",scenarios:"Cenários",adherence:"Aderência ao orçamento",overBudget:"Limites ultrapassados",covered:"Limites conferidos",monthlyEssentials:"Necessidades mensais",emergencyReserve:"Reserva de emergência",months:"Meses",estimatedMonths:"Meses estimados",acceleratedMonths:"Prazo com aporte 10% maior",overdue:"Prazo ultrapassado",liquidity:"Liquidez e prazos",liquidityDays:"Prazo de liquidez em dias",maturity:"Vencimento",declaredRisk:"Risco declarado",concentration:"Concentração",concentrationIndex:"Índice de concentração",institution:"Instituição",fees:"Juros, multas e tarifas",invoices:"Conferência de faturas",balances:"Conciliação de saldos",installments:"Inconsistências de parcelas",unknownRecurring:"Recorrências a conferir",periodComparison:"Comparação de períodos",current:"Atual",previous:"Anterior",difference:"Diferença",calculated:"Calculado",opening:"Saldo inicial",closing:"Saldo final",start:"Início",end:"Fim",status:"Estado",history:"Histórico",watches:"Produtos monitorados",promotions:"Reduções de preço observadas",affordability:"Capacidade de compra",historicalMonthlyMargin:"Margem mensal histórica",withinKnownMargin:"Comparação com a margem conhecida",within:"Dentro da margem histórica",specifications:"Especificações públicas",value:"Informação",imports:"Novos arquivos",corrections:"Correções",commands:"Comandos",approved:"Sugestões aprovadas",rejected:"Sugestões rejeitadas",outcomes:"Resultados reais"};
     for(const [source,label] of Object.entries(labels)){
       const wrapper=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.checked=value.learning.sources[source];input.onchange=()=>act(async()=>{await api("learning",{action:"settings",mode:latest.learning.mode,paused:latest.learning.paused,sources:{[source]:input.checked}});refresh();});wrapper.append(input,document.createTextNode(label));el("learningSources").append(wrapper);
     }
@@ -3034,7 +3052,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   el("assistantClear").onclick=()=>act(async()=>{
     if(!confirm("Apagar o histórico desta sessão e a conversa guardada no servidor? Backups antigos conservam versões anteriores."))return;
     if(key)await api("chat/clear",{confirm:true});
-    renderedChats.clear();el("assistantHistory").replaceChildren();
+    renderedChats.clear();assistantContext=null;el("assistantHistory").replaceChildren();
   });
   el("assistantForm").onsubmit=async event=>{
     event.preventDefault();
@@ -3042,9 +3060,10 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     const entry=document.createElement("p");entry.textContent=text;el("assistantHistory").append(entry);
     try{
       if(key){
-        const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked});
-        renderedChats.add(result.id);
-        const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
+        const result=await api("assistant",{text,month:selMonth,remember:el("assistantRemember").checked,useAI:!!document.getElementById("assistantUseAI")?.checked,context:assistantContext});
+        renderedChats.add(result.id);assistantContext={agents:result.agents,month:result.month};
+        const reply=document.createElement("pre");reply.style.whiteSpace="pre-wrap";reply.textContent=(result.message?result.message+"\n":"")+(result.externalError?result.externalError+"\n":"")+formatResult(result.output)+"\n"+result.source+" · "+fmtMLong(result.month);el("assistantHistory").append(reply);
+        if(result.preferenceProposal){const save=document.createElement("button");save.type="button";save.textContent="Confirmar preferência: "+result.preferenceProposal.description;save.onclick=()=>act(async()=>{if(confirm(result.preferenceProposal.description+" nas próximas análises?")){await api("assistant-preference",{text,confirm:true});save.disabled=true;save.textContent="Preferência guardada";refresh();}});el("assistantHistory").append(save);}
       }else{
         build();const cur=ITEMS.filter(i=>inM(i,selMonth));const sum=out=>cur.filter(i=>isOut(i)===out).reduce((s,i)=>s+Math.round(i.val*100),0);
         const reply=document.createElement("p");reply.textContent=/receita|entrada/i.test(text)?"Receitas "+BRL.format(sum(false)/100):/saldo|sobra/i.test(text)?"Diferença "+BRL.format((sum(false)-sum(true))/100):"Despesas "+BRL.format(sum(true)/100);
@@ -3156,20 +3175,25 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
 (function(){
   const host=document.getElementById("finanTools");
   const panel=document.createElement("section");panel.className="panel";
-  panel.innerHTML='<header><h3>Simuladores</h3></header><p>Informe suas hipóteses. Simular não altera lançamentos, investimentos ou orçamento.</p><label>Simulação<select id="simulationKind"><option value="compound">Juros compostos e inflação</option><option value="debt">Quitação de dívidas</option><option value="purchase">À vista ou parcelado</option><option value="budget">Cenário de orçamento</option></select></label><form id="simulationForm"><div id="simulationFields" class="form"></div><div id="simulationDebts"></div><button id="simulationAddDebt" type="button" hidden>Adicionar dívida</button><button type="submit">Calcular simulação</button></form><pre id="simulationResult" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+  panel.innerHTML='<header><h3>Simuladores</h3></header><p>Informe suas hipóteses. Simular não altera lançamentos, investimentos ou orçamento.</p><label>Simulação<select id="simulationKind"><option value="compound">Juros compostos e inflação</option><option value="debt">Quitação de dívidas</option><option value="purchase">À vista ou parcelado</option><option value="budget">Cenário de orçamento</option><option value="variableTax">Tributos mensais de ações, ETF e FII</option><option value="investmentTax">Tributos de renda fixa brasileira</option><option value="investmentReturn">Rentabilidade nominal, real e benchmark</option></select></label><form id="simulationForm"><div id="simulationFields" class="form"></div><div id="simulationDebts"></div><button id="simulationAddDebt" type="button" hidden>Adicionar dívida</button><button type="submit">Calcular simulação</button></form><pre id="simulationResult" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
   host.append(panel);
   const el=id=>document.getElementById(id);
   const fields={
+    variableTax:[["kind","Ativo","variableAsset"],["sales","Vendas mensais totais (R$)","money"],["cost","Custo médio das posições vendidas (R$)","money"],["fees","Corretagens e emolumentos (R$)","money"],["lossCarry","Prejuízo compensável da mesma modalidade (R$)","money"],["withheld","IR retido informado (R$)","money"],["dayTrade","Day trade?","boolean"],["asOf","Data de referência","date"]],
+    investmentTax:[["kind","Produto","asset"],["principal","Principal (R$)","money"],["gross","Valor bruto no resgate (R$)","money"],["days","Dias entre liquidações","integer"],["fees","Taxas totais (R$)","money"],["asOf","Data de referência da regra","date"]],
+    investmentReturn:[["before","Patrimônio inicial (R$)","money"],["after","Patrimônio final (R$)","money"],["deposits","Aportes (R$)","money"],["withdrawals","Resgates (R$)","money"],["inflation","Inflação acumulada (%)","signedRate"],["benchmark","Benchmark no período (%)","signedRate"]],
     compound:[["principal","Valor inicial (R$)","money"],["contribution","Aporte mensal (R$)","money"],["months","Prazo em meses","integer"],["monthlyRate","Rendimento mensal (%)","rate"],["monthlyInflation","Inflação mensal (%)","rate"]],
     purchase:[["cash","Preço à vista (R$)","money"],["count","Número de parcelas","integer"],["installment","Valor de cada parcela (R$)","money"],["shipping","Frete (R$)","money"],["fees","Taxas (R$)","money"],["monthlyRate","Taxa mensal de comparação (%)","rate"]],
     budget:[["income","Renda do cenário (R$)","money"],["essentials","Despesas essenciais (R$)","money"],["wishes","Desejos (R$)","money"],["savings","Poupança e dívidas (R$)","money"],["days","Dias do período","integer"]],
     debt:[["budget","Pagamento mensal disponível (R$)","money"]]
   };
   function field(def){
-    const [name,title,type]=def,label=document.createElement("label"),input=document.createElement("input");
+    const [name,title,type]=def,label=document.createElement("label"),input=document.createElement(["asset","variableAsset","boolean"].includes(type)?"select":"input");
     label.textContent=title;input.dataset.name=name;input.dataset.type=type;input.required=true;
-    input.type=type==="money"?"text":"number";input.inputMode=type==="integer"?"numeric":"decimal";
-    if(type==="money")input.placeholder="0,00";else {input.min="0";input.step=type==="integer"?"1":"0.01";}
+    if(["asset","variableAsset","boolean"].includes(type)){for(const name of type==="asset"?["CDB","TESOURO","LCI","LCA"]:type==="variableAsset"?["ACAO","ETF","FII"]:["Não","Sim"]){const option=document.createElement("option");option.value=name;option.textContent=name;input.append(option);}}
+    else input.type=type==="date"?"date":type==="money"?"text":"number";
+    if(type==="date")input.value=isoD(new Date());input.inputMode=type==="integer"?"numeric":"decimal";
+    if(type==="money")input.placeholder="0,00";else {input.min=type==="signedRate"?"-99":"0";input.step=type==="integer"?"1":"0.01";}
     label.append(input);return label;
   }
   function addDebt(){
@@ -3188,22 +3212,25 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   }
   function values(root){
     const out={};
-    for(const input of root.querySelectorAll("input")){
+    for(const input of root.querySelectorAll("input,select")){
       const type=input.dataset.type;
+      if(type==="boolean"){out[input.dataset.name]=input.value==="Sim";continue;}
+      if(["asset","variableAsset","date"].includes(type)){out[input.dataset.name]=input.value;continue;}
       const number=type==="money"?parseValue(input.value,false):Number(input.value);
-      out[input.dataset.name]=type==="money"?Math.round(number*100):type==="rate"?number/100:number;
+      out[input.dataset.name]=type==="money"?Math.round(number*100):["rate","signedRate"].includes(type)?number/100:number;
     }
     return out;
   }
   function describe(result){
-    const names={months:"Meses",invested:"Total aportado",total:"Valor final",interest:"Juros",realValue:"Valor em poder de compra inicial",assumptions:"Hipóteses",method:"Método",remaining:"Saldo restante",complete:"Quitação concluída",totalPaid:"Total pago",cash:"À vista",presentValue:"Valor presente das parcelas",difference:"Diferença nominal",income:"Renda",dailyLimit:"Disponível por dia",zeroBased:"Orçamento base zero",targets:"Referência 50/30/20",essentials:"Necessidades",wishes:"Desejos",savings:"Poupança e dívidas",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro"};
-    const counts=new Set(["months"]);
+    const names={principal:"Principal",gross:"Valor bruto",gain:"Ganho",irRate:"Alíquota de IR",iof:"IOF estimado",ir:"IR estimado",fees:"Taxas",net:"Valor líquido",netGain:"Ganho líquido",verified:"Regra verificada em",sources:"Fontes",coverage:"Cobertura do cálculo",nominal:"Rentabilidade nominal",real:"Rentabilidade real",benchmarkDifference:"Diferença para o benchmark",sales:"Vendas",exempt:"Isenção aplicável",taxable:"Base tributável",lossCarry:"Prejuízo para próximos períodos",months:"Meses",invested:"Total aportado",total:"Valor final",interest:"Juros",realValue:"Valor em poder de compra inicial",assumptions:"Hipóteses",method:"Método",remaining:"Saldo restante",complete:"Quitação concluída",totalPaid:"Total pago",cash:"À vista",presentValue:"Valor presente das parcelas",difference:"Diferença nominal",income:"Renda",dailyLimit:"Disponível por dia",zeroBased:"Orçamento base zero",targets:"Referência 50/30/20",essentials:"Necessidades",wishes:"Desejos",savings:"Poupança e dívidas",snowball:"Menor saldo primeiro",avalanche:"Maior taxa primeiro"};
+    const counts=new Set(["months","days"]);
+    const rates=new Set(["irRate","nominal","real","benchmarkDifference"]);
     return Object.entries(result).filter(([key])=>key!=="timeline").map(([key,value])=>{
       let text;
-      if(typeof value==="number")text=counts.has(key)?String(value):BRL.format(value/100);
+      if(typeof value==="number")text=counts.has(key)?String(value):rates.has(key)?(value*100).toLocaleString("pt-BR")+"%":BRL.format(value/100);
       else if(typeof value==="boolean")text=value?"Sim":"Não";
       else if(value&&typeof value==="object")text="\n"+describe(value);
-      else text=String(value);
+      else text=value===null?"Dados ausentes":String(value);
       return (names[key]||key)+" · "+text;
     }).join("\n");
   }
@@ -3332,6 +3359,121 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  tabs.hidden=tools.hidden;
  new MutationObserver(()=>{tabs.hidden=tools.hidden;}).observe(tools,{attributes:true,attributeFilter:["hidden"]});
  select("overview");
+})();
+
+(function(){
+ const el=id=>document.getElementById(id),api=(path,data)=>window.finanAPI(path,data);
+ let latest=null;const dirty=new Set();let notificationLoaded=false;
+ const amount=value=>Math.round(parseValue(value,false)*100);
+ function section(parent,title,html){
+   const node=document.createElement("section");node.className="panel";
+   const heading=document.createElement("h3");heading.textContent=title;node.append(heading);
+   const body=document.createElement("div");body.innerHTML=html;node.append(body);el(parent).append(node);return node;
+ }
+ const status=document.createElement("p");status.setAttribute("role","status");el("finanStatus").after(status);
+ async function action(fn){try{await fn();await refresh();}catch(error){status.textContent=error.message;status.scrollIntoView({block:"nearest"});}}
+ async function refresh(){const value=await api("status");render(value);}
+ const ai=section("intel-overview","IA externa opcional",'<p>Apenas termos de intenção autorizados são enviados ao provedor. Cálculos e memória financeira permanecem no servidor. Confira a política de retenção do provedor antes de ativar.</p><form id="aiConfig" class="form"><label>Provedor<select id="aiProvider"><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option></select></label><label>Modelo<input id="aiModel" required maxlength="100"></label><label>Chave privada<input id="aiKey" type="password" autocomplete="off"></label><label>Limite diário<input id="aiLimit" type="number" min="1" max="100" value="10" required></label><label><input id="aiEnabled" type="checkbox">Autorizar o provedor</label><button>Salvar com confirmação</button><button type="button" id="aiErase">Revogar e apagar chave</button></form>');
+ el("aiConfig").onsubmit=e=>{e.preventDefault();action(async()=>{
+   if(!confirm("Salvar a configuração privada e o consentimento da IA externa?"))return;
+   const b={confirm:true,provider:el("aiProvider").value,model:el("aiModel").value,dailyLimit:Number(el("aiLimit").value),enabled:el("aiEnabled").checked};
+   if(el("aiKey").value)b.key=el("aiKey").value;
+   await api("ai/config",b);el("aiKey").value="";status.textContent="Configuração privada salva.";
+ });};
+ el("aiErase").onclick=()=>action(async()=>{if(confirm("Revogar o consentimento e excluir a chave do provedor?"))await api("ai/config",{confirm:true,erase:true});});
+ const query=document.createElement("label");query.innerHTML='<input id="assistantUseAI" type="checkbox">Usar IA externa nesta pergunta, enviando somente termos de intenção';
+ el("assistantForm").insertBefore(query,el("assistantForm").querySelector("button"));el("assistantUseAI").disabled=true;
+ section("intel-overview","Planejamento familiar e dívidas",'<form id="householdForm"><div id="householdRows"></div><button id="householdAdd" type="button">Adicionar pessoa</button><button>Salvar família</button></form><form id="debtsForm"><div id="debtRows"></div><label>Pagamento mensal disponível (R$)<input id="debtBudget" inputmode="decimal" placeholder="0,00"></label><button id="debtAdd" type="button">Adicionar dívida</button><button>Salvar dívidas</button></form>');
+ function row(parent,values,defs){
+   const node=document.createElement("div");node.className="form";
+   for(const [key,label,type] of defs){const lab=document.createElement("label"),input=document.createElement("input");lab.textContent=label;input.dataset.field=key;input.value=values[key]??"";input.required=true;input.inputMode=type==="text"?"text":"decimal";lab.append(input);node.append(lab);}
+   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover";remove.onclick=()=>{dirty.add(parent==="householdRows"?"householdForm":parent==="debtRows"?"debtsForm":parent);node.remove();};node.append(remove);el(parent).append(node);
+ }
+ const familyDefs=[["name","Pessoa","text"],["income","Renda mensal (R$)"],["essential","Despesas essenciais (R$)"]];
+ const debtDefs=[["name","Dívida","text"],["balance","Saldo devedor (R$)"],["minimum","Pagamento mínimo (R$)"],["rate","Juros mensais (%)"]];
+ el("householdAdd").onclick=()=>{dirty.add("householdForm");row("householdRows",{},familyDefs);};el("debtAdd").onclick=()=>{dirty.add("debtsForm");row("debtRows",{},debtDefs);};
+ for(const id of ["householdForm","debtsForm"])el(id).addEventListener("input",()=>dirty.add(id));
+ function rows(id){return [...el(id).children].map(node=>Object.fromEntries([...node.querySelectorAll("input")].map(input=>[input.dataset.field,input.value])));}
+ el("householdForm").onsubmit=e=>{e.preventDefault();action(async()=>{if(!confirm("Salvar os valores declarados da família?"))return;await api("domain",{action:"household",confirm:true,members:rows("householdRows").map(p=>({name:p.name,income:amount(p.income),essential:amount(p.essential)}))});dirty.delete("householdForm");});};
+ el("debtsForm").onsubmit=e=>{e.preventDefault();action(async()=>{if(!confirm("Salvar as dívidas e o pagamento mensal declarado?"))return;await api("domain",{action:"debts",confirm:true,budget:amount(el("debtBudget").value),debts:rows("debtRows").map(d=>({name:d.name,balance:amount(d.balance),minimum:amount(d.minimum),monthlyRate:Number(d.rate.replace(",","."))/100}))});dirty.delete("debtsForm");});};
+ section("intel-overview","Prioridade e simulação de metas",'<form id="goalAdvanced" class="form"><label>Nome da meta<input id="goalName" required></label><label>Objetivo (R$)<input id="goalTarget" required inputmode="decimal"></label><label>Aporte mensal previsto (R$)<input id="goalContribution" required inputmode="decimal"></label><label>Prazo<input id="goalDeadline" type="month" required></label><label>Prioridade<select id="goalPriority"><option value="normal">Normal</option><option value="alta">Alta</option><option value="baixa">Baixa</option></select></label><button>Salvar com confirmação</button></form>');
+ el("goalAdvanced").onsubmit=e=>{e.preventDefault();action(async()=>{if(confirm("Salvar a meta no banco privado?"))await api("domain",{action:"goal",confirm:true,rev:latest.rev,name:el("goalName").value,target:amount(el("goalTarget").value),contribution:amount(el("goalContribution").value),deadline:el("goalDeadline").value,priority:el("goalPriority").value});});};
+ section("intel-overview","Pesquisa e monitoramento de preços",'<form id="priceWatchForm" class="form"><label>Produto público<input id="watchProduct" required maxlength="120"></label><label>Preço-alvo (R$)<input id="watchPrice" inputmode="decimal" required></label><label>Intervalo em minutos<input id="watchMinutes" type="number" min="15" max="10080" value="60" required></label><button>Monitorar com confirmação</button></form><div id="priceWatches"></div><form id="manualOffer" class="form"><label>Produto<input id="offerProduct" required></label><label>Loja<input id="offerSource" required></label><label>URL HTTPS<input id="offerUrl" type="url" required></label><label>Preço (R$)<input id="offerPrice" inputmode="decimal" required></label><button>Registrar oferta observada</button></form><div id="observedPrices"></div>');
+ el("priceWatchForm").onsubmit=e=>{e.preventDefault();action(async()=>{if(confirm("Monitorar o nome público do produto no fornecedor configurado?"))await api("market",{confirm:true,product:el("watchProduct").value,maxCents:amount(el("watchPrice").value),minutes:Number(el("watchMinutes").value),paused:false});});};
+ el("manualOffer").onsubmit=e=>{e.preventDefault();action(async()=>{if(confirm("Registrar esta oferta informada por você?"))await api("market",{action:"offer",confirm:true,product:el("offerProduct").value,source:el("offerSource").value,url:el("offerUrl").value,cents:amount(el("offerPrice").value)});});};
+ section("intel-alerts","Preferências de notificações",'<form id="notificationForm" class="form"><label><input id="notificationEnabled" type="checkbox">Ativar avisos locais</label><label>Horário preferido (0–23)<input id="notificationHour" type="number" min="0" max="23" value="9"></label><label>Limite diário<input id="notificationLimit" type="number" min="1" max="100" value="10"></label><button>Salvar preferências</button><button type="button" id="notificationPermission">Permitir avisos do navegador</button></form>');
+ el("notificationPermission").onclick=async()=>{
+   if(!("Notification" in window)){status.textContent="Avisos do navegador indisponíveis neste ambiente.";return;}
+   const permission=await Notification.requestPermission();status.textContent=permission==="granted"?"Avisos locais autorizados.":"O navegador manteve os avisos desativados.";
+ };
+ el("notificationForm").onsubmit=e=>{e.preventDefault();action(async()=>{await api("domain",{action:"notifications",confirm:true,enabled:el("notificationEnabled").checked,hour:Number(el("notificationHour").value),maxDaily:Number(el("notificationLimit").value)});});};
+ section("intel-agents","Recomendações e revisão",'<div id="recommendationDecisions"></div><div id="transferDecisions"></div>');
+ function button(label,fn){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>action(fn);return b;}
+ function render(v){
+   latest=v;
+   if(!notificationLoaded&&v.notificationPrefs){el("notificationEnabled").checked=v.notificationPrefs.enabled;el("notificationHour").value=v.notificationPrefs.hour;el("notificationLimit").value=v.notificationPrefs.maxDaily;notificationLoaded=true;}
+   if(v.notificationPrefs?.enabled&&"Notification" in window&&Notification.permission==="granted"&&(v.notifications||[]).some(n=>!n.sent)){
+     api("notifications/claim",{}).then(result=>{for(const notification of result.notifications)new Notification("Finan-as",{body:"Há um aviso financeiro disponível no aplicativo.",tag:notification.id});}).catch(error=>{status.textContent=error.message;});
+   }
+   if(!ai.contains(document.activeElement)){el("aiProvider").value=v.ai.provider;el("aiModel").value=v.ai.model;el("aiLimit").value=v.ai.dailyLimit;el("aiEnabled").checked=v.ai.enabled;}
+   el("assistantUseAI").disabled=!v.ai.enabled;
+   if(!dirty.has("householdForm")&&!el("householdForm").contains(document.activeElement)){el("householdRows").replaceChildren();for(const p of v.household)row("householdRows",{name:p.name,income:fmtNum(p.income/100),essential:fmtNum(p.essential/100)},familyDefs);}
+   if(!dirty.has("debtsForm")&&!el("debtsForm").contains(document.activeElement)){el("debtRows").replaceChildren();for(const d of v.debts)row("debtRows",{name:d.name,balance:fmtNum(d.balance/100),minimum:fmtNum(d.minimum/100),rate:d.monthlyRate*100},debtDefs);el("debtBudget").value=fmtNum(v.debtBudget/100);}
+   el("reportScheduleList").replaceChildren();
+   for(const schedule of v.reportSchedules){const p=document.createElement("p");p.textContent=({week:"Semanal",month:"Mensal",year:"Anual"}[schedule.period])+" · próxima execução "+schedule.nextRun;p.append(button("Excluir agenda",async()=>{if(confirm("Excluir esta agenda?"))await api("report-schedule",{action:"delete",id:schedule.id,confirm:true});}));el("reportScheduleList").append(p);}
+   el("reportArchiveList").replaceChildren();
+   for(const report of v.reportArchive){const p=document.createElement("p");p.textContent="Relatório "+report.created;p.append(button("Baixar HTML / imprimir PDF",async()=>window.finanDownload("archive-report?id="+encodeURIComponent(report.id),"relatorio.html")));el("reportArchiveList").append(p);}
+   el("priceWatches").replaceChildren();
+   for(const w of v.priceWatches){const p=document.createElement("p");p.textContent=w.product+" · alvo "+BRL.format(w.maxCents/100);p.append(button("Excluir monitoramento",async()=>{if(confirm("Excluir monitoramento?"))await api("market",{action:"delete",id:w.id,confirm:true});}));el("priceWatches").append(p);}
+   el("observedPrices").replaceChildren();
+   for(const p of v.priceHistory.slice(-30).reverse()){const row=document.createElement("p");row.textContent=p.product+" · "+p.source+" · "+BRL.format(p.cents/100)+" · "+p.date;el("observedPrices").append(row);}
+   el("recommendationDecisions").replaceChildren();
+   const job=v.jobs.filter(j=>j.agent===5&&j.status==="concluído").at(-1);
+   for(const r of job?.output?.recommendations||[]){
+     const p=document.createElement("p");p.textContent=r.description+" · potencial mensal "+BRL.format(r.potentialMonthly/100);
+     for(const approved of [true,false])p.append(button(approved?"Aprovar sugestão":"Rejeitar neste contexto",async()=>{await api("feedback",{reference:r.id,approved,context:r.context});await api("run",{agent:5,month:selMonth});}));
+     p.append(button("Proteger categoria",async()=>{if(confirm("Proteger "+r.category+" das próximas sugestões de redução?")){await api("learning",{action:"record",key:"protected:"+r.category,value:true,confirm:true});await api("run",{agent:5,month:selMonth});}}));
+     p.append(button("Simular redução",async()=>{const raw=prompt("Percentual de redução de 0 a 100","10");if(raw===null)return;const result=await api("simulate",{kind:"savings",input:{monthly:r.baseline,percent:Number(raw.replace(",","."))}});status.textContent="Economia simulada de "+BRL.format(result.monthlySaving/100)+" por mês e "+BRL.format(result.annualSaving/100)+" por ano.";status.scrollIntoView({block:"nearest"});}));
+     p.append(button("Criar plano de redução",async()=>{const percent=prompt("Redução mensal pretendida (%)","10");if(percent===null)return;if(confirm("Guardar um plano para reduzir o total desta categoria no mês selecionado, sem alterar lançamentos?"))await api("domain",{action:"savings-plan",confirm:true,category:r.category,month:selMonth,percent:Number(percent.replace(",","."))});}));
+     p.append(button("Registrar resultado observado",async()=>{const month=prompt("Mês fechado do resultado (AAAA-MM)");if(!month)return;const actual=prompt("Despesa real no período (R$)");if(actual===null)return;if(confirm("Todos os dados do período foram importados? A variação observada não comprova causalidade."))await api("savings/outcome",{confirm:true,complete:true,reference:r.id,baselineMonth:Number(r.context),month:Number(month.slice(0,4))*12+Number(month.slice(5,7))-1,actual:amount(actual)});}));
+     el("recommendationDecisions").append(p);
+   }
+   el("transferDecisions").replaceChildren();
+   const audit=v.jobs.filter(j=>j.agent===4&&j.status==="concluído").at(-1);
+   for(const item of [...(audit?.output?.anomalies||[]).map(a=>({reference:a.reference,text:a.description})),...(audit?.output?.duplicateReviews||[]).map(d=>({reference:d.reference,text:"Possível duplicidade de "+d.ids.length+" registros"}))]){
+     const p=document.createElement("p");p.textContent=item.text;
+     p.append(button("Marcar como esperado neste período",async()=>{await api("feedback",{reference:item.reference,approved:false,agent:4,context:String(audit.month??selMonth)});await api("run",{agent:4,month:audit.month??selMonth});}));el("transferDecisions").append(p);
+   }
+   for(const transfer of audit?.output?.transfers||[]){
+     const p=document.createElement("p");p.textContent="Possível transferência própria · "+BRL.format(transfer.cents/100);
+     p.append(button("Confirmar como transferência própria",async()=>{if(confirm("Excluir este par dos totais de receitas e despesas, preservando os registros?"))await api("domain",{action:"audit-transfer",confirm:true,rev:v.rev,ids:transfer.ids});}));el("transferDecisions").append(p);
+   }
+ }
+ section("intel-overview","Mapeamento de importação",'<form id="mappingForm" class="form"><label>Prefixo do arquivo<input id="mappingPrefix" required></label><label>Coluna da data (começa em 1)<input id="mappingDate" type="number" min="1" max="100" required value="1"></label><label>Coluna da descrição<input id="mappingDescription" type="number" min="1" max="100" required value="2"></label><label>Coluna do valor<input id="mappingAmount" type="number" min="1" max="100" required value="3"></label><label><input id="mappingHeader" type="checkbox" checked>Primeira linha é cabeçalho</label><label><input id="mappingInvert" type="checkbox">Inverter sinal dos valores</label><label>Amostra para validar<textarea id="mappingSample" required rows="4"></textarea></label><button>Testar e salvar com confirmação</button></form><p id="mappingPreview" role="status"></p>');
+ el("mappingForm").onsubmit=e=>{e.preventDefault();action(async()=>{
+   const input={confirm:true,prefix:el("mappingPrefix").value,columns:{date:Number(el("mappingDate").value)-1,description:Number(el("mappingDescription").value)-1,amount:Number(el("mappingAmount").value)-1},skipHeader:el("mappingHeader").checked,invert:el("mappingInvert").checked,sample:el("mappingSample").value};
+   const preview=await api("import-mapping",{...input,preview:true});el("mappingPreview").textContent=preview.count+" lançamentos reconhecidos. "+preview.preview.map(i=>i.date+" "+i.description+" "+BRL.format(i.cents/100)).join(" · ");
+   if(confirm("Salvar este mapeamento validado para as próximas importações?"))await api("import-mapping",input);
+ });};
+ section("intel-agents","Conciliação de saldo e fatura",'<form id="balanceForm" class="form"><label>Nome exato do arquivo OFX<input id="balanceFile" required></label><label>Data inicial<input id="balanceStart" type="date" required></label><label>Data final<input id="balanceEnd" type="date" required></label><label>Saldo inicial (R$)<input id="balanceOpening" inputmode="decimal" required></label><label>Saldo final (R$)<input id="balanceClosing" inputmode="decimal" required></label><label><input id="balanceComplete" type="checkbox">Cobertura completa conferida</label><button>Registrar conferência</button></form><form id="invoiceForm" class="form"><label>Nome exato do arquivo da fatura<input id="invoiceFile" required></label><label>Total de compras e créditos esperado (R$)<input id="invoiceTotal" inputmode="decimal" required></label><button>Conferir fatura no mês selecionado</button></form>');
+ el("balanceForm").onsubmit=e=>{e.preventDefault();action(async()=>{await api("domain",{action:"balance",confirm:true,file:el("balanceFile").value,start:el("balanceStart").value,end:el("balanceEnd").value,opening:amount(el("balanceOpening").value),closing:amount(el("balanceClosing").value),complete:el("balanceComplete").checked});await api("run",{agent:4,month:selMonth});});};
+ el("invoiceForm").onsubmit=e=>{e.preventDefault();action(async()=>{await api("domain",{action:"invoice",confirm:true,file:el("invoiceFile").value,month:selMonth,cents:amount(el("invoiceTotal").value)});await api("run",{agent:4,month:selMonth});});};
+ section("intel-overview","Agendas de relatórios",'<form id="reportScheduleForm" class="form"><label>Periodicidade<select id="reportSchedulePeriod"><option value="week">Semanal</option><option value="month">Mensal</option><option value="year">Anual</option></select></label><label>Categoria opcional<input id="reportScheduleCategory"></label><button>Ativar agenda local</button></form><div id="reportScheduleList"></div><div id="reportArchiveList"></div>');
+ el("reportScheduleForm").onsubmit=e=>{e.preventDefault();action(async()=>{if(confirm("Gerar relatórios automaticamente no cofre privado, sem envio externo?"))await api("report-schedule",{confirm:true,period:el("reportSchedulePeriod").value,category:el("reportScheduleCategory").value});});};
+ section("intel-overview","Conferência de períodos",'<p>Confirme a cobertura completa somente após conferir todos os extratos e lançamentos do período.</p><form id="closePeriodForm" class="form"><label>Mês fechado<input id="closePeriodMonth" type="month" required></label><label><input id="closePeriodComplete" type="checkbox" required>Todos os registros foram conferidos</label><button>Registrar período fechado</button></form>');
+ el("closePeriodForm").onsubmit=e=>{e.preventDefault();action(async()=>{const month=el("closePeriodMonth").value;if(confirm("Registrar a cobertura completa deste período?"))await api("domain",{action:"close-period",confirm:true,complete:el("closePeriodComplete").checked,month:Number(month.slice(0,4))*12+Number(month.slice(5,7))-1});});};
+ section("intel-overview","Comparação do custo total de compra",'<p>Informe custos confirmados de cada oferta. O consumo energético é uma hipótese para o período escolhido.</p><form id="ownershipForm"><div id="ownershipRows"></div><button type="button" id="ownershipAdd">Adicionar oferta</button><button>Comparar custos locais</button></form><div id="ownershipResult" role="status"></div>');
+ const ownershipDefs=[["name","Oferta / loja","text"],["cents","Preço (R$)"],["shipping","Frete (R$)"],["fees","Taxas (R$)"],["monthlyKwh","Consumo mensal (kWh)"],["tariff","Tarifa (R$/kWh)"],["months","Meses"]];
+ function addOwnership(){if(el("ownershipRows").children.length<20)row("ownershipRows",{},ownershipDefs);}
+ el("ownershipAdd").onclick=addOwnership;addOwnership();addOwnership();
+ el("ownershipForm").onsubmit=e=>{e.preventDefault();action(async()=>{
+   const input=rows("ownershipRows").map(r=>({name:r.name,cents:amount(r.cents),shipping:amount(r.shipping),fees:amount(r.fees),monthlyKwh:Number(r.monthlyKwh.replace(",",".")),tariffCents:amount(r.tariff),months:Number(r.months)}));
+   const compared=await api("simulate",{kind:"prices",input});el("ownershipResult").replaceChildren();
+   for(const offer of compared){const p=document.createElement("p");p.textContent=offer.name+" · custo total "+BRL.format(offer.total/100);el("ownershipResult").append(p);}
+ });};
+ section("intel-learning","Parâmetros de calibração",'<form id="calibrationSettings" class="form"><label>Amostra mínima<input id="calibrationSamples" type="number" min="6" max="60" value="6" required></label><label>Ajuste máximo em reais<input id="calibrationLimit" inputmode="decimal" value="500,00" required></label><button>Salvar limites de aprendizagem</button></form>');
+ el("calibrationSettings").onsubmit=e=>{e.preventDefault();action(async()=>{await api("learning",{action:"settings",minimumSamples:Number(el("calibrationSamples").value),adjustmentLimit:amount(el("calibrationLimit").value)});});};
+ window.addEventListener("finan:status",event=>render(event.detail));
 })();
 
 </script>

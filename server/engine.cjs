@@ -5,15 +5,27 @@ const cents = n => Math.round((n || 0)*100);
 function initial() {
   return {schema:1,rev:0,state:core.blank(),jobs:[],files:{},lastImport:null,drive:{enabled:false,failures:0,nextRetry:0},learning:{paused:false,mode:"híbrido",events:[],knowledge:[],cursor:0},agents:names.map((name,i)=>({id:i+1,name,paused:false,last:null})),alerts:[]};
 }
-function analyze(v,id,month) {
+function analyzeBase(v,id,month) {
   const m = Number.isInteger(month)?month:core.monthIndex(new Date());
   const s = core.snapshot(v.state,m);
   const list = s.items.filter(i=>!i.ign && i.m<=m && i.mEnd>=m);
   const total = type => list.filter(i=>(i.tipo==="Entrada")===type).reduce((a,i)=>a+cents(i.val),0);
   const summary = {month:m,income:total(true),expenses:total(false),source:"Lançamentos importados e manuais",lastImport:v.lastImport};
   switch(id) {
-    case 1: return {...summary,balance:summary.income-summary.expenses};
-    case 3: return {review:list.filter(i=>["padrao","palpite"].includes(i.how)&&!i.edited).map(i=>({id:i.id,description:i.desc,category:i.cat,confidence:i.how==="palpite"?0.5:0}))};
+    case 1: return {...summary,balance:summary.income-summary.expenses,knowledgeUsed:require("./knowledge.cjs").evidence(v,1),plan:[12,4,7,6,5,8,9].map(agent=>({agent,paused:!!v.agents?.find(a=>a.id===agent)?.paused})),quality:{evaluated:(v.jobs||[]).filter(j=>j.status==="concluído").length,failed:(v.jobs||[]).filter(j=>j.status==="erro").length},system:{pending:(v.jobs||[]).filter(j=>["fila","executando"].includes(j.status)).length,errors:(v.jobs||[]).filter(j=>j.status==="erro").length}};
+    case 3: {
+      const rules=require("./knowledge.cjs").relevant(v,3).filter(k=>k.key.startsWith("category:"));
+      const merchants=new Map();
+      for(const i of s.items.filter(i=>!i.ign&&i.m<=m&&i.N<=1)){const key=core.merchant(i.desc);const observations=merchants.get(key)||[];observations.push({month:i.m,cents:cents(i.val)});merchants.set(key,observations);}
+      const pattern=i=>{const rows=merchants.get(core.merchant(i.desc))||[],months=new Set(rows.map(r=>r.month)).size,values=rows.map(r=>r.cents),average=values.length?values.reduce((a,b)=>a+b,0)/values.length:0;return {months,variationCoefficient:average?Math.sqrt(values.reduce((a,n)=>a+(n-average)**2,0)/values.length)/average:null};};
+      const classified=list.map(i=>({id:i.id,merchant:core.merchant(i.desc),flow:i.tipo==="Entrada"?"receita":"despesa",payment:/\bpix\b/i.test(i.desc)?"Pix":i.meio||i.cardKey,
+        frequency:pattern(i).months>=3?(pattern(i).variationCoefficient<=0.1?"fixa observada":"recorrente variável"):i.N>1?"parcelada":"variável ou histórico insuficiente",person:(v.state.cartoes[i.cardKey]||{}).resp||null,
+        pattern:pattern(i),household:(v.state.cartoes[i.cardKey]||{}).resp?"responsável declarado":"sem responsável declarado",category:i.cat,confidence:i.edited||i.how==="regra"?1:i.how==="palavra"?0.8:i.how==="palpite"?0.5:0}));
+      return {classified,review:list.filter(i=>["padrao","palpite"].includes(i.how)&&!i.edited).map(i=>{
+        const learned=rules.find(k=>i.desc.toLowerCase().includes((k.value?.merchant||k.key.slice(9)).toLowerCase()));
+        return {id:i.id,description:i.desc,category:i.cat,suggested:learned?.value?.target||null,confidence:learned?learned.confidence:i.how==="palpite"?0.5:0,evidence:learned?.evidence||[]};
+      })};
+    }
     case 4: {
       const auditList=s.rawItems.filter(i=>!i.ign&&i.m<=m&&i.mEnd>=m);
       const groups=new Map();
@@ -40,47 +52,34 @@ function analyze(v,id,month) {
         }
         if(transfers.length>=100)break;
       }
-      return {duplicates:[...groups.values()].filter(g=>g.length>1),anomalies,transfers,refunds:s.items.filter(i=>i.est).map(i=>({id:i.id,status:i.est})),errors:s.info.filter(i=>i.erro),action:"Revisar suspeitas antes de alterar registros"};
+      const suspectedDuplicates=[...groups.values()].filter(g=>g.length>1).map(ids=>({ids,reference:"duplicate:"+require("node:crypto").createHash("sha256").update(JSON.stringify(ids)).digest("hex")}));
+      const filteredDuplicates=suspectedDuplicates.filter(group=>!require("./knowledge.cjs").rejected(v,group.reference,String(m)));
+      const filteredAnomalies=anomalies.map(item=>({...item,reference:"anomaly:"+require("node:crypto").createHash("sha256").update(item.id).digest("hex")})).filter(item=>!require("./knowledge.cjs").rejected(v,item.reference,String(m)));
+      return {...require("./audit.cjs").checks(v,s,m),duplicateReviews:filteredDuplicates,duplicates:filteredDuplicates.map(g=>g.ids),anomalies:filteredAnomalies,suppressed:suspectedDuplicates.length-filteredDuplicates.length+anomalies.length-filteredAnomalies.length,transfers,refunds:s.items.filter(i=>i.est).map(i=>({id:i.id,status:i.est})),fees:auditList.filter(i=>/juros|multa|tarifa|anuidade|encargo|iof/i.test(i.desc)).map(i=>({id:i.id,description:i.desc,cents:cents(i.val)})),errors:s.info.filter(i=>i.erro),action:"Revisar suspeitas antes de alterar registros"};
     }
-    case 5: {
-      const protectedCategories=(v.learning?.knowledge||[]).filter(k=>k.status==="ativo"&&k.explicit&&k.key.startsWith("protected:")&&k.value===true).map(k=>k.key.slice(10));
-      const allowed=row=>!protectedCategories.includes(row.cat);
-      return {protectedCategories,subscriptions:s.economy.ass.filter(allowed),smallPurchases:s.economy.peq.filter(allowed),increases:s.economy.subiu.filter(allowed),avoidable:s.economy.evit.filter(allowed).map(i=>({description:i.desc,cents:cents(i.val)}))};}
-    case 6: {
-      const today=require("./calendar.cjs").dateToday();
-      const current=Number(today.slice(0,4))*12+Number(today.slice(5,7))-1;
-      const days=new Date(Math.floor(m/12),m%12+1,0).getDate();
-      const remainingDays=m===current?days-Number(today.slice(-2))+1:days;
-      const available=cents(s.budget.base)-total(false);
-      return {base:cents(s.budget.base),remaining:available,dailyLimit:Math.max(0,Math.floor(available/remainingDays)),groups:Object.fromEntries(Object.entries(s.budget.v).map(([k,v])=>[k,cents(v)])),percentages:s.budget.P,limits:v.state.orc||{},coverage:"Disponibilidade calculada com a renda informada ou importada e os gastos conhecidos."};
-    }
-    case 7: {
-      const history=[m-3,m-2,m-1].map(month=>{
-        const entries=s.items.filter(i=>!i.ign&&i.m===month);
-        return {month,count:entries.length,expenses:entries.filter(i=>i.tipo!=="Entrada").reduce((sum,i)=>sum+cents(i.val),0),income:entries.filter(i=>i.tipo==="Entrada").reduce((sum,i)=>sum+cents(i.val),0)};
-      });
-      const complete=history.every(row=>row.count>0);
-      const average=complete?Math.round(history.reduce((sum,row)=>sum+row.expenses,0)/3):null;
-      const observedIncome=complete&&history.some(row=>row.income>0)?Math.round(history.reduce((sum,row)=>sum+row.income,0)/3):null;
-      return {history,projection:Array.from({length:12},(_,n)=>{
-        const committed=s.items.filter(i=>!i.ign&&i.tipo!=="Entrada"&&i.m<=m+n+1&&i.mEnd>=m+n+1).reduce((a,i)=>a+cents(i.val),0);
-        const estimated=average===null?null:Math.max(committed,average);
-        return {month:m+n+1,committed,estimatedExpenses:estimated,income:observedIncome,optimistic:estimated===null?null:Math.max(committed,Math.round(estimated*0.9)),conservative:estimated===null?null:Math.round(estimated*1.1),remaining:estimated===null||observedIncome===null?null:observedIncome-estimated};
-      }),coverage:"Parcelas conhecidas e cenários heurísticos de despesas com variação de 10%, quando existem três meses de histórico. Receitas ausentes e cobertura incompleta são lacunas. Não representa saldo bancário disponível."};
-    }
+    case 5: return require("./insights.cjs").economy(v,s,m);
+    case 6: return require("./insights.cjs").planning(v,s,m);
+    case 7: return require("./forecast.cjs").project(v,m);
     case 8: {
       const previous=core.snapshot(v.state,m-1);
       const types=new Map();
       for(const holding of s.holdings)types.set(holding.type,(types.get(holding.type)||0)+cents(holding.val));
+      const positive=s.holdings.filter(h=>h.val>0),positiveTotal=positive.reduce((sum,h)=>sum+cents(h.val),0);
+      const concentration=positive.map(h=>({name:h.name,percentage:positiveTotal?Math.round(cents(h.val)/positiveTotal*10000)/100:null})).sort((a,b)=>b.percentage-a.percentage);
+      const liquidity=s.holdings.map(h=>({name:h.name,liquidityDays:h.liquidityDays,maturity:h.maturity,declaredRisk:h.declaredRisk}));
       const total=cents(s.investments),before=cents(previous.investments),contributions=cents(s.contributions);
-      return {total,contributions,variation:total-before,estimatedReturn:total-before-contributions,distribution:[...types].map(([type,value])=>({type,cents:value,percentage:total?Math.round(value/total*10000)/100:null})),holdings:s.holdings,limitation:"Variação calculada pelos valores informados. O rendimento estimado exige conferir aportes, resgates, taxas e cobertura. Impostos exigem dados e regras verificados."};
+      return {preferences:require("./knowledge.cjs").relevant(v,8).map(k=>({key:k.key,value:k.value})),total,contributions,concentration,liquidity,concentrationIndex:positiveTotal?positive.reduce((sum,h)=>sum+(cents(h.val)/positiveTotal)**2,0):null,variation:total-before,estimatedReturn:total-before-contributions,distribution:[...types].map(([type,value])=>({type,cents:value,percentage:total?Math.round(value/total*10000)/100:null})),holdings:s.holdings,limitation:"Variação calculada pelos valores informados. O rendimento estimado exige conferir aportes, resgates, taxas e cobertura. Impostos exigem dados e regras verificados."};
     }
-    case 9: return {goals:Object.entries(v.state.alvos||{}).map(([name,g])=>{const saved=s.holdings.filter(i=>i.goal===name).reduce((a,i)=>a+cents(i.val),0);return {name,target:cents(g.alvo),saved,remaining:Math.max(0,cents(g.alvo)-saved),deadline:g.prazo||null,monthlyContribution:g.prazo?Math.ceil(Math.max(0,cents(g.alvo)-saved)/Math.max(1,Number(g.prazo.slice(0,4))*12+Number(g.prazo.slice(5,7))-1-m)):null};})};
-    case 10: return {status:"indisponível",reason:"Consulta pública de preços ainda não integrada."};
+    case 9: return require("./insights.cjs").goals(v,s,m);
+    case 10: return {history:v.priceHistory||[],watches:v.priceWatches||[],coverage:"Histórico observado e ofertas informadas. Use executar para uma consulta pública."};
     case 11: return {...summary,categories:Object.entries(list.filter(i=>i.tipo!=="Entrada").reduce((a,i)=>{a[i.cat]=(a[i.cat]||0)+cents(i.val);return a;},{})).map(([name,cents])=>({name,cents}))};
     case 12: return {alerts:require("./calendar.cjs").alerts(v)};
     default: throw Error("Agente inválido.");
   }
+}
+function analyze(v,id,month){
+  const output=analyzeBase(v,id,month);
+  return {...output,knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
 }
 function createEngine(store) {
   const active=new Map();
@@ -107,6 +106,7 @@ function createEngine(store) {
     try{
       await new Promise(resolve=>setImmediate(resolve));
       if(controller.signal.aborted)throw Error("Tarefa cancelada.");
+      const started=Date.now();
       let v=store.read();
       const custom=job.customId?v.custom.find(c=>c.id===job.customId):null;
       if(job.customId&&!custom)throw Error("Agente personalizado excluído.");
@@ -114,28 +114,46 @@ function createEngine(store) {
         const snapshot=core.snapshot(v.state,job.month);
         v={...v,state:{...v.state,arquivos:[],edicoes:{},manuais:snapshot.items.filter(i=>!i.ign&&i.cat===custom.category).map(i=>({id:i.id,date:core.isoD(i.date),desc:i.desc,val:i.val,cat:i.cat,sub:i.sub,tipo:i.tipo,meio:i.cardKey,parc:i.N}))}};
       }
-      const output=job.agent===2?await require("./drive.cjs").sync(store,controller.signal):job.agent===10?await require("./prices.cjs").research(job.product,controller.signal):analyze(v,job.agent,job.month);
+      let output=job.agent===2?await require("./drive.cjs").sync(store,controller.signal):job.agent===10?await require("./prices.cjs").research(job.product,controller.signal):analyze(v,job.agent,job.month);
+      output={...output,knowledgeUsed:require("./knowledge.cjs").evidence(v,job.agent)};
       if(controller.signal.aborted)return;
+      const quality=require("./audit.cjs").validateOutput(output);if(!quality.valid)throw Error("A saída do agente exige revisão: "+quality.issues[0]);
       store.update(v=>{
+        if(job.agent===11)output.archive=require("./report-schedule.cjs").archive(v,job.month??core.monthIndex(new Date()),job.report||{});
+        if(job.agent===5){
+          v.recommendations||=[];
+          for(const recommendation of output.recommendations||[])if(!v.recommendations.some(r=>r.id===recommendation.id&&r.context===recommendation.context))v.recommendations.push({...recommendation,created:new Date().toISOString(),lastImport:v.lastImport});
+          v.recommendations=v.recommendations.slice(-1000);
+        }
+        if(job.agent===10){
+          output=require("./market.cjs").record(v,output);
+          for(const watch of v.priceWatches||[])if(watch.product===job.product){
+            const offer=output.offers.find(o=>o.cents<=watch.maxCents);
+            if(offer){v.alerts=v.alerts.filter(a=>a.id!=="price:"+watch.id);v.alerts.push({id:"price:"+watch.id,message:"Preço-alvo encontrado para "+watch.product,date:output.date,priority:"normal",source:offer.source});}
+          }
+        }
         Object.assign(v.jobs.find(j=>j.id===job.id),{status:"concluído",output,finished:new Date().toISOString()});
-        v.agents.find(a=>a.id===job.agent).last=new Date().toISOString();
+        const profile=v.agents.find(a=>a.id===job.agent);
+        profile.last=new Date().toISOString();profile.metrics||={completed:0,totalMs:0};profile.metrics.completed++;profile.metrics.totalMs+=Date.now()-started;
         if(custom){const c=v.custom.find(c=>c.id===custom.id);if(c)c.last=Date.now();}
-        if(job.agent===12)v.alerts=output.alerts;
+        if(job.agent===12)v.alerts=[...v.alerts.filter(a=>a.id.startsWith("price:")), ...output.alerts];
       });
-      if(job.agent===2){enqueue(3,job.month);enqueue(4,job.month);}
+      if(job.agent===2){for(const next of [3,4])if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
+      if(job.agent===1&&!job.customId){for(const next of [12,4,7,6,5,8,9])if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
     }catch(error){
       store.update(v=>Object.assign(v.jobs.find(j=>j.id===job.id),{status:controller.signal.aborted?"cancelado":"erro",error:error.message}));
     }
   }
-  function enqueue(agent,month,customId,product){
+  function enqueue(agent,month,customId,product,report){
+    if(report&&(agent!==11||!["month","week","year","custom"].includes(report.period)))throw Error("Agenda de relatório inválida.");
     if(agent===10)product=require("./prices.cjs").productName(product);
     if(!Number.isInteger(agent)||agent<1||agent>12)throw Error("Agente inválido.");
     if(month!==undefined&&(!Number.isInteger(month)||month<22800||month>26400))throw Error("Mês inválido.");
     const id=store.update(v=>{
       if(v.agents[agent-1].paused)throw Error("Agente pausado.");
-      const previous=v.jobs.find(j=>j.agent===agent&&j.month===month&&j.customId===customId&&j.product===product&&["fila","executando"].includes(j.status));
+      const previous=v.jobs.find(j=>j.agent===agent&&j.month===month&&j.customId===customId&&j.product===product&&JSON.stringify(j.report||{})===JSON.stringify(report||{})&&["fila","executando"].includes(j.status));
       if(previous)return previous.id;
-      const job={id:randomUUID(),agent,month,customId,product,status:"fila",created:new Date().toISOString()};
+      const job={id:randomUUID(),agent,month,customId,product,report,status:"fila",created:new Date().toISOString()};
       const pending=v.jobs.filter(j=>["fila","executando"].includes(j.status));
       if(pending.length>=50)throw Error("A fila atingiu o limite de 50 tarefas.");
       v.jobs=[...v.jobs.filter(j=>!["fila","executando"].includes(j.status)).slice(-100),...pending,job];
@@ -147,14 +165,27 @@ function createEngine(store) {
     store.update(v=>{const job=v.jobs.find(j=>j.id===id);if(!job)throw Error("Tarefa ausente.");if(!["fila","executando"].includes(job.status))return;job.status="cancelado";});
     active.get(id)?.abort();
   }
+  function tryEnqueue(...args){
+    try{return enqueue(...args);}
+    catch(error){store.update(v=>{v.schedulerError=error.message;});return null;}
+  }
   function tick(){
+    store.update(current=>require("./calendar.cjs").deliver(current));
     const v=store.read(),now=Date.now();
     for(const agent of v.agents){
       if(agent.paused||agent.id===10||agent.id===2)continue;
-      const minutes=agent.minutes||(agent.id===12?1440:0);
-      if(minutes&&now-Date.parse(agent.last||"1970-01-01")>=minutes*60000)enqueue(agent.id);
+      const minutes=agent.minutes??(agent.id===12?1440:0);
+      if(minutes&&now-Date.parse(agent.last||"1970-01-01")>=minutes*60000)tryEnqueue(agent.id);
     }
-    for(const c of v.custom)if(!c.paused&&c.minutes&&now-(c.last||0)>=c.minutes*60000&&!v.agents[c.task-1].paused)enqueue(c.task,undefined,c.id);
+    for(const schedule of v.reportSchedules||[])if(!schedule.paused&&!v.agents[10].paused&&Date.parse(schedule.nextRun)<=now){
+      const scheduled=tryEnqueue(11,undefined,undefined,undefined,{period:schedule.period,category:schedule.category});
+      if(scheduled)store.update(current=>{const row=current.reportSchedules.find(r=>r.id===schedule.id);if(row)row.nextRun=require("./report-schedule.cjs").next(row.period);});
+    }
+    for(const watch of v.priceWatches||[])if(!watch.paused&&!v.agents[9].paused&&now-watch.lastAttempt>=watch.minutes*60000){
+      const scheduled=tryEnqueue(10,undefined,undefined,watch.product);
+      if(scheduled)store.update(current=>{const row=current.priceWatches.find(w=>w.id===watch.id);if(row)row.lastAttempt=now;});
+    }
+    for(const c of v.custom)if(!c.paused&&c.minutes&&now-(c.last||0)>=c.minutes*60000&&!v.agents[c.task-1].paused)tryEnqueue(c.task,undefined,c.id);
     drain();
   }
   return {enqueue,cancel,tick};

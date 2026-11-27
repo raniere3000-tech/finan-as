@@ -2,7 +2,7 @@
 
 Página única (HTML) que lê as faturas do cartão de crédito e os seus lançamentos de Pix e boletos, organiza tudo por categoria e mostra como você está no método 50/30/20.
 
-Roda inteira no navegador: os arquivos são lidos no seu computador e **nada é enviado para servidor nenhum**.
+O modo offline processa arquivos no navegador. O servidor local opcional guarda a cópia confirmada pelo usuário em cofre criptografado e executa agentes e automações. As integrações externas exigem configuração e consentimento.
 
 ## Como funciona
 
@@ -56,7 +56,7 @@ npm test              # build + teste no computador e no celular
 
 Detalhes de arquitetura, regras do domínio e convenções: [CLAUDE.md](CLAUDE.md). Histórico das decisões: [docs/HISTORICO.md](docs/HISTORICO.md).
 
-## Servidor local Finan-as 3.0 em desenvolvimento
+## Servidor local Finan-as 3.4.0
 
 Requer Node.js 24 ou superior e Python 3 para montar a interface.
 
@@ -138,8 +138,8 @@ filtro de categoria. Nenhum código fornecido pelo usuário é executado.
 A aprendizagem recebe eventos de importação, correções de regras, metas e
 conversas autorizadas. As fontes e os modos imediato, diário e híbrido são
 configuráveis. Previsões congeladas podem receber resultados de períodos
-fechados e completos. A calibração usa seis amostras, com quatro para ajuste
-e duas posteriores para validação, preservando o parâmetro anterior quando
+fechados e completos. A calibração usa no mínimo seis amostras (limite configurável), com quatro para ajuste
+e duas posteriores para validação na configuração inicial, preservando o parâmetro anterior quando
 a comparação não melhora. A aprovação de uma sugestão não registra economia
 como comprovada.
 
@@ -171,7 +171,7 @@ permanece ausente até ser declarado.
 A navegação móvel oferece Início, Finanças, + Lançar, Inteligência e Mais.
 O desktop usa menu lateral. Inteligência organiza Visão geral, Agentes, Alertas e Aprendizagem em subabas. Lançamento por texto exige prévia e confirmação.
 O assistente usa o avatar original da Capi. A opção de ocultar Capi também
-oculta o avatar. Open Finance, IA externa, voz e foto permanecem desativados.
+oculta o avatar. Open Finance, voz e foto permanecem desativados. OpenAI e Gemini são opcionais, desligados inicialmente e dependem de consentimento e chave privada no cofre.
 
 A pesquisa pública consulta somente o nome do produto no fornecedor Mercado
 Livre. A disponibilidade depende da API pública, que pode recusar acesso.
@@ -192,19 +192,59 @@ suspensão, recuperação no aparelho e coexistência com o EstúdioClip continu
 dependendo de teste no Termux. O serviço usa diretório, porta, banco e chaves
 próprios. Não altera processos ou arquivos do EstúdioClip.
 
-A entrega ainda exige complementos para cobrir todo o catálogo de habilidades.
-Os simuladores incluem juros compostos, inflação, quitação por menor saldo
-ou maior taxa, compra à vista/parcelada e cenário de orçamento base zero.
-As taxas são hipóteses informadas pelo usuário. As análises acrescentam
-distribuição patrimonial, variação, anomalias e possíveis transferências a
-revisar. O calendário inclui vencimentos próximos, fechamento, limites,
-atualização de extratos e lembretes pessoais. Nenhuma suspeita exclui dados.
+Os 12 perfis compartilham um motor e funções executáveis para orquestração,
+importação com mapeamento validado e preservação de correções, classificação
+adaptativa, auditoria, economia, orçamento familiar e dívidas, fluxo de caixa,
+investimentos, metas, preços, relatórios e calendário. As skills próprias são
+atribuídas a essas funções; as referências externas foram substituídas pelo
+reaproveitamento local. Não há instaladores remotos nem um processo por agente.
 
-Continuam pendentes a validação real de permissões e revogação do Google,
-o aceite no Termux e a cobertura integral das competências, incluindo
-regras tributárias brasileiras verificadas. A comparação de preços foi testada com
-respostas sintéticas. A calibração depende de resultados completos confirmados
-pelo usuário e permanece uma estimativa.
+A previsão do A7 consulta o mesmo parâmetro calibrado das previsões congeladas.
+Sazonalidade exige dois anos correspondentes. As projeções indicam cobertura,
+cenários e encerramento de parcelas. Limites históricos e ajustes por resultados
+são propostas para confirmação. Metas incluem prioridade, reserva, capacidade
+mensal e antecipação. Preferências reconhecidas em conversas podem ser guardadas
+após confirmação; o assistente combina análises e mantém contexto de período.
+
+O Learning Engine implementa as 20 competências em funções compartilhadas e seis
+tipos de memória, com fontes configuráveis, consolidação diária, escopo por agente,
+confiança, evidências, validade, conflitos, versões e reversão. A exclusão remove
+derivados e bloqueia reaprendizagem da chave por hash. Rejeições suprimem sugestões
+no mesmo contexto por 30 dias; uma aprovação posterior substitui a rejeição.
+Economia observada é comparada com a referência congelada e não prova causalidade.
+Planos de redução usam o total real da categoria e permitem acompanhar o valor
+pretendido sem gamificação. Conflitos de memória podem ser resolvidos explicitamente
+e a preferência substituída continua disponível para reversão.
+
+A IA externa recebe apenas palavras de intenção de uma lista permitida, nunca
+valores, nomes, memória ou a pergunta integral. Ela pode selecionar análises
+permitidas; cálculos e respostas financeiras continuam no motor local. Há limite
+diário, tempo máximo, revogação e retorno ao modo local em falhas. As credenciais
+ficam no payload criptografado e não são devolvidas ao painel.
+
+Os simuladores incluem juros compostos, retorno nominal/real, inflação, comparação
+com indicador informado, quitação por menor saldo ou maior taxa, compra à vista ou
+parcelada, cortes de despesas, orçamento base zero e custo total com energia,
+frete e taxas. Tributos estimados: IR regressivo e IOF para CDB/Tesouro, isenção
+LCI/LCA de pessoa física residente e apuração mensal simplificada de ações,
+ETFs de renda variável e FII domésticos. A regra verificada cobre 2026; outro ano
+exige atualizar as regras. Sem ordens, DARF, exterior ou compensação cruzada.
+Fontes e escopo acompanham cada cálculo em `server/investments.cjs`:
+[Receita Federal](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026)
+e [CVM](https://www.gov.br/investidor/pt-br/educacional/publicacoes-educacionais/livros-cvm/livro-top-planejamento-financeiro-pessoal/).
+
+Pesquisa pública e ofertas informadas por diferentes lojas alimentam histórico,
+monitoramento, reduções observadas e capacidade de compra calculada localmente.
+Relatórios semanais, mensais, anuais e personalizados incluem comparação e evolução
+patrimonial, HTML imprimível/PDF, CSV e XLSX, agendas e arquivo privado. Notificações
+respeitam consentimento, horário e limite diário, com mensagem genérica no navegador.
+Lembretes mensais vencidos continuam pendentes até confirmação de conclusão.
+
+Continuam para validação real: permissões, escopo e revogação do Google, instalação,
+criptografia e recuperação no Android, suspensão e coexistência com o EstúdioClip.
+Os adaptadores foram testados com dados sintéticos; isso não aprova uso de dados
+pessoais. As APIs públicas de preço e provedores opcionais dependem da disponibilidade
+e configuração de cada serviço. O navegador mantém o modo offline existente.
 
 Testes
 
@@ -213,6 +253,7 @@ npm run test:server
 CHROME_PATH=/caminho/do/chromium npm test
 CHROME_PATH=/caminho/do/chromium node tests/features.cjs
 CHROME_PATH=/caminho/do/chromium node tests/server-ui.cjs
+CHROME_PATH=/caminho/do/chromium node tests/completion-ui.cjs
 ```
 
 Os testes visuais e funcionais foram executados em 390 px e 1280 px com

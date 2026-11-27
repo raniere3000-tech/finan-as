@@ -129,7 +129,9 @@ async function sync(store, signal) {
           counts.repetido++;
           continue;
         }
-        const file = await inWorker(content,origin.name,signal);
+        let file = await inWorker(content,origin.name,signal);
+        const mapping=(store.read().importMappings||[]).find(m=>origin.name.startsWith(m.prefix));
+        if(mapping)file=require("./import-mapping.cjs").apply(file,mapping);
         if (signal.aborted || !store.read().drive.enabled) throw Error("Sincronização cancelada.");
         const result = store.update(v=>reconcile(v,origin,hash,file,new Date().toISOString()));
         counts[result]++;

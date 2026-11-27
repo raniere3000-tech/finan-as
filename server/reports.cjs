@@ -1,7 +1,7 @@
 const {analyze}=require("./engine.cjs");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function report(v,month,format,period="month",start){
- if(!["month","year","week"].includes(period))throw Error("Período inválido.");
+function report(v,month,format,period="month",start,options={}){
+ if(!["month","year","week","custom"].includes(period))throw Error("Período inválido.");
  let data=analyze(v,11,month),periodLabel=Math.floor(month/12)+"-"+String(month%12+1).padStart(2,"0");
  let coverage="Inclui parcelas conhecidas projetadas no período.";
  if(period==="year"){
@@ -26,10 +26,39 @@ function report(v,month,format,period="month",start){
    periodLabel=start+" até "+new Date(date.getTime()+6*86400000).toISOString().slice(0,10);
    coverage="Lançamentos com data no intervalo. Projeções de parcelas futuras excluídas.";
  }
- const rows=[["Período",periodLabel],["Receitas (centavos)",data.income],["Despesas (centavos)",data.expenses],["Cobertura",coverage],...data.categories.map(c=>[c.name,c.cents])];
+ if(period==="custom"||options.category||options.person){
+   const core=require("./core.cjs"),snapshot=core.snapshot(v.state,month);
+   let selected=snapshot.items.filter(i=>!i.ign);
+   if(options.category)selected=selected.filter(i=>i.cat===options.category||i.sub===options.category);
+   if(options.person)selected=selected.filter(i=>(v.state.cartoes[i.cardKey]||{}).resp===options.person);
+   if(period==="custom"){
+     if(!require("./calendar.cjs").validDate(start)||!require("./calendar.cjs").validDate(options.end)||start>options.end)throw Error("Intervalo de relatório inválido.");
+     selected=selected.filter(i=>core.isoD(i.date)>=start&&core.isoD(i.date)<=options.end);
+     periodLabel=start+" até "+options.end;
+     coverage="Lançamentos datados no intervalo e filtros escolhidos. Parcelas futuras excluídas.";
+   }else{
+     if(period==="week"){
+       const end=new Date(Date.parse(start+"T12:00:00Z")+7*86400000).toISOString().slice(0,10);
+       selected=selected.filter(i=>core.isoD(i.date)>=start&&core.isoD(i.date)<end);
+     }else{
+       const first=period==="year"?Math.floor(month/12)*12:month,last=period==="year"?first+11:month;
+       selected=selected.flatMap(i=>Array.from({length:last-first+1},(_,n)=>first+n).filter(m=>i.m<=m&&i.mEnd>=m).map(m=>({...i,reportMonth:m})));
+     }
+   }
+   const cats=new Map();
+   for(const item of selected.filter(i=>i.tipo!=="Entrada"))cats.set(item.cat,(cats.get(item.cat)||0)+Math.round(item.val*100));
+   data={...data,income:selected.filter(i=>i.tipo==="Entrada").reduce((s,i)=>s+Math.round(i.val*100),0),expenses:selected.filter(i=>i.tipo!=="Entrada").reduce((s,i)=>s+Math.round(i.val*100),0),categories:[...cats].map(([name,cents])=>({name,cents}))};
+ }
+ const core=require("./core.cjs"),prior=analyze(v,11,month-1);
+ const evolution=Array.from({length:12},(_,n)=>{const m=month-11+n,s=core.snapshot(v.state,m);return {month:Math.floor(m/12)+"-"+String(m%12+1).padStart(2,"0"),assets:Math.round(s.investments*100)};});
+ const rows=[["Período",periodLabel],["Receitas (centavos)",data.income],["Despesas (centavos)",data.expenses],["Diferença receitas e despesas (centavos)",data.income-data.expenses],["Cobertura",coverage],...data.categories.map(c=>[c.name,c.cents])];
+ if(period==="month"&&!options.category&&!options.person)rows.push(["Despesas no mês anterior (centavos)",prior.expenses],["Variação mensal das despesas (centavos)",data.expenses-prior.expenses]);
+ rows.push(["Evolução patrimonial · valores cadastrados, sem avaliação de mercado","centavos"],...evolution.map(p=>[p.month,p.assets]));
  if(format==="xlsx"){const x=require("xlsx"),wb=x.utils.book_new();x.utils.book_append_sheet(wb,x.utils.aoa_to_sheet(rows),"Resumo");return {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",bytes:x.write(wb,{type:"buffer",bookType:"xlsx"})};}
  if(format==="csv")return {type:"text/csv; charset=utf-8",bytes:Buffer.from("\ufeff"+rows.map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"').join(";")).join("\r\n"))};
  if(format!=="html")throw Error("Formato indisponível.");
- return {type:"text/html; charset=utf-8",bytes:Buffer.from('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório Finan-as</title><h1>Resumo financeiro</h1><p>Fonte · lançamentos importados e manuais. Última importação '+esc(data.lastImport||"ausente")+'</p><table>'+rows.map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+'</table><p>Use a impressão do navegador para salvar PDF.</p></html>')};
+ const max=Math.max(1,...data.categories.map(c=>Math.abs(c.cents)));
+ const chart='<section aria-label="Despesas por categoria">'+data.categories.map(c=>'<p>'+esc(c.name)+' · R$ '+(c.cents/100).toFixed(2).replace(".",",")+'</p><div style="height:12px;background:#17806b;width:'+Math.round(Math.max(0,c.cents)/max*100)+'%"></div>').join("")+'</section>';
+ return {type:"text/html; charset=utf-8",bytes:Buffer.from('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Relatório Finan-as</title><h1>Resumo financeiro</h1><p>Fonte · lançamentos importados e manuais. Última importação '+esc(data.lastImport||"ausente")+'</p><table>'+rows.map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")+'</table><p>'+esc('Resumo executivo: diferença entre receitas e despesas conhecidas de '+((data.income-data.expenses)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'. Maior categoria: '+([...data.categories].sort((a,b)=>b.cents-a.cents)[0]?.name||'dados insuficientes')+'.')+'</p>'+chart+'<p>Use a impressão do navegador para salvar PDF.</p></html>')};
 }
 module.exports={report};

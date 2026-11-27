@@ -15,6 +15,14 @@ function dueDate(day, today) {
   if (date() < today) month++;
   return date();
 }
+function reminderDate(reminder,today){
+  if(!reminder.monthly)return reminder.date;
+  const day=Number(reminder.date.slice(-2)),current=today.slice(0,7)+"-01";
+  const thisDue=dueDate(day,current);
+  const pending=thisDue>=reminder.date&&thisDue<today&&(!reminder.completedThrough||thisDue>reminder.completedThrough);
+  const next=pending?thisDue:dueDate(day,today);
+  return next<reminder.date?reminder.date:next;
+}
 function alerts(v, today = dateToday()) {
   if (!validDate(today)) throw Error("Data inválida.");
   const now = new Date(today + "T12:00:00Z");
@@ -34,10 +42,19 @@ function alerts(v, today = dateToday()) {
     }
   }
   for (const reminder of v.reminders || []) {
-    let date = reminder.date;
-    if (reminder.monthly) date = dueDate(Number(reminder.date.slice(-2)),today);
-    if (date && date <= new Date(now.getTime()+7*86400000).toISOString().slice(0,10)) {
+    const date=reminderDate(reminder,today);
+    if (date && (!reminder.completedThrough||date>reminder.completedThrough) && date <= new Date(now.getTime()+7*86400000).toISOString().slice(0,10)) {
       add("reminder:"+reminder.id+":"+date,reminder.title,"Lembrete pessoal",date,date<=today?"alta":"normal");
+    }
+  }
+  for(const recurring of snapshot.economy.ass){
+    const rows=snapshot.items.filter(i=>!i.ign&&i.N<=1&&core.merchant(i.desc)===recurring.k&&i.m<m);
+    const recent=rows.sort((a,b)=>b.date-a.date)[0];
+    if(!recent||Date.parse(today+"T12:00:00Z")-recent.date.getTime()>65*86400000)continue;
+    const date=dueDate(recent.date.getUTCDate(),today);
+    if(date&&Date.parse(date+"T12:00:00Z")-now<=7*86400000){
+      const key=require("node:crypto").createHash("sha256").update(recurring.k).digest("hex");
+      add("recurring:"+key+":"+date,"Conferir possível conta recorrente: "+recurring.k,"Recorrência observada; confirme a obrigação",date);
     }
   }
   for(const investment of v.state.invest||[]){
@@ -45,6 +62,11 @@ function alerts(v, today = dateToday()) {
     if(validDate(date)&&date<=new Date(now.getTime()+7*86400000).toISOString().slice(0,10)){
       add("investment:"+investment.id+":"+date,"Vencimento de "+investment.nome,"Investimentos",date,date<=today?"alta":"normal");
     }
+  }
+  const goals=require("./insights.cjs").goals(v,snapshot,m).goals;
+  for(const goal of goals){
+    if(goal.overdue)add("goal:late:"+goal.name+":"+m,"Meta com prazo ultrapassado: "+goal.name,"Metas",today,"alta");
+    else if(goal.target>0&&goal.saved>=goal.target*0.9&&goal.remaining>0)add("goal:near:"+goal.name+":"+m,"Meta próxima do objetivo: "+goal.name,"Metas",today);
   }
   const expenses = snapshot.limits;
   for (const [key,limit] of Object.entries(v.state.orc||{})) {
@@ -69,4 +91,17 @@ function saveReminder(v,input) {
   }
   return value;
 }
-module.exports = {dateToday,validDate,dueDate,alerts,saveReminder};
+function deliver(v,timestamp=new Date()){
+  const prefs=require("./knowledge.cjs").value(v,12,"notification:preferences",v.notificationPrefs||{enabled:false,hour:9,maxDaily:10});
+  if(!prefs.enabled)return [];
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(timestamp);
+  const get=type=>parts.find(p=>p.type===type)?.value;
+  const day=get("year")+"-"+get("month")+"-"+get("day");
+  if(Number(get("hour"))<prefs.hour)return [];
+  v.notifications||=[];
+  const count=v.notifications.filter(n=>n.day===day).length;
+  const candidates=(v.alerts||[]).filter(a=>!v.notifications.some(n=>n.alertId===a.id)).slice(0,Math.max(0,prefs.maxDaily-count));
+  const rows=candidates.map(a=>({id:require("node:crypto").randomUUID(),alertId:a.id,day,message:a.message,source:a.source,sent:false}));
+  v.notifications.push(...rows);v.notifications=v.notifications.slice(-1000);return rows;
+}
+module.exports = {reminderDate,deliver,dateToday,validDate,dueDate,alerts,saveReminder};
