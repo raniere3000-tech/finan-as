@@ -82,3 +82,5 @@ Arquivos principais: server/{auth-state,maintenance,global-backup,session,securi
 Testes e commit: consultar o último registro em REGISTRO_DE_TESTES.md; o hash publicado será registrado após a publicação. Os 184 testes originais permanecem na suíte ampliada. Validação pessoal no Google Drive e Android continua reservada ao usuário.
 
 Próxima ação exata: implementar o caixa conjunto com contribuições, pagamentos, reversões e divisão sem duplicar renda/reembolsos; completar os cenários conjuntos e a revisão dos recortes/elementos do layout de referência; validar tudo antes de liberar 5.0.0 definitiva. Não refazer cache, contas, backup ou análises já testadas.
+
+Alpha.3 publicada na main: 4ce1d311cb36f69d70ea055f2963214fe4d0ac2b; árvore eb0cc6ad89656fbc353b8ba6dac888efd7fea1e5. Suíte sequencial: 204 aprovados, zero falhas. Continuar pelo caixa conjunto e demais lacunas marcadas; não encerrar como 5.0.0 definitiva.

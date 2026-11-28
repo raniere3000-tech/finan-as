@@ -61,4 +61,4 @@ Correções encontradas durante a implementação: geração de autorização pr
 
 Arquivos alterados: módulos de segurança/armazenamento/recuperação; motor e HTTP; família/compartilhamentos/previsões/relatórios/chat; jornada/Drive/calendário; mundo/personagens/interfaces; build e SW; testes e os cinco registros obrigatórios. Dados sintéticos apenas. Não executados nesta máquina: Drive pessoal, instalação/desempenho/suspensão no Android ou coexistência física com EstúdioClip. Revisão dos recortes, caixa conjunto e cenários adicionais continuam pendências de código.
 
-Commit de código alpha.3: registrar o hash efetivamente retornado pela publicação; não usar o hash local como se fosse o da main.
+Commit de código alpha.3 publicado: 4ce1d311cb36f69d70ea055f2963214fe4d0ac2b. Árvore verificada idêntica ao código testado: eb0cc6ad89656fbc353b8ba6dac888efd7fea1e5.
