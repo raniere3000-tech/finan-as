@@ -1,4 +1,32 @@
-# Evidências Capilux 6
+# Relatório técnico Capilux 6.0.0
+
+## Aceite técnico — 28/11/2026
+
+Construção aprovada para promoção na main. Base oficial anterior 352b5ee (5.0.1), prévia original 6a2d1eb. Os registros de auditoria a7b5201 e implementação ed8ad3c foram publicados antes do fechamento.
+
+| Verificação | Resultado |
+| --- | --- |
+| `python3 build.py` | index.html reconstruído oficialmente; build determinístico conferido |
+| `npm test` | importações, lançamentos, parcelas, investimentos, nuvem/PIN e persistência aprovados em computador/celular |
+| `npm run test:server` | 232 aprovados, zero falhas, Node 24.22.3/Linux; preserva os 227 originais e adiciona 5 Capilux |
+| `npm run test:termux` | os mesmos 232 aprovados sequencialmente, 9,8 s, Linux; não é execução em Android físico |
+| `npm run test:ui` | todas as 13 rotinas aprovadas na rodada final; nenhuma rotina omitida |
+| `npm run test:contrast` | zero textos reprovados em claro/escuro; verificação também incluída na suíte completa |
+| Visual de rotas | 29 rotas × 320/390/430/768/1440 px × claro/escuro; sem overflow ou perda do título |
+| Perfis visuais | Capi, Capibella, casal, família × 320/360/390/430/1440 × dois temas; vazio, negativo, extremo, ocultação, teclado e movimento reduzido |
+| Identidade/ícones | preferência do proprietário isolada do integrante; retorno padrão no logout; restauração no perfil correto; cache AES-GCM sem segredo no localStorage |
+| PWA | atualização real v20→v21 em /finan-as/, ícones offline, cache de outro projeto e estado local preservados; APIs privadas excluídas |
+| Agentes | 12 cartões reais, busca A12, filtro de pausados e retorno aos 12; detalhes, 20 competências de aprendizagem, tarefas e exportações preservados |
+| Casal/família | dois cofres, convites, autorização, proporção 2400/1600, caixa, contribuições, patrimônio e relatórios sem mistura de dados privados |
+| Segurança/regressão | SQLite/AES-GCM, backups, recuperação, concorrência e travas 5.0.1 preservados; nenhum arquivo do EstúdioClip alterado |
+| Conferência estática | git diff --check, sintaxe JS/Python/Bash e igualdade dos originais aprovados |
+
+Os testes utilizaram apenas dados e cofres sintéticos. Não foi produzido saldo bancário, rendimento ou crescimento fictício. Gráficos indicam cobertura, ausência de registros e unidades, e têm controles/tabelas acessíveis. Capturas de telas foram inspecionadas; fonte de ícones e sprites originais preservada.
+
+A validação técnica foi realizada em Linux. Instalação/launcher Android, suspensão/retomada, bateria, Drive pessoal e coexistência física com EstúdioClip permanecem validações no aparelho, sem bloqueio técnico observado nos testes disponíveis. Nenhuma integração real foi ativada. A disponibilidade comercial da marca Capilux não foi verificada. Atualização segura com backup em docs/ATUALIZAR_CAPILUX_6.md.
+
+## Histórico de construção e correções
+
 
 ## Baseline 28/11/2026
 
@@ -21,3 +49,12 @@
 - PWA offline/autenticação e fluxos de simuladores, aprendizagem, assistente: aprovados na rodada de interface em andamento.
 
 Próximo: concluir suíte de interface, verificar filtros dos agentes, isolamento dos ícones, atualização SW e responsividade; revisar as evidências antes da promoção main. Não declarar aceite técnico integral ainda.
+
+## Complementos de validação
+
+- Suíte de 12 rotinas de navegador concluída sem falhas na rodada intermediária (inclui regressão de importações/Pix, identidade/offline, casal, jornada, mundo, visual e contraste).
+- Busca de agentes por nome/número e filtros por trabalhando/fila/pausado/erro adicionados, sem alterar funções ou automação.
+- Novo teste PWA: atualização real v20→v21 em `/finan-as/`, preservação do cache de outro projeto e localStorage, quatro ícones disponíveis offline, padrão sem autenticação. A espera usa a ativação efetiva, e imagens lazy são conferidas após rolagem.
+- Rodada final ampliada em andamento: 13 rotinas, visual de 29 rotas em 320/390/430/768/1440, dois temas; quatro perfis em 320/360/390/430/1440, valores negativos/extremos, ausência de dados, teclado e movimento reduzido.
+
+Correção responsiva: teste de R$ 99.999.999,99 em 320 px identificou texto do `kOut` além do cartão; permitido wrap nos indicadores monetários legados, sem truncar valor. Regressão específica dos quatro perfis/extremos aprovada após a correção. A fonte original da prancha de ícones preserva SHA-256 fa6d4b11cb0d9bf9b34b3ac023d54a25e86efb77891f64c8a6bc1b22a6c3dfcb, idêntica ao pacote.

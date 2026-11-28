@@ -1,6 +1,14 @@
-# Capilux 6.0 — implementação em andamento
+# Capilux 6.0.0 — aceite técnico concluído
 
-28/11/2026. Branch design/finan-as-6-preview sobre main 352b5ee. Auditoria 6.01 concluída; backend 227/227 Linux. Consulte CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md. Ainda não publicar como 6.0.0.
+28/11/2026. Branch `design/finan-as-6-preview`; main oficial permanece `352b5ee` (5.0.1) até o aceite. Auditoria publicada em `a7b5201`; implementação em `ed8ad3c`. A construção 6.0.0 foi aprovada nos critérios técnicos; falta apontar main/tag para o commit de fechamento.
+
+6.01–6.09 implementadas: dashboards com dados registrados, gráficos semânticos e acessíveis, painel autorizado de casal/família, quatro ícones privados por identidade, filtros dos 12 agentes, marca e telas compartilhadas. Os fluxos financeiros anteriores e o cofre permanecem preservados.
+
+Backend: 232/232 aprovados (227 anteriores + 5 novos), tanto concorrente quanto sequencial em Linux Node 24.22.3. Rodada intermediária de 12 rotinas UI aprovada. Atualização real da PWA v20→v21 e quatro ícones offline no subcaminho /finan-as/ aprovados. Corrigido overflow de valores extremos no indicador legado kOut em 320 px; teste específico aprovado. Rodada final de 13 rotinas aprovada, incluindo cinco larguras, dois temas, filtros dos agentes e upgrade real da PWA.
+
+Próximo: publicar o commit aprovado na main por fast-forward, registrar o hash remoto e criar tag 6.0.0 sem sobrescrever alterações concorrentes. Atualização Termux em docs/ATUALIZAR_CAPILUX_6.md. Não declarar teste físico Android nem disponibilidade comercial da marca. Registros detalhados em CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md.
+
+## Histórico preservado
 
 # Correção 5.0.1 — compatibilidade Termux
 

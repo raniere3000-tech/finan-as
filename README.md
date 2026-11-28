@@ -1,4 +1,17 @@
-> Versão atual: **Finan-as 5.0.0**. Construção consolidada com 213 testes backend e 11 rotinas de interface aprovados. Os trechos alpha abaixo são históricos. A validação com Drive pessoal e no Termux permanece para o usuário; a publicação não ativa integrações reais. Estado atual: [ESTADO_ATUAL.md](ESTADO_ATUAL.md).
+> Versão atual: **Capilux 6.0.0**. Dashboards e gráficos com dados registrados, quatro ícones por identidade e interface renovada dos 12 agentes. Validação: 232 testes backend (inclui os 227 anteriores) e 13 rotinas de interface. A execução em Linux não substitui a validação física no Android. Nenhuma integração real é ativada pela atualização.
+
+# Capilux — inteligência que ilumina seu futuro
+
+Interface fixa: https://raniere3000-tech.github.io/finan-as/
+
+[Atualização segura no Termux, com backup e bloco único](docs/ATUALIZAR_CAPILUX_6.md) · [Estado atual](ESTADO_ATUAL.md) · [Checklist 6.0](CHECKLIST_CAPILUX_6.md) · [Evidências de testes](RELATORIO_TESTES_CAPILUX_6.md)
+
+Os nomes técnicos `finan-as`, `FINAN_*`, chaves de armazenamento, cofres, SQLite/AES-GCM, identidades, grupos e serviços foram preservados. O app adota Capilux como marca de apresentação. A escolha de ícone é opcional e vinculada à identidade protegida; o launcher Android pode precisar de atualização ou reinstalação do atalho.
+
+A versão 6 remodela início, finanças, contas/cartões/faturas, orçamento, investimentos/metas/relatórios, inteligência/simuladores, jornada/mundo e configurações. Gráficos mostram unidades, cobertura, dados ausentes, legenda interativa e tabela acessível. A visão conjunta consulta somente informações autorizadas do grupo. As 12 funções dos agentes e a segurança Termux 5.0.1 continuam disponíveis.
+
+## Documentação anterior preservada
+
 
 # Leitor de Faturas
 

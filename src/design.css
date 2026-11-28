@@ -84,3 +84,6 @@ body.oculto .capilux-summary strong,body.oculto .capilux-insights,body.oculto pr
 /* Keep the first mobile screen focused on the current month. */
 #v-resumo>.fx-pagehead{margin:6px 0 16px}#v-resumo>.fx-pagehead .fx-eyebrow{display:none}#v-resumo>.fx-pagehead h1{font-size:clamp(1.45rem,2.4vw,2rem)}#fxDashboard>.fx-hero{margin-bottom:16px}#capiluxAccounts{margin-bottom:18px}
 @media(max-width:899px){.monthbar{margin:0 0 8px;padding-top:8px}.fx-hero .capilux-scope{margin:6px 0}.fx-hero .fx-tag{display:none}#v-resumo>.fx-pagehead p{font-size:.8rem}.top>.wrap{min-height:68px}#fxDashboard>.fx-hero{padding:16px}.capilux-summary .fx-kpi{padding:14px}.capilux-summary .fx-kpi span{font-size:.7rem}}
+/* Large recorded values remain readable inside narrow legacy financial tiles. */
+.tile .val,.ivtiles .v{white-space:normal;overflow-wrap:anywhere;min-width:0}h1,h2,h3{overflow-wrap:anywhere}
+@media(max-width:370px){.brand h1 .ver{display:none!important}.brand{padding-left:42px}.brand>.capilux-brand-icon{width:34px;height:34px;top:5px}.brand h1{font-size:1.05rem}}
