@@ -41,7 +41,7 @@ Testes: dois funcionais e Playwright de ativação, atividade, objeto, posição
 
 ## Publicação e próxima ação exata
 
-A alpha.1 foi publicada no commit 7ecd76e59a132725cc1d210f4019d5820b919f44. A alpha.2 está em validação/publicação; seu identificador deve ser conferido no histórico Git e vinculado após a atualização da main.
+A alpha.1 foi publicada no commit 7ecd76e59a132725cc1d210f4019d5820b919f44. A alpha.2 foi publicada na main no commit ab8d628e59f86b9754d459ed4ef45910e739b9e3; árvore f4f9613b9a4f6bb2c25269463b8fb0a7c7989892, idêntica ao código testado.
 
 ## Checkpoint alpha.2 — cache privado e central conjunta
 
@@ -60,4 +60,4 @@ Testes desta árvore: 192 testes sequenciais de backend aprovados, incluindo os 
 
 ## Próxima ação exata
 
-Continuar a integração dos dados conjuntos autorizados com os agentes, chat, relatórios e previsões; completar compartilhamento de investimentos/patrimônio, caixa conjunto, backups dos novos espaços e demais lacunas 5.10/5.11 e 5.13–5.18. Depois revisar os sprites e concluir gamificação/presença dos personagens. Não publicar como 5.0.0 definitiva enquanto essas pendências existirem. A árvore alpha.2 deve ser publicada após confirmar os resultados e registrar o commit. Não refazer cache, troca de identidades ou conciliação já testados.
+Continuar a integração dos dados conjuntos autorizados com os agentes, chat, relatórios e previsões; completar compartilhamento de investimentos/patrimônio, caixa conjunto, backups dos novos espaços e demais lacunas 5.10/5.11 e 5.13–5.18. Depois revisar os sprites e concluir gamificação/presença dos personagens. Não publicar como 5.0.0 definitiva enquanto essas pendências existirem. A alpha.2 já foi publicada e testada. Não refazer cache, troca de identidades ou conciliação já testados.

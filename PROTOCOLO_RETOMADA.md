@@ -10,4 +10,4 @@
 
 Base desta construção: 4.1.1, commit publicado 600ea7df3b422fca8df71a5bb8779fa3e138cbbb.
 
-Alpha.1 publicada: 7ecd76e59a132725cc1d210f4019d5820b919f44. Na alpha.2, cache privado/troca de contas e núcleo familiar foram implementados e testados. Próximo foco: agentes/chat/relatórios/previsões sobre dados conjuntos autorizados, patrimônio/caixa e backups. Conferir a publicação da alpha.2 no histórico, sem reiniciar estas implementações.
+Alpha.1 publicada: 7ecd76e59a132725cc1d210f4019d5820b919f44. Na alpha.2, cache privado/troca de contas e núcleo familiar foram implementados e testados. Próximo foco: agentes/chat/relatórios/previsões sobre dados conjuntos autorizados, patrimônio/caixa e backups. Alpha.2 publicada: ab8d628e59f86b9754d459ed4ef45910e739b9e3. Continuar as integrações pendentes, sem reiniciar estas implementações.

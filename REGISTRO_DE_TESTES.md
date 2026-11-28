@@ -42,3 +42,5 @@ Capturas locais produzidas pelos testes: v5-welcome-mobile.png, v5-welcome-deskt
 Problemas corrigidos nesta etapa: evento de hidratação confundido com download do cofre; atributo aberto de formulário no teste; espera concorrente da recarga após revogação; referência de cobrança alterada pela perspectiva de um integrante; cache adulterado podendo ser substituído por estado vazio; memória de tela anterior no logout legado. Os testes mantiveram as verificações financeiras e de isolamento.
 
 Capturas adicionais: v5-profile-private-mobile.png, v5-family-mobile.png e v5-family-desktop.png. Dados sintéticos apenas. Não declarar teste real no Termux, Drive pessoal ou coexistência no aparelho.
+
+Commit de código alpha.2 publicado: ab8d628e59f86b9754d459ed4ef45910e739b9e3. Árvore verificada: f4f9613b9a4f6bb2c25269463b8fb0a7c7989892.
