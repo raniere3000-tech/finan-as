@@ -100,3 +100,5 @@ Arquivos: server/family-cash.cjs, server/{family,core,engine,http,operations,rep
 Testes: 208 backend aprovados; casos de caixa com dois usuários em Playwright, proporção 2.400/1.600, fluxo financeiro privado sem duplicação, revisão de extrato, patrimônio preservado; entrevista, imagens, chat, mundo, perfis, remoto, visual, contraste e smoke aprovados. Hash publicado será registrado após publicação.
 
 Próxima ação exata: finalizar perguntas contextuais específicas, cenários/simuladores conjuntos e apresentação das metas no Mundo dos Capis; revisar as demais expressões na escala de uso. Depois realizar a rodada final completa e só então promover para 5.0.0. Não refazer caixa, cache ou módulos já aprovados.
+
+Alpha.4 publicada na main: 815f6999bf38ea8d889a23a41e8cf492a325253f; árvore 859fe61934e5541f3dee801b85972f6314aea196. 208 testes backend aprovados; continuar pelos itens ainda abertos.

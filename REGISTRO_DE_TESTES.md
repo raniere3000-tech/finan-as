@@ -75,4 +75,4 @@ Commit de código alpha.3 publicado: 4ce1d311cb36f69d70ea055f2963214fe4d0ac2b. �
 
 Capturas: v5-cash-mobile.png, v5-cash-desktop.png, v5-welcome-mobile.png e v5-welcome-desktop.png; somente dados sintéticos. Testes reais pessoais continuam para o usuário no Termux. Ainda há pendências de código no checklist; esta publicação não é 5.0.0 definitiva.
 
-Commit alpha.4: registrar o hash efetivamente publicado após a publicação.
+Commit alpha.4 publicado: 815f6999bf38ea8d889a23a41e8cf492a325253f. Árvore idêntica ao código testado: 859fe61934e5541f3dee801b85972f6314aea196.
