@@ -45,3 +45,20 @@ input.need{background:var(--warning-soft)!important;color:var(--ink)!important}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
 button:disabled{opacity:1;color:var(--muted);background:var(--soft)}
 .fx-chartlegend button[aria-pressed=false]{opacity:1;color:var(--muted);text-decoration:line-through;background:var(--soft)}
+
+/* Finan-as 6 — preview visual; semantic tokens, no financial logic changes. */
+:root{--bg:#F6F8F5;--surface:#FFFFFF;--ink:#123D35;--muted:#4C625B;--line:#DCE5DF;--accent:#21765F;--accent-ink:#FFFFFF;--accent-soft:#DCECE4;--soft:#EDF3EE;--in:#176B3B;--out:#A83247;--out-soft:#FBE8EC;--info:#245D91;--info-soft:#E5EFF9;--gold:#D4A653;--radius:20px;--shadow:0 4px 16px #123D350A;--nav:#123D35;--nav-ink:#E5F2EB;--nav-active:#DCECE4;--nav-active-ink:#123D35}
+:root[data-theme=dark]{--bg:#101E1A;--surface:#182D26;--ink:#E8F4EE;--muted:#B5C8C1;--line:#365046;--accent:#80D0AE;--accent-ink:#102F23;--accent-soft:#254A3B;--soft:#213A30;--in:#86D8AF;--out:#FFADBA;--out-soft:#482C35;--info:#A8D0F5;--info-soft:#233B50;--gold:#E5BA69;--shadow:0 4px 16px #0002;--nav:#142B23;--nav-ink:#DCECE4;--nav-active:#315B48;--nav-active-ink:#F0FFF6}
+.fx-hero{background:linear-gradient(125deg,#123D35,#21765F);border-radius:24px;box-shadow:var(--shadow)}
+.fx-hero p,.fx-hero .fx-tag{color:#E1F3E9}
+.fx-kpi,.fx-card,.tile,.panel,.sh-card,.sh-kpi{border-color:var(--line);box-shadow:var(--shadow)}
+.fx-sidebrand{color:var(--accent)}
+#finanAssistant{background:#123D35;color:#fff}
+#primaryNav{background:var(--nav);border-color:var(--nav);box-shadow:0 -5px 20px #123D351A}
+#primaryNav button,#primaryNav button.add{color:var(--nav-ink)}
+#primaryNav button[aria-current=page]{background:var(--nav-active);color:var(--nav-active-ink);border-radius:16px}
+#primaryNav button.add .fx-icon{background:#21765F;color:#fff;box-shadow:0 4px 12px #123D3540}
+.fx-chart svg{font-variant-numeric:tabular-nums}
+.fx-chartlegend{gap:8px}
+.fx-meter,.pbar,.track{background:var(--soft)}
+@media(max-width:600px){.fx-card,.panel{padding:16px}.fx-kpis{gap:10px}.fx-kpi{padding:14px}.fx-hero{padding:18px}.fx-hero img{width:78px;max-width:30%;height:auto}.fx-chart svg{min-width:0}.fx-chartlegend{overflow-wrap:anywhere}}
