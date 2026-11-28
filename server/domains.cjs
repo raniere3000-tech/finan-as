@@ -12,6 +12,7 @@ function update(v,b){
    if(!Array.isArray(b.debts)||b.debts.length>20)throw Error("Informe até 20 dívidas.");
    const debts=b.debts.map(d=>({name:name(d.name),balance:money(d.balance),minimum:money(d.minimum),monthlyRate:d.monthlyRate}));
    for(const d of debts)if(!Number.isFinite(d.monthlyRate)||d.monthlyRate<0||d.monthlyRate>1)throw Error("Juros mensais inválidos.");
+   const paid=debts.filter(d=>d.balance===0&&(v.debts||[]).some(old=>old.name===d.name&&old.balance>0));if(paid.length){v.debtOutcomes??=[];v.debtOutcomes.push(...paid.map(d=>({name:d.name,status:'paid',source:'Saldo atualizado e confirmado pelo titular',at:new Date().toISOString()})));v.debtOutcomes=v.debtOutcomes.slice(-100);}
    v.debts=debts;v.debtBudget=money(b.budget);return debts;
  }
  case "goal":{

@@ -65,7 +65,7 @@ async function* sourceFiles(signal, store) {
     do {
       const q = new URLSearchParams({q:"'"+selectedFolder+"' in parents and trashed = false",fields:"nextPageToken,files(id,name,version,size,md5Checksum,mimeType)",pageSize:"100", ...(page?{pageToken:page}:{})});
       const data = await request(driveHost+"/files?"+q,{headers},signal).then(r=>r.json());
-      for (const f of data.files || []) {
+      for (const f of require('./journey.cjs').rankImports(store.read(),data.files||[])) {
         if (!allowed.test(f.name) || !f.size) continue;
         yield {id:id("google",f.id), name:f.name.slice(0,240), rev:String(f.version), scope:"google", bytes:async()=>{
           if (+f.size > MAX_FILE) throw Error("Arquivo acima do limite.");
@@ -86,8 +86,8 @@ async function* sourceFiles(signal, store) {
       page = data.nextPageToken;
     } while (page && !signal?.aborted);
   } else if (provider) {
-    const dir = await fs.opendir(localFolder);
-    for await (const entry of dir) {
+    const entries=await fs.readdir(localFolder,{withFileTypes:true});
+    for (const entry of require('./journey.cjs').rankImports(store.read(),entries)) {
       if (signal?.aborted) break;
       if (!entry.isFile() || !allowed.test(entry.name)) continue;
       const file = path.join(localFolder,entry.name);

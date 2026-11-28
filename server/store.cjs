@@ -27,14 +27,14 @@ function secret(file) {
   return value;
 }
 
-function openStore(initial, {profileId="owner",restoreValidator=null} = {}) {
+function openStore(initial, {profileId="owner",restoreValidator=null,databasePath=dbPath,readOnly=false} = {}) {
   if(!/^(owner|identity|family|u_[a-f0-9]{32})$/.test(profileId))throw Error("Perfil de cofre inválido.");
   const contextAAD=profileId==="owner"?aad:Buffer.from("Finan-as 5.0/profile/"+profileId);
   const key = Buffer.from(secret(keyPath), "hex");
-  const db = new DatabaseSync(dbPath, { timeout: 2000 });
-  fs.chmodSync(dbPath, 0o600);
-  db.exec("PRAGMA journal_mode=DELETE; PRAGMA temp_store=MEMORY; CREATE TABLE IF NOT EXISTS vault (id INTEGER PRIMARY KEY CHECK(id=1), payload BLOB NOT NULL)");
-  db.exec("CREATE TABLE IF NOT EXISTS profile_vault (profile TEXT PRIMARY KEY, payload BLOB NOT NULL)");
+  const db = new DatabaseSync(databasePath, { timeout: 2000, readOnly });
+  if(!readOnly)fs.chmodSync(databasePath, 0o600);
+  if(!readOnly)db.exec("PRAGMA journal_mode=DELETE; PRAGMA temp_store=MEMORY; CREATE TABLE IF NOT EXISTS vault (id INTEGER PRIMARY KEY CHECK(id=1), payload BLOB NOT NULL)");
+  if(!readOnly)db.exec("CREATE TABLE IF NOT EXISTS profile_vault (profile TEXT PRIMARY KEY, payload BLOB NOT NULL)");
   const get = profileId==="owner"?db.prepare("SELECT payload FROM vault WHERE id=1"):{get:()=>db.prepare("SELECT payload FROM profile_vault WHERE profile=?").get(profileId)};
   const put = profileId==="owner"?db.prepare("INSERT INTO vault VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload"):{run:payload=>db.prepare("INSERT INTO profile_vault VALUES (?, ?) ON CONFLICT(profile) DO UPDATE SET payload=excluded.payload").run(profileId,payload)};
 
@@ -59,6 +59,7 @@ function openStore(initial, {profileId="owner",restoreValidator=null} = {}) {
   }
 
   function update(fn) {
+    if(readOnly)throw Error("Cofre aberto somente para conferência.");
     db.exec("BEGIN IMMEDIATE");
     try {
       const value = read();
@@ -77,6 +78,7 @@ function openStore(initial, {profileId="owner",restoreValidator=null} = {}) {
     profileId, read, update,
     backup: () => Buffer.from(get.get()?.payload || seal(initial())),
     restore(bytes,beforeReplace=()=>{}) {
+      if(readOnly)throw Error("Cofre aberto somente para conferência.");
       if (bytes.length > MAX_STATE + 28) throw Error("Backup excede o limite.");
       const value = unseal(bytes);
       if(restoreValidator){restoreValidator(value);beforeReplace();put.run(seal(value));return;}

@@ -90,10 +90,21 @@ function analyzeBase(v,id,month) {
 }
 function analyze(v,id,month){
   const output=analyzeBase(v,id,month);
+  if(v.scope==='family'&&v.familyContext){
+    const f=v.familyContext,extra={scope:'family',groupId:f.group.id,coverage:f.coverage,incomeComplete:f.incomeComplete};
+    if([1,6,11].includes(id))Object.assign(extra,{income:null,declaredIncome:f.incomeDeclared,balance:null,expenses:f.budget.committedExpenses,confirmedPayments:f.budget.confirmedPayments,plannedMargin:f.incomeComplete?f.incomeDeclared-f.budget.committedExpenses:null});
+    if([1,4,5,6,12].includes(id))extra.sharing={totals:f.sharing.totals,charges:f.sharing.charges,lastImport:f.lastImport};
+    if(id===8)Object.assign(extra,{total:output.holdings.length?output.total:null,estimatedReturn:null,contributions:null,variation:null,limitation:'Somente posições explicitamente compartilhadas. Aportes, resgates e rendimentos não estão integralmente disponíveis.'});
+    if(id===9)extra.goals=f.goals;
+    if(id===7)Object.assign(extra,{memberTransfers:f.memberTransfers,internalTransfersExcludedFromIncome:true});
+    if(id===12)extra.alerts=f.memberObligations.map(q=>({id:q.id,date:q.due,title:'Participação compartilhada pendente',message:'Participação compartilhada pendente em '+q.due,cents:q.remaining,priority:q.due<require('./calendar.cjs').dateToday()?'alta':'normal',status:q.status}));
+    return {...output,...extra};
+  }
+  const journey=require('./journey.cjs');if(id===3){output.review=journey.rank(v,3,'habitos01',output.review,r=>r.category+' '+r.description);output.classified=journey.rank(v,3,'habitos01',output.classified,r=>r.category+' '+r.merchant);}if(id===4)output.fees=journey.rank(v,4,'dividas04',output.fees,r=>r.description);if(id===10)output.plannedPurchase=journey.plannedPurchase(v);
   const onboarding=require("./journey.cjs").context(v,id);
   return {...output,...(onboarding?{onboarding}:{}),...([1,3,4,5,6,7,11,12].includes(id)&&v.state.sharing?.expenses.length?{sharing:require("./sharing.cjs").insight(v,id,Number.isInteger(month)?month:core.monthIndex(new Date()))}:{}),knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
 }
-function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport=()=>{}}={}) {
+function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport=()=>{},resolveScope=()=>{throw Error("Escopo indisponível.");},beforeScope=()=>{}}={}) {
   const active=new Map();
   pool.drainers.add(drain);
   require("./operations.cjs").init(store.read());
@@ -120,8 +131,9 @@ function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport
       await new Promise(resolve=>setImmediate(resolve));
       if(controller.signal.aborted)throw Error("Tarefa cancelada.");
       const started=Date.now();
-      if(job.agent===4)store.update(v=>require("./sharing.cjs").reconcile(v));
-      let v=store.read();
+      if(job.scope)await beforeScope(job.scope,job.agent);
+      if(job.agent===4&&!job.scope)store.update(v=>require("./sharing.cjs").reconcile(v));
+      let v=job.scope?resolveScope(job.scope,job.month??core.monthIndex(new Date())):store.read();
       const custom=job.customId?v.custom.find(c=>c.id===job.customId):null;
       if(job.customId&&!custom)throw Error("Agente personalizado excluído.");
       if(custom?.category){
@@ -132,8 +144,8 @@ function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport
       if(controller.signal.aborted)return;
       const quality=require("./audit.cjs").validateOutput(output);if(!quality.valid)throw Error("A saída do agente exige revisão: "+quality.issues[0]);
       store.update(v=>{
-        if(job.agent===11)output.archive=require("./report-schedule.cjs").archive(v,job.month??core.monthIndex(new Date()),job.report||{});
-        if(job.agent===5){
+        if(job.agent===11){const target=job.scope?resolveScope(job.scope,job.month??core.monthIndex(new Date())):v;output.archive=require('./report-schedule.cjs').archive(target,job.month??core.monthIndex(new Date()),job.report||{});if(job.scope){v.reportArchive??=[];v.reportArchive.push({...target.reportArchive.at(-1),familyId:job.scope.familyId});v.reportArchive=v.reportArchive.slice(-10);}}
+        if(job.agent===5&&!job.scope){
           v.recommendations||=[];
           for(const recommendation of output.recommendations||[])if(!v.recommendations.some(r=>r.id===recommendation.id&&r.context===recommendation.context))v.recommendations.push({...recommendation,created:new Date().toISOString(),lastImport:v.lastImport});
           v.recommendations=v.recommendations.slice(-1000);
@@ -150,24 +162,25 @@ function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport
         profile.last=new Date().toISOString();profile.metrics||={completed:0,totalMs:0};profile.metrics.completed++;profile.metrics.totalMs+=Date.now()-started;
         require("./learning.cjs").record(v,{id:"performance:"+job.id,source:"outcomes",agent:job.agent,key:"performance:"+job.agent,value:{completed:profile.metrics.completed,meanDurationMs:Math.round(profile.metrics.totalMs/profile.metrics.completed)},type:"desempenho"});
         if(custom){const c=v.custom.find(c=>c.id===custom.id);if(c)c.last=Date.now();}
-        if(job.agent===12)v.alerts=[...v.alerts.filter(a=>a.id.startsWith("price:")), ...output.alerts];
+        if(job.agent===12&&!job.scope)v.alerts=[...v.alerts.filter(a=>a.id.startsWith("price:")), ...output.alerts];
       });
       if(job.agent===2){try{await onImport();}catch(error){store.update(v=>{v.familySyncError=String(error.message).slice(0,300);});}for(const next of [3,4])if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
-      if(job.agent===1&&!job.customId){for(const {agent:next} of output.plan)if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
+      if(job.agent===1&&!job.customId){for(const {agent:next} of output.plan)if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month,undefined,undefined,undefined,job.scope);}
     }catch(error){
       store.update(v=>Object.assign(v.jobs.find(j=>j.id===job.id),{status:controller.signal.aborted?"cancelado":"erro",error:error.message}));
     }
   }
-  function enqueue(agent,month,customId,product,report){
+  function enqueue(agent,month,customId,product,report,scope){
+    if(scope){if(typeof scope.familyId!=='string'||! /^[a-f0-9-]{36}$/.test(scope.familyId)||[2,10].includes(agent)||customId)throw Error('Escopo de análise inválido.');scope={familyId:scope.familyId};resolveScope(scope,month??core.monthIndex(new Date()));}
     if(report&&(agent!==11||!["month","week","year","custom"].includes(report.period)))throw Error("Agenda de relatório inválida.");
     if(agent===10)product=require("./prices.cjs").productName(product);
     if(!Number.isInteger(agent)||agent<1||agent>12)throw Error("Agente inválido.");
     if(month!==undefined&&(!Number.isInteger(month)||month<22800||month>26400))throw Error("Mês inválido.");
     const id=store.update(v=>{
       if(v.agents[agent-1].paused)throw Error("Agente pausado.");
-      const previous=v.jobs.find(j=>j.agent===agent&&j.month===month&&j.customId===customId&&j.product===product&&JSON.stringify(j.report||{})===JSON.stringify(report||{})&&["fila","executando"].includes(j.status));
+      const previous=v.jobs.find(j=>j.agent===agent&&j.month===month&&j.customId===customId&&j.scope?.familyId===scope?.familyId&&j.product===product&&JSON.stringify(j.report||{})===JSON.stringify(report||{})&&["fila","executando"].includes(j.status));
       if(previous)return previous.id;
-      const job={id:randomUUID(),agent,month,customId,product,report,status:"fila",created:new Date().toISOString()};
+      const job={id:randomUUID(),agent,month,customId,product,report,scope,status:"fila",created:new Date().toISOString()};
       const pending=v.jobs.filter(j=>["fila","executando"].includes(j.status));
       if(pending.length>=50)throw Error("A fila atingiu o limite de 50 tarefas.");
       v.jobs=[...v.jobs.filter(j=>!["fila","executando"].includes(j.status)).slice(-100),...pending,job];

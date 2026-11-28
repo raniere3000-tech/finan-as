@@ -54,11 +54,13 @@ async function main(){
   if(!target)throw Error("Informe o caminho do backup criptografado.");
   if(command==="restore"&&pid())throw Error("Encerre o servidor antes de restaurar.");
   if(command==="restore"&&process.argv[4]!=="--confirm")throw Error("Use --confirm após conferir o backup e sua chave.");
-  vault.setup();const store=vault.openStore(require("./engine.cjs").initial);
+  vault.setup();const release=require("./maintenance.cjs").acquire("profile-"+command);
   try{
-    if(command==="backup")fs.writeFileSync(target,store.backup(),{flag:"wx",mode:0o600});
-    else store.restore(fs.readFileSync(target));
-  }finally{store.close();}
+    if(command==="restore")require("./global-backup.cjs").assertStopped();
+    const store=vault.openStore(require("./engine.cjs").initial);
+    try{if(command==="backup")fs.writeFileSync(target,store.backup(),{flag:"wx",mode:0o600});else store.restore(fs.readFileSync(target));}
+    finally{store.close();}
+  }finally{release();}
   console.log(command==="backup"?"Backup criptografado salvo. Guarde a chave separadamente.":"Backup restaurado.");
 }
 main().catch(error=>{console.error(error.message);process.exitCode=1;});

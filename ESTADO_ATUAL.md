@@ -1,6 +1,6 @@
 # Finan-as 5.0 — estado real
 
-Versão de construção: **5.0.0-alpha.2**. Base preservada: main 600ea7df3b422fca8df71a5bb8779fa3e138cbbb (4.1.1).
+Versão de construção: **5.0.0-alpha.3**. Base preservada: main 600ea7df3b422fca8df71a5bb8779fa3e138cbbb (4.1.1).
 **A versão 5.0 completa não está concluída.** Esta prévia não libera compartilhamento automático de dados entre pessoas.
 
 ## Checkpoint 5.01 — implementado e testado
@@ -17,7 +17,7 @@ Testes: 31 focados e 171 sequenciais no primeiro checkpoint; a suíte ampliada a
 - 120 perguntas originais com metadados e distribuição exata; seleção inicial de 18 individuais ou 20 para casal/família, permitindo pular.
 - Diálogos com os sprites fornecidos, alternância, expressões, digitação opcional, nomes, escolha dos personagens e presença reduzida/desativada.
 - Entrevista com edição, exclusão, reversão, retomada, aproximação de valores, confirmação de dados conhecidos, resumo e plano inicial. Não bloqueia usuários existentes.
-- Aprendizagem somente após consentimento; revogação remove conhecimentos derivados. Cada agente consulta seu contexto permitido. A1 prioriza metas; A5 preserva despesas declaradas importantes; A6 e A7 usam renda declarada autorizada como alternativa aos registros; A8 considera necessidade de liquidez e reação a perdas; A9 calcula o objetivo declarado. Ainda falta demonstrar todos os efeitos práticos dos doze agentes.
+- Aprendizagem somente após consentimento; revogação remove conhecimentos derivados. Cada agente consulta seu contexto permitido. A1 prioriza metas; A5 preserva despesas declaradas importantes; A6 e A7 usam renda declarada autorizada como alternativa aos registros; A8 considera necessidade de liquidez e reação a perdas; A9 calcula o objetivo declarado. A alpha.3 demonstra aplicação concreta pelos doze agentes em teste funcional, incluindo ordenação das importações, revisão prioritária, pesquisa planejada, apresentação dos relatórios e check-in.
 - Folhas originais e 35 recortes preservados. Franjas coloridas já presentes nos recortes fornecidos continuam exigindo revisão de qualidade. Não afirmar que toda a revisão visual do pacote terminou.
 
 Arquivos: data/journey/questions.json, src/journey.js, src/journey-ui.js, src/journey.css, server/journey.cjs, server/knowledge.cjs, server/engine.cjs, server/forecast.cjs, server/insights.cjs, server/coordinator.cjs, server/skills.cjs, server/operations.cjs, server/http.cjs, build.py, assets/characters, assets/scenarios, assets/effects, tests/journey-v5.cjs, tests/journey-ui.cjs.
@@ -61,3 +61,24 @@ Testes desta árvore: 192 testes sequenciais de backend aprovados, incluindo os 
 ## Próxima ação exata
 
 Continuar a integração dos dados conjuntos autorizados com os agentes, chat, relatórios e previsões; completar compartilhamento de investimentos/patrimônio, caixa conjunto, backups dos novos espaços e demais lacunas 5.10/5.11 e 5.13–5.18. Depois revisar os sprites e concluir gamificação/presença dos personagens. Não publicar como 5.0.0 definitiva enquanto essas pendências existirem. A alpha.2 já foi publicada e testada. Não refazer cache, troca de identidades ou conciliação já testados.
+
+## Checkpoint alpha.3 — proteção e análises conjuntas
+
+Microetapas complementadas: 5.08, 5.10–5.12, 5.14–5.19. A publicação permanece uma prévia; não é a versão definitiva.
+
+- Backup global físico inclui cofres, identidades e grupos cifrados. Restauração valida todos os espaços, exige servidor parado, guarda a cópia anterior, gira autorização, revoga dispositivos e desativa integrações. O navegador continua acessando somente o backup individual.
+- Trava de manutenção impede a corrida entre restauração e inicialização. Revogações usam gerações de autorização e marcadores independentes; regravar um arquivo antigo de dispositivos não recupera sessões revogadas. Recuperação de identidade observa as mesmas proteções.
+- Investimentos podem ser explicitamente compartilhados/atualizados e revogados por quem os possui. Metas privadas não são copiadas. Sem aportes completos, não inferir rendimentos; sem posições, saldo permanece não informado.
+- Agentes, chat e relatórios consultam uma visão derivada somente de dados autorizados. Renda declarada, compromissos e pagamentos ficam separados. A7 projeta compromissos conhecidos, respeita cancelamentos e mostra participações individuais separadas da renda familiar. A12 inclui pendências anteriores.
+- Coordenador distribui tarefas do grupo pelo mesmo motor e limite de duas tarefas. A7 conclui com escopo mantido; relatório do grupo é arquivado apenas no perfil solicitante. A4 atualiza vínculos autorizados. Tarefas privadas e conjuntas não são deduplicadas entre si.
+- Chat mantém contexto e histórico individual por grupo; interpretação externa é opcional e utiliza a minimização existente. Não altera valores financeiros por conversa.
+- Recomendações recusadas não se repetem indiscriminadamente no mesmo período. A avaliação e sua reversão pertencem ao integrante que respondeu, sem impor preferências ao outro.
+- Divergência de renda em três períodos encerrados gera pergunta individual; manter ou revisar exige decisão explícita, com evidência e sem sobrescrever preferências. A mesma evidência já decidida não repete a pergunta.
+- Mundo dos Capis ganhou eventos de reserva, quitação declarada, metas conjuntas e dois acessórios simbólicos. Mantém originais, desligamento completo, histórico e ausência de punições/compras.
+- Personagens aparecem nas explicações das páginas, com presença contextual/reduzida/desligada, nomes personalizados e notificações sem valores financeiros na tela bloqueada.
+
+Arquivos principais: server/{auth-state,maintenance,global-backup,session,security,profile-recovery,store,manage,http,family,engine,coordinator,journey,drive,reports,sharing,calendar,domains,capi-world}.cjs; src/{family-ui,journey-ui,world-ui,journey,capi-world,intelligence,completion-ui,experience,app}.js; src/journey.css; scripts/termux.sh; package.json; sw.js; index.html; testes correspondentes.
+
+Testes e commit: consultar o último registro em REGISTRO_DE_TESTES.md; o hash publicado será registrado após a publicação. Os 184 testes originais permanecem na suíte ampliada. Validação pessoal no Google Drive e Android continua reservada ao usuário.
+
+Próxima ação exata: implementar o caixa conjunto com contribuições, pagamentos, reversões e divisão sem duplicar renda/reembolsos; completar os cenários conjuntos e a revisão dos recortes/elementos do layout de referência; validar tudo antes de liberar 5.0.0 definitiva. Não refazer cache, contas, backup ou análises já testadas.

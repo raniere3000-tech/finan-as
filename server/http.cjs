@@ -7,9 +7,10 @@ const {initial,createEngine}=require("./engine.cjs");
 const root=path.join(__dirname,"..");
 try{require("node:os").setPriority(0,10);}catch{}
 vault.setup();
+const releaseMaintenance=require("./maintenance.cjs").acquire("start");process.once("exit",releaseMaintenance);
 const store=vault.openStore(initial);
 const sharedPool={active:new Map(),drainers:new Set()};
-const engine=createEngine(store,{pool:sharedPool,onImport:()=>family.syncSources("owner")});
+const engine=createEngine(store,{pool:sharedPool,onImport:()=>family.syncSources("owner"),resolveScope:(scope,m)=>family.analysis("owner",scope.familyId,m),beforeScope:(scope,id)=>{if(id===4)family.syncSources("owner");}});
 const learning=require("./learning.cjs");
 const operations=require("./operations.cjs");
 store.update(v=>learning.init(v));
@@ -27,13 +28,13 @@ function runtimeFor(userId){
  if(!runtimes.has(userId)){
   const scoped=vault.openStore(initial,{profileId:userId});scoped.update(v=>learning.init(v));
   const authorization=require("./oauth.cjs").createOAuth(scoped,origin);drive.configure(authorization,scoped);
-  runtimes.set(userId,{store:scoped,engine:createEngine(scoped,{pool:sharedPool,onImport:()=>family.syncSources(userId)}),oauth:authorization});
+  runtimes.set(userId,{store:scoped,engine:createEngine(scoped,{pool:sharedPool,onImport:()=>family.syncSources(userId),resolveScope:(scope,m)=>family.analysis(userId,scope.familyId,m),beforeScope:(scope,id)=>{if(id===4)family.syncSources(userId);}}),oauth:authorization});
  }
  return runtimes.get(userId);
 }
 const familyStore=vault.openStore(()=>({}),{profileId:"family"});
 const family=require("./family.cjs").createFamily(familyStore,profiles,id=>runtimeFor(id).store);
-const sessions=require("./session.cjs").createSessions({home:vault.home,master:token,port,authenticate:b=>profiles.authenticate({...b,name:b.profileName||b.name}),isUserActive:profiles.active});
+const sessions=require("./session.cjs").createSessions({home:vault.home,master:token,port,authenticate:b=>profiles.authenticate({...b,name:b.profileName||b.name}),isUserActive:profiles.active,identifyUser:b=>profiles.lookup(b.username)?.id});
 async function rawBody(req,limit=12*1024*1024){
  if(req.finanBody)return req.finanBody;
  if(Number(req.headers["content-length"]||0)>limit)throw Error("Requisição acima do limite.");
@@ -66,6 +67,10 @@ const server=http.createServer(async(req,res)=>{
       const {store,engine,oauth}=runtimeFor(authorization.userId);
       if(req.method==="GET"&&url.pathname==="/api/family/available"){const month=url.searchParams.has("month")?Number(url.searchParams.get("month")):require("./core.cjs").monthIndex(new Date());if(!Number.isInteger(month)||month<22800||month>26400)throw Error("Período inválido.");return reply(200,{transactions:require("./core.cjs").snapshot(store.read().state,month).rawItems.filter(i=>!i.ign).slice(-100).map(i=>({id:i.id,description:i.desc,cents:Math.round(i.val*100),date:require("./core.cjs").isoD(i.date)}))});}
       if(req.method==="GET"&&url.pathname==="/api/family")return reply(200,family.view(authorization.userId,url.searchParams.get("id")||undefined,url.searchParams.has("month")?Number(url.searchParams.get("month")):undefined));
+      if(req.method==='POST'&&url.pathname==='/api/family/run'){const b=await body(req);if(!b.confirm)throw Error('Confirme a execução.');return reply(202,{id:engine.enqueue(b.agent,b.month,undefined,undefined,undefined,{familyId:b.groupId})});}
+      if(req.method==='POST'&&url.pathname==='/api/family/feedback')return reply(200,family.feedback(authorization.userId,await body(req)));
+      if(req.method==='GET'&&url.pathname==='/api/family/analysis'){const m=Number(url.searchParams.get('month')),id=Number(url.searchParams.get('agent'));if(!Number.isInteger(id)||id<1||id>12)throw Error('Agente inválido.');const v=family.analysis(authorization.userId,url.searchParams.get('id'),m);return reply(200,require('./engine.cjs').analyze(v,id,m));}
+      if(req.method==='GET'&&url.pathname==='/api/family/report'){const m=Number(url.searchParams.get('month')),v=family.analysis(authorization.userId,url.searchParams.get('id'),m),file=require('./reports.cjs').report(v,m,url.searchParams.get('format')||'html');res.writeHead(200,{'Content-Type':file.type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});return res.end(file.bytes);}
       if(req.method==="POST"&&url.pathname==="/api/family")return reply(200,family.command(authorization.userId,await body(req)));
       if(req.method==="GET"&&url.pathname==="/api/offline/key")return reply(200,store.update(v=>{v.offlineKey??=require("node:crypto").randomBytes(32).toString("hex");return {key:v.offlineKey};}));
       if(req.method==="GET"&&url.pathname==="/api/profile")return reply(200,profiles.view(authorization.userId));
@@ -85,13 +90,13 @@ const server=http.createServer(async(req,res)=>{
       }
       if(req.method==="GET"&&url.pathname==="/api/devices")return reply(200,{devices:sessions.devices(authorization.id,authorization.userId)});
       if(req.method==="POST"&&url.pathname==="/api/devices/revoke"){const b=await body(req);if(!b.confirm)throw Error("Confirme a revogação.");sessions.revoke(b.id,authorization.userId);return reply(200,{revoked:true});}
-      if(req.method==="GET"&&url.pathname==="/api/world")return reply(200,{world:require("./capi-world.cjs").view(store.read()),rev:store.read().rev});
-      if(req.method==="POST"&&url.pathname==="/api/world"){const input=await body(req);return reply(200,store.update(v=>require("./capi-world.cjs").command(v,input)));}
+      if(req.method==="GET"&&url.pathname==="/api/world")return reply(200,{world:require("./capi-world.cjs").view(store.read(),family.worldEvidence(authorization.userId)),rev:store.read().rev});
+      if(req.method==="POST"&&url.pathname==="/api/world"){const input=await body(req);return reply(200,store.update(v=>require("./capi-world.cjs").command(v,input,family.worldEvidence(authorization.userId))));}
       if(req.method==="GET"&&url.pathname==="/api/journey")return reply(200,require("./journey.cjs").view(store.read()));
       if(req.method==="POST"&&url.pathname==="/api/journey"){const input=await body(req);return reply(200,store.update(v=>require("./journey.cjs").command(v,input)));}
       if(req.method==="POST"&&url.pathname==="/api/journey/skill"){const b=await body(req);if(!b.confirm)throw Error("Confirme a execução da skill.");return reply(200,store.update(v=>require("./journey.cjs").execute(v,b.name,b.input,b.agent)));}
       if(req.method==="GET"&&url.pathname==="/api/status"){
-        const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,statistics:learning.statistics(v),skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
+        const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,...(a.id===10?{plannedPurchase:require('./journey.cjs').plannedPurchase(v)}:{}),skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,statistics:learning.statistics(v),skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
       }
       if (req.method === "POST" && url.pathname === "/api/oauth/start") {
         if(sessions.context(req).remote)throw Error("Autorize o Google Drive pela interface local do Termux para concluir o retorno OAuth no mesmo dispositivo.");
@@ -192,7 +197,7 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==="POST"&&url.pathname==="/api/notifications/claim"){
         return reply(200,store.update(v=>{
           const rows=(v.notifications||[]).filter(n=>!n.sent).slice(0,10);
-          rows.forEach(n=>{n.sent=true;});return {notifications:rows};
+          const p=v.state.journey?.characters||{capi:'Capi',capibella:'Capibella',selected:'both'},label=['capi','capibella'].filter(id=>p.selected==='both'||p.selected===id).map(id=>p[id]).join(' e ');rows.forEach(n=>{n.sent=true;});return {notifications:rows.map(n=>({...n,speakerLabel:label}))};
         }));
       }
       if(req.method==="POST"&&url.pathname==="/api/report-schedule"){
@@ -259,6 +264,7 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==="POST"&&url.pathname==="/api/assistant"){
         const b=await body(req);
         if(!Number.isInteger(b.month)||b.month<22800||b.month>26400)throw Error("Mês inválido.");
+        if(b.familyId){const scoped=family.analysis(authorization.userId,b.familyId,b.month),context=b.context?.familyId===b.familyId?b.context:undefined;let agents=null,externalError=null;if(b.useAI){try{agents=await require('./ai.cjs').route(store,b.text);}catch(error){externalError=error.message;}}const result=require('./coordinator.cjs').answer(scoped,b.text,b.month,false,agents,context);result.familyId=b.familyId;result.source='Dados autorizados do grupo';result.actionProposal=null;if(b.remember)store.update(v=>{operations.init(v);v.chat.push(result);v.chat=v.chat.slice(-50);});return reply(200,{...result,aiUsed:!!agents,externalError});}
         let agents=null,externalError=null;
         if(b.useAI){try{agents=await require("./ai.cjs").route(store,b.text);}catch(error){externalError=error.message;}}
         const result=store.update(v=>{operations.init(v);return require("./coordinator.cjs").answer(v,b.text,b.month,!!b.remember,agents,b.context);});
@@ -330,7 +336,7 @@ const server=http.createServer(async(req,res)=>{
   }catch(error){reply(400,{error:error.message});}
 });
 server.requestTimeout=30000;server.headersTimeout=10000;server.maxRequestsPerSocket=200;
-server.listen(port,"127.0.0.1",()=>console.log("Finan-as disponível em "+origin));
+server.listen(port,"127.0.0.1",()=>{releaseMaintenance();console.log("Finan-as disponível em "+origin);});
 const lastLearningDay=new Map();
 const poll=setInterval(()=>{for(const userId of profiles.ids()){
  const {store,engine}=runtimeFor(userId);engine.tick();const day=require("./calendar.cjs").dateToday();

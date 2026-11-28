@@ -44,3 +44,21 @@ Problemas corrigidos nesta etapa: evento de hidratação confundido com download
 Capturas adicionais: v5-profile-private-mobile.png, v5-family-mobile.png e v5-family-desktop.png. Dados sintéticos apenas. Não declarar teste real no Termux, Drive pessoal ou coexistência no aparelho.
 
 Commit de código alpha.2 publicado: ab8d628e59f86b9754d459ed4ef45910e739b9e3. Árvore verificada: f4f9613b9a4f6bb2c25269463b8fb0a7c7989892.
+
+## Alpha.3 — backup, análise conjunta e aplicação do contexto
+
+- `npm run test:termux`: **204 aprovados, zero falhas**, incluindo os 184 originais. OpenSSL CLI verificado. Não foram removidas verificações para obter aprovação.
+- `tests/global-backup.cjs`: três testes; todos os espaços cifrados, integridade, cópia anterior, chave do banco preservada, autorização renovada, integrações desativadas, identidades revogadas preservadas, servidor manual ativo recusado e trava de manutenção segura após encerramento abrupto.
+- `tests/auth-state.cjs`: três testes; arquivos antigos de dispositivos não desfazem revogação individual, rotação global ou alteração de credenciais. Pareamento iniciado antes da alteração não recebe a nova geração.
+- `tests/family-v5.cjs`: oito testes. Além dos casos anteriores, valida posições explicitamente compartilhadas sem copiar metas privadas; ausência de rendimento/saldo inventado; relatório e orçamento autorizados; cancelamento respeitado pelo A7; recuperação individual separada da renda familiar; feedback individual reversível sem afetar o parceiro; Coordenador → A7 com escopo mantido no motor real; relatório arquivado somente no perfil solicitante.
+- `tests/journey-v5.cjs`: dez testes. Comprova aplicação das respostas pelos 12 agentes e revogação; divergência de renda em três períodos encerrados exige confirmação e não repete evidência já decidida.
+- `tests/world-v5.cjs`: três testes; acrescenta acessórios desbloqueados por evidência, reserva registrada, quitação declarada, eventos conjuntos, reinicialização e desligamento sem perder conquistas.
+- Playwright aprovados: `tests/family-ui.cjs` (duas contas, 390/1280, proporção, fila A1 → A7, contexto do chat, HTML/CSV/XLSX); `tests/profiles-ui.cjs` (AES-GCM por perfil, migração, offline, troca de contas, chave não exportável e cache adulterado preservado); `tests/remote-ui.cjs` (Pages, reconexão, túnel, sessão e revogação); `tests/journey-ui.cjs` (entrevista, nomes, pergunta de divergência, manter declaração e presença contextual); `tests/world-ui.cjs`; `tests/server-ui.cjs`; `tests/completion-ui.cjs`; `tests/sharing-ui.cjs`.
+- `tests/visual.cjs`: páginas em 390/768/1440 px, temas claro/escuro, navegação, filtros, detalhes e dados preservados. `tests/contrast.cjs`: zero textos abaixo do contraste verificado, nos dois temas. `tests/smoke.js`: aprovado, incluindo pasta simulada, edição, investimentos, parcelas, persistência e celular.
+- Build regenerado; Service Worker `leitor-faturas-v18-5-alpha3`. Testes confirmam que caches de outros projetos são preservados e APIs privadas não são interceptadas.
+
+Correções encontradas durante a implementação: geração de autorização precisava resistir à regravação de arquivos antigos; restauração precisava bloquear inicialização concorrente; posições sem dados exigiam `null`, não saldo presumido; relatório conjunto não podia apresentar a diferença como saldo bancário; projeções não podiam repetir assinatura cancelada nem somar reembolsos à renda; consulta de feedback precisou aceitar ausência de cofre pessoal na fixture física de restauração. Tudo foi corrigido e retestado.
+
+Arquivos alterados: módulos de segurança/armazenamento/recuperação; motor e HTTP; família/compartilhamentos/previsões/relatórios/chat; jornada/Drive/calendário; mundo/personagens/interfaces; build e SW; testes e os cinco registros obrigatórios. Dados sintéticos apenas. Não executados nesta máquina: Drive pessoal, instalação/desempenho/suspensão no Android ou coexistência física com EstúdioClip. Revisão dos recortes, caixa conjunto e cenários adicionais continuam pendências de código.
+
+Commit de código alpha.3: registrar o hash efetivamente retornado pela publicação; não usar o hash local como se fosse o da main.

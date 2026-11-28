@@ -25,7 +25,7 @@ function project(v,month,count=12,options={}){
   let running=openingBalance;
   const projection=Array.from({length:count},(_,n)=>{
     const target=month+n+1;
-    const adjustment=!parameter?.validAfter||target>=parameter.validAfter?learnedAdjustment:0;
+    const adjustment=v.scope==="family"?0:!parameter?.validAfter||target>=parameter.validAfter?learnedAdjustment:0;
     const committed=sum(at(target).filter(i=>i.tipo!=="Entrada"));
     const installments=sum(at(target).filter(i=>i.tipo!=="Entrada"&&i.N>1&&!i.sharingOriginal));
     const yearAgo=target-12;
@@ -34,7 +34,7 @@ function project(v,month,count=12,options={}){
     const seasonal=seasonalRows.length&&priorSeason.length?Math.round((sum(seasonalRows)+sum(priorSeason))/2):null;
     const learnedRecurring=patterns.reduce((sum,p)=>sum+(p.frequency==="monthly"&&month-p.lastMonth<=2?p.averageCents:p.frequency==="annual"?p.seasonal?.[target%12]?.cents||0:0),0);
     const shared=sharing[n]||{gross:0,expectedRecoveries:0,expectedPayables:0,alreadyReceivedForCycle:0};
-    const base=Math.max(committed,(seasonal??average??0)+installments+shared.gross,learnedRecurring+installments);
+    const base=v.scope==="family"?committed:Math.max(committed,(seasonal??average??0)+installments+shared.gross,learnedRecurring+installments);
     const newInstallment=purchase&&n<purchase.count?purchase.installment:0;
     const estimated=Math.max(committed,base+adjustment)+newInstallment;
     const scenarioIncome=income===null?(options.declaredIncome??null):income;

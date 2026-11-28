@@ -51,7 +51,7 @@
    if(!el("calibrationSettings").contains(document.activeElement)){el("calibrationSamples").value=v.learning.minimumSamples;el("calibrationLimit").value=fmtNum(v.learning.adjustmentLimit/100);}
    if(!notificationLoaded&&v.notificationPrefs){el("notificationEnabled").checked=v.notificationPrefs.enabled;el("notificationHour").value=v.notificationPrefs.hour;el("notificationLimit").value=v.notificationPrefs.maxDaily;notificationLoaded=true;}
    if(v.notificationPrefs?.enabled&&"Notification" in window&&Notification.permission==="granted"&&(v.notifications||[]).some(n=>!n.sent)){
-     api("notifications/claim",{}).then(result=>{for(const notification of result.notifications)new Notification("Finan-as",{body:"Há um aviso financeiro disponível no aplicativo.",tag:notification.id});}).catch(error=>{status.textContent=error.message;});
+     api("notifications/claim",{}).then(result=>{for(const notification of result.notifications)new Notification(notification.speakerLabel?"Finan-as · "+notification.speakerLabel:"Finan-as",{body:"Há um aviso financeiro disponível no aplicativo.",tag:notification.id});}).catch(error=>{status.textContent=error.message;});
    }
    if(!ai.contains(document.activeElement)){el("aiProvider").value=v.ai.provider;el("aiModel").value=v.ai.model;el("aiLimit").value=v.ai.dailyLimit;el("aiEnabled").checked=v.ai.enabled;}
    el("assistantUseAI").disabled=!v.ai.enabled;

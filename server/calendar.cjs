@@ -78,6 +78,7 @@ function alerts(v, today = dateToday()) {
     add("freshness:"+today,"Atualize os extratos para melhorar a cobertura dos cálculos","Importações",today);
   }
   if(v.state.sharing?.expenses.length){const shared=require("./sharing.cjs").view(v);for(const q of shared.charges.filter(q=>q.remaining>0&&q.due<=new Date(now.getTime()+7*86400000).toISOString().slice(0,10)))add("sharing:"+q.id,(q.isLate?"Participação atrasada: ":"Participação a conferir: ")+(shared.participants.find(p=>p.id===q.personId)?.name||"Participante"),"Compartilhamentos",q.due,q.isLate?"alta":"normal");}
+  const frequency=require('./journey.cjs').answer(v,12,'comunicacao03'),days=({Semanal:7,Quinzenal:15,Mensal:30})[frequency];if(days){const journey=v.state.journey,last=Math.max(0,...Object.values(journey.answers).map(a=>Date.parse(a.at)),...(journey.checkIns||[]).map(r=>Date.parse(r.at)));if(now.getTime()-last>=days*86400000)add('journey:check-in','Seu check-in financeiro está disponível','Minha jornada',today);}
   return [...new Map(out.map(item=>[item.id,item])).values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
 function saveReminder(v,input) {

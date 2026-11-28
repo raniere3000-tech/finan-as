@@ -36,7 +36,10 @@ function insight(v,agent,month){
  return result;
 }
 function projections(v,from,count){
- if(!v.state.sharing)return [];const d=JSON.parse(JSON.stringify(v.state.sharing));sh.ensure(d,from+count);sh.checkReceipts(d,core.snapshot(v.state,from).rawItems.map(sh.transaction));const charges=sh.charges(d);
+ return projectionsFrom(v.state.sharing,core.snapshot(v.state,from).rawItems,from,count);
+}
+function projectionsFrom(model,raw,from,count){
+ if(!model)return [];const d=JSON.parse(JSON.stringify(model));sh.ensure(d,from+count);sh.checkReceipts(d,raw.map(sh.transaction));const charges=sh.charges(d);
  return Array.from({length:count},(_,i)=>{const month=from+i+1,cycles=d.cycles.filter(c=>!c.superseded&&c.month===month);return {month,gross:cycles.filter(c=>c.payerId==="self").reduce((s,c)=>s+c.total,0),expectedRecoveries:charges.filter(q=>q.direction==="incoming"&&sh.month(q.due)===month).reduce((s,q)=>s+q.remaining,0),expectedPayables:charges.filter(q=>q.direction==="outgoing"&&sh.month(q.due)===month).reduce((s,q)=>s+q.remaining,0),alreadyReceivedForCycle:charges.filter(q=>q.direction==="incoming"&&q.month===month).reduce((s,q)=>s+q.received,0)};});
 }
-module.exports={view,command,reconcile,report,insight,projections};
+module.exports={view,command,reconcile,report,insight,projections,projectionsFrom};

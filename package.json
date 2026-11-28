@@ -1,6 +1,6 @@
 {
   "name": "leitor-faturas",
-  "version": "5.0.0-alpha.2",
+  "version": "5.0.0-alpha.3",
   "private": true,
   "description": "Leitor de faturas de cartão que roda no navegador (HTML único).",
   "scripts": {
@@ -10,12 +10,14 @@
     "test:termux": "node tests/run-sequential.cjs",
     "security:rotate": "node server/security.cjs rotate --confirm",
     "test:contrast": "node tests/contrast.cjs",
-    "test:server": "node --test tests/server.cjs tests/oauth.cjs tests/simulations.cjs tests/calendar.cjs tests/drive.cjs tests/allocations.cjs tests/completion.cjs tests/catalog.cjs tests/consolidation.cjs tests/remote.cjs tests/tunnel.cjs tests/sharing.cjs tests/sharing-api.cjs tests/companies.cjs tests/security-v5.cjs tests/journey-v5.cjs tests/profiles-v5.cjs tests/world-v5.cjs tests/profile-recovery.cjs tests/family-v5.cjs tests/offline-v5.cjs",
+    "test:server": "node --test tests/server.cjs tests/oauth.cjs tests/simulations.cjs tests/calendar.cjs tests/drive.cjs tests/allocations.cjs tests/completion.cjs tests/catalog.cjs tests/consolidation.cjs tests/remote.cjs tests/tunnel.cjs tests/sharing.cjs tests/sharing-api.cjs tests/companies.cjs tests/security-v5.cjs tests/journey-v5.cjs tests/profiles-v5.cjs tests/world-v5.cjs tests/profile-recovery.cjs tests/family-v5.cjs tests/offline-v5.cjs tests/global-backup.cjs tests/auth-state.cjs",
     "tunnel:check": "node server/tunnel.cjs check",
     "tunnel:start": "node server/tunnel.cjs start",
     "tunnel:status": "node server/tunnel.cjs status",
     "tunnel:stop": "node server/tunnel.cjs stop",
-    "profiles:backup": "node server/profile-recovery.cjs backup --confirm"
+    "profiles:backup": "node server/profile-recovery.cjs backup --confirm",
+    "backup:all": "node server/global-backup.cjs backup",
+    "restore:all": "node server/global-backup.cjs restore"
   },
   "devDependencies": {
     "playwright": "1.62.0"

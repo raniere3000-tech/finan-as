@@ -71,7 +71,7 @@ function answer(v,text,month,remember,override,context){
  if(override?.length&&!plan.changing)plan.agents=[...new Set(override.filter(id=>[1,3,4,5,6,7,8,9,11,12].includes(id)))];
  if(!Number.isInteger(plan.month)||plan.month<22800||plan.month>26400)throw Error("Período fora do intervalo suportado.");
  const analyze=require("./engine.cjs").analyze;
- const sharedAnswer=require("../src/sharing.js").conversation(v.state,core.snapshot(v.state,plan.month).rawItems,text,{month:plan.month});
+ const sharedAnswer=require("../src/sharing.js").conversation(v.familyConversation||v.state,v.familyRaw||core.snapshot(v.state,plan.month).rawItems,text,{month:plan.month});
 
  const scoped=plan.filters?{...v,state:core.subset(v.state,plan.month,plan.filters)}:v;
  const results=plan.changing?[]:plan.agents.map(agent=>({agent,result:analyze(scoped,agent,plan.month)}));
@@ -79,10 +79,12 @@ function answer(v,text,month,remember,override,context){
  const summary=analyze(scoped,1,plan.month);
  let narrative=plan.changing?"Use os controles com prévia e confirmação para alterações financeiras.":`No período selecionado, as receitas conhecidas somam ${money.format(summary.income/100)}, as despesas ${money.format(summary.expenses/100)} e a diferença ${money.format(summary.balance/100)}.`;
  if(sharedAnswer&&!plan.changing)narrative=sharedAnswer.message;
+ if(v.scope==='family'&&!plan.changing){const f=v.familyContext;narrative=sharedAnswer?sharedAnswer.message+' '+f.coverage:`No grupo ${f.group.name}, a renda mensal declarada autorizada é ${money.format(f.incomeDeclared/100)} e os compromissos aprovados do período somam ${money.format(f.budget.committedExpenses/100)}. Pagamentos originais confirmados: ${money.format(f.budget.confirmedPayments/100)}. ${f.incomeComplete?'Todos os integrantes compartilharam renda.':'Há renda não compartilhada; a visão está incompleta.'} Esses valores não representam saldo bancário.`;}
  const freshness=!v.lastImport?" Não há importação registrada; os cálculos usam apenas os lançamentos disponíveis.":Date.now()-Date.parse(v.lastImport)>30*86400000?" A última importação tem mais de 30 dias; confira a cobertura.":"";
  let output=plan.changing?{message:narrative}:results.length===1?results[0].result:{message:narrative,analyses:results,priorities:results.flatMap(r=>r.agent===12?(r.result.alerts||[]).filter(a=>a.priority==="alta"):[]),knowledgeUsed:knowledge.evidence(v,1)};
  if(sharedAnswer&&!plan.changing)output=sharedAnswer;
- const result={actionProposal:plan.agents.includes(10)?"research":plan.agents.includes(2)?"sync":null,preferenceProposal:preference(v,text),id:randomUUID(),query:text,agent:plan.agents[0]||1,agents:plan.agents,filters:plan.filters,output,message:narrative+(plan.filters?" Filtros: "+[plan.filters.category,plan.filters.person].filter(Boolean).join(", ")+".":"")+freshness,created:new Date().toISOString(),source:"Banco privado do servidor",month:plan.month,lastImport:v.lastImport};
+ const result={actionProposal:plan.agents.includes(10)?"research":plan.agents.includes(2)?"sync":null,preferenceProposal:v.scope==="family"?null:preference(v,text),id:randomUUID(),query:text,agent:plan.agents[0]||1,agents:plan.agents,filters:plan.filters,output,message:narrative+(plan.filters?" Filtros: "+[plan.filters.category,plan.filters.person].filter(Boolean).join(", ")+".":"")+freshness,created:new Date().toISOString(),source:"Banco privado do servidor",month:plan.month,lastImport:v.lastImport};
+ const characters=v.actorCharacters||v.state.journey?.characters||{capi:'Capi',capibella:'Capibella',selected:'both'};result.speakers=['capi','capibella'].filter(id=>characters.selected==='both'||characters.selected===id).map(id=>({id,name:characters[id]}));
  if(remember){
    v.chat.push(result);v.chat=v.chat.slice(-50);
    require("./learning.cjs").record(v,{id:"command:"+result.id,source:"commands",agent:1,reference:result.id,key:"command:"+result.id,value:{agents:plan.agents,month:plan.month,filters:plan.filters},type:"episódica"});

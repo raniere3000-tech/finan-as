@@ -11,3 +11,5 @@
 Base desta construção: 4.1.1, commit publicado 600ea7df3b422fca8df71a5bb8779fa3e138cbbb.
 
 Alpha.1 publicada: 7ecd76e59a132725cc1d210f4019d5820b919f44. Na alpha.2, cache privado/troca de contas e núcleo familiar foram implementados e testados. Próximo foco: agentes/chat/relatórios/previsões sobre dados conjuntos autorizados, patrimônio/caixa e backups. Alpha.2 publicada: ab8d628e59f86b9754d459ed4ef45910e739b9e3. Continuar as integrações pendentes, sem reiniciar estas implementações.
+
+Alpha.3 complementa backup global/recuperação, revogação resistente a arquivos antigos, aplicações efetivas dos 12 agentes, posições compartilhadas, análises e fila conjunta, projeções individuais separadas da renda, relatórios, chat com contexto, feedback reversível, revisão de renda, acessórios e presença dos personagens. Próxima ação: caixa conjunto contábil sem duplicações, cenários conjuntos, perguntas contextuais adicionais e revisão final dos sprites/layout. Consultar o último registro para teste/hash efetivamente publicado; não promover para 5.0.0 enquanto houver essas lacunas.

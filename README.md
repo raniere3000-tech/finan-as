@@ -483,3 +483,21 @@ bash scripts/termux.sh profiles restore CAMINHO_DO_BACKUP.enc --confirm
 O reset grava a senha nova em arquivo privado indicado pelo comando; leia-o localmente e apague depois. A restauração revoga sessões e convites. Preserve a chave original vault.key: o backup de identidades é criptografado e não inclui a chave. O backup individual de finanças não é um backup global dos grupos; a conclusão desse fluxo está registrada como pendência.
 
 Testes de backend: `npm run test:termux` (192 aprovados nesta prévia, incluindo os 184 anteriores; requer OpenSSL CLI). Foram usados dados sintéticos nos testes. Google Drive pessoal, instalação Android e coexistência real com EstúdioClip serão validados posteriormente.
+
+## Finan-as 5.0.0-alpha.3 — construção em andamento
+
+Proteções de recuperação/backup global e análises conjuntas ampliadas. Renda declarada não é saldo bancário; reembolsos internos não entram novamente na renda. Os agentes reutilizam o motor com limite global de duas tarefas. Contas, cache offline e históricos continuam separados por identidade. A versão definitiva ainda depende dos itens abertos do checklist.
+
+Backup global é um comando físico do servidor, incluindo os cofres cifrados de todos os usuários; não fica disponível na interface remota. Não inclui a chave do banco: preserve `vault.key` separadamente em local privado. Arquivos de backup exigem caminhos novos.
+
+```bash
+# Backup consistente; não ativa integrações.
+bash scripts/termux.sh global-backup backup /caminho/privado/finan-global.sqlite --confirm
+# Para restaurar, encerre o servidor Finan-as antes.
+bash scripts/termux.sh stop
+bash scripts/termux.sh global-backup restore /caminho/privado/finan-global.sqlite --confirm
+# Somente após um encerramento abrupto, liberar trava de manutenção órfã:
+bash scripts/termux.sh global-backup unlock --confirm
+```
+
+A restauração verifica integridade e cifragem, preserva uma cópia anterior, revoga sessões e gira a autorização. Exige autorizar dispositivos novamente. Não encerra nem altera processos/túneis do EstúdioClip.

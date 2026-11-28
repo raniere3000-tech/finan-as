@@ -37,3 +37,17 @@ tunnel.log
 
 # Recuperação física de identidade (nunca publicar)
 recovered-password.txt
+
+# Trava privada de manutenção do cofre
+maintenance.lock
+
+# Estado privado de autorização e revogações
+authorization-generation.json
+user-generations/
+device-revocations.log
+
+# Escritas atômicas temporárias de configurações privadas
+*.tmp-*
+*.key.rotate-*
+
+device-revocations/

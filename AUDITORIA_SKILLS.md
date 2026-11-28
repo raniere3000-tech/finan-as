@@ -31,3 +31,7 @@ As 120 perguntas foram redigidas para este projeto, sem reprodução de question
 - [YNAB Together](https://www.ynab.com/terms/ynab-together): referência de organização conjunta. A política do Finan-as continua exigindo autorização para dados privados; não se presume acesso irrestrito do administrador.
 
 O diagnóstico próprio é educativo, não é um instrumento validado CFPB/FEBRABAN, e não produz um perfil regulatório de investimento nem recomendações de produtos.
+
+## Complemento alpha.3
+
+Teste funcional demonstra aplicação das declarações pelos doze agentes: prioridade de metas (A1), ordenação de arquivos por bancos/formatos autorizados (A2), revisão de estabelecimentos/categorias de interesse (A3), prioridade de encargos (A4), proteção de despesas (A5), renda declarada no planejamento (A6), renda e compromissos nas previsões (A7), liquidez (A8), valores de metas (A9), produto planejado oferecido para confirmação antes da busca pública (A10), apresentação real de relatórios (A11) e periodicidade de check-in (A12). Revogar o consentimento interrompe essas aplicações. As análises conjuntas reutilizam o mesmo motor e não criam outros agentes ou processos. Nenhuma biblioteca adicional foi instalada. Isso não substitui a conferência das pendências restantes da 5.0.
