@@ -1,3 +1,7 @@
+# Capilux 6.0 — implementação em andamento
+
+28/11/2026. Branch design/finan-as-6-preview sobre main 352b5ee. Auditoria 6.01 concluída; backend 227/227 Linux. Consulte CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md. Ainda não publicar como 6.0.0.
+
 # Correção 5.0.1 — compatibilidade Termux
 
 Base remota: 629172431d27663a6cee2c0285999985997d5107 (5.0.0). Correção específica; módulos financeiros e dados existentes preservados.

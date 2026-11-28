@@ -1,3 +1,9 @@
+# Retomada Capilux 6
+
+Conferir origin/main e origin/design/finan-as-6-preview, ler CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md. 6.01 concluída. Próxima ação: componentes semânticos, gráficos, dashboard e preferências de ícone por identidade, depois testes de navegador. Não refazer jornada 5 ou manutenção Termux. Continuar automaticamente após commits.
+
+## Histórico preservado
+
 # Continuidade Finan-as 5.0.1
 
 Correção de manutenção sobre 5.0.0 concluída; ler primeiro o topo de ESTADO_ATUAL.md e o último registro de REGISTRO_DE_TESTES.md. Não reiniciar a implementação 5.0. Os 213 testes anteriores são preservados, com 14 casos adicionais de Termux/manutenção.
