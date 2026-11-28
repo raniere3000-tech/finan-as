@@ -1,3 +1,20 @@
+# Correção 5.0.1 — compatibilidade Termux
+
+Base remota: 629172431d27663a6cee2c0285999985997d5107 (5.0.0). Correção específica; módulos financeiros e dados existentes preservados.
+
+- Substituído o hard link obrigatório da manutenção por `openSync(..., "wx", 0o600)`. A exclusividade nasce na criação do arquivo; PID, nascimento do processo, modo, token aleatório e data são gravados e sincronizados. Avaliado mkdir: também seria atômico, mas wx mantém o formato das travas anteriores e evita migrar caminhos.
+- Registro `server-active.lock` permanece durante toda a execução, sob a trava de inicialização. Restaurações globais, individuais e de identidade são bloqueadas mesmo se a enumeração de processos não identificar o servidor. Backup online continua permitido.
+- Saída normal libera somente o próprio token. SIGKILL deixa trava recuperável por `node server/global-backup.cjs unlock --confirm`, após comprovar ausência do processo/PID reutilizado. PID vivo sem nascimento legível e EPERM não autorizam liberação.
+- Recuperações concorrentes são serializadas por `maintenance-unlock.lock`. Registros incompletos, inválidos ou recuperação interrompida bloqueiam o acesso; não apagar travas sem inspeção e comprovação de ausência de escritores. Isso preserva a segurança quando não há identidade verificável.
+- Auditoria: nenhuma outra chamada de criação de hard link em server/ ou scripts/. Chamadas unlinkSync removem arquivos e não criam hard links. Nenhum uso de ss foi introduzido.
+- Túnel continua validando HTTP local, identidade, autenticação e CORS antes de chamar cloudflared. ECONNREFUSED agora explica que o servidor local precisa iniciar. Não foi validado um túnel público real nesta sessão.
+
+Validação: 227 testes backend sequenciais aprovados (213 anteriores + 14 novos), zero falhas. Inclui EACCES/EPERM/ENOSYS/função linkSync ausente, 12 processos concorrentes, arquivos incompletos, falha de escrita, token, PID/permissões, HTTP 200 local, backup online, restauração bloqueada, SIGTERM, SIGKILL, recuperação CLI e reinício. Chave e banco comparados em fixtures sintéticas. Suíte também executada com Node 26.3.1: 227/227, zero falhas, 8,7 s. Ambas as rodadas ocorreram em Linux; Android deve ser confirmado no aparelho. Build aprovado. Smoke de navegador não executou: Chromium instalado como lançador, mas binário ausente; não conta como aprovação nova de interface. Interface não foi alterada.
+
+Próxima ação: atualizar no Termux com git pull --ff-only, recuperar apenas travas abandonadas válidas, executar npm run test:termux, iniciar e validar HTTP local, depois tunnel:check e tunnel:start. Não recriar banco, usuários, vault.key ou alterar EstúdioClip.
+
+## Histórico anterior
+
 # Finan-as 5.0.0 — construção consolidada
 
 A construção funcional desta atualização foi concluída e aprovada nos testes automatizados disponíveis. A validação com Google Drive pessoal e no aparelho Termux continua reservada ao usuário; nenhuma integração real foi ativada nesta entrega. As anotações de pendências das prévias, preservadas no histórico abaixo, foram substituídas por este fechamento.

@@ -63,3 +63,8 @@ Em ordem de pedido:
 
 - Mover "Ajustar metas" do Resumo para a aba Dados (sugerido, sem resposta).
 - Saber o que é a loja "Myhub" para fixar a categoria (perdeu urgência: as compras foram estornadas).
+
+
+## 5.0.1 — 2026-11-28
+
+Corrige EACCES em Android/Termux removendo hard links da trava de manutenção. Criação exclusiva wx, identificação PID/nascimento/token, recuperação conservadora e registro de servidor ativo impedem restauração simultânea. Backup online preservado. Túnel distingue servidor local indisponível. 227 testes backend aprovados, incluindo os 213 anteriores. Nenhuma migração de dados ou alteração de vault.key.

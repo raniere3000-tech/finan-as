@@ -8,6 +8,7 @@ const root=path.join(__dirname,"..");
 try{require("node:os").setPriority(0,10);}catch{}
 vault.setup();
 const releaseMaintenance=require("./maintenance.cjs").acquire("start");process.once("exit",releaseMaintenance);
+const releaseServer=require("./maintenance.cjs").acquireServer();process.once("exit",releaseServer);
 const store=vault.openStore(initial);
 const sharedPool={active:new Map(),drainers:new Set()};
 const engine=createEngine(store,{pool:sharedPool,onImport:()=>{family.syncSources("owner");family.syncPersonal("owner");},beforeAnalysis:()=>family.syncPersonal("owner"),resolveScope:(scope,m)=>family.analysis("owner",scope.familyId,m),beforeScope:(scope,id)=>{if(id===4)family.syncSources("owner");}});

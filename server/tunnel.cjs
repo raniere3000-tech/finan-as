@@ -17,7 +17,7 @@ async function identity(base,remote=false){
  const meta=await r.json();if(meta.protocol!==1||meta.audience!==base||!crypto.verify("sha256",Buffer.from(identityMessage(meta,challenge)),{key:crypto.createPublicKey({key:meta.publicKey,format:"jwk"}),dsaEncoding:"ieee-p1363"},Buffer.from(meta.proof,"base64url")))throw Error("O servidor não confirmou sua identidade.");return meta;
 }
 async function preflight(){
- const meta=await identity(local);
+ let meta;try{meta=await identity(local);}catch(error){if(error.cause?.code==="ECONNREFUSED")throw new Error("Servidor Finan-as indisponível em "+local+". Inicie o servidor e valide o HTTP local antes de iniciar o túnel.",{cause:error});throw error;}
  const pinned=readPrivate(path.join(vault.home,"device-auth.json"),null);
  if(!pinned||pinned.serverId!==meta.serverId||JSON.stringify(pinned.publicKey)!==JSON.stringify(meta.publicKey))throw Error("O servidor local não corresponde à identidade privada do Finan-as.");
  const privateR=await get(local,"/api/security/check",{headers:{Authorization:"Bearer "+vault.secret(vault.authPath)}});if(!privateR.ok||(await privateR.json()).serverId!==meta.serverId)throw Error("A chave local não autenticou este servidor.");

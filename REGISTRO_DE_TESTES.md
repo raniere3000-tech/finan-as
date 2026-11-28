@@ -93,3 +93,12 @@ Microetapas complementadas: 5.05, 5.11, 5.15, 5.16 e 5.19. As pendências de có
 Arquivos: módulos context-questions/family-simulations, família/mundo/jornada/agentes/calendário/HTTP/operações; interfaces correspondentes, CSS, app/build/SW, testes e cinco registros obrigatórios. Capturas contêm somente dados sintéticos. Não executados: Drive pessoal, instalação/desempenho/suspensão no Android e coexistência física com EstúdioClip.
 
 Commit remoto e árvore: registrados após a publicação verificada.
+
+
+## 5.0.1 — correção emergencial Android/Termux (2026-11-28)
+
+Base 629172431d27663a6cee2c0285999985997d5107. `npm run test:termux`: 227/227, zero falhas, 9,3 s no executor Linux Node 24.22.3. Suíte anterior executada separadamente: 213/213. Os arquivos dos testes anteriores permanecem intactos. Quatorze novos testes em tests/maintenance-termux.cjs cobrem hard links bloqueados/ausentes, exclusão multiprocesso, registros incompletos, escrita falha, token, PID/permissões, backup/restauração/HTTP e recuperação CLI após SIGKILL, além do diagnóstico local do túnel. Testes usam exclusivamente cofres temporários.
+
+Segunda rodada com Node 26.3.1 (mesma versão informada no Termux): 227/227 aprovados, zero falhas, 8,7 s, no Linux.
+
+Build Python aprovado. Smoke não iniciou por ausência do binário Chromium; nenhuma aprovação de UI foi atribuída a esta rodada. Não há acesso ao Android físico ou a um túnel público real; executar a mesma suíte no Termux Node 26.3.1 após atualização. Dados pessoais, vault.key e EstúdioClip não foram acessados ou modificados.
