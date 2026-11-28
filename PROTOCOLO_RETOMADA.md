@@ -1,6 +1,6 @@
 # Retomada Capilux 6
 
-Conferir origin/main e origin/design/finan-as-6-preview, ler CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md. 6.01 concluída. Próxima ação: componentes semânticos, gráficos, dashboard e preferências de ícone por identidade, depois testes de navegador. Não refazer jornada 5 ou manutenção Termux. Continuar automaticamente após commits.
+Conferir origin/main e origin/design/finan-as-6-preview, ler CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md. 6.01 concluída; construção 6.02–6.09 implementada, com validação final pendente. Backend 232/232 e contraste aprovados. Próxima ação: executar npm run test:ui com Chromium/Playwright, resolver falhas reais sem reduzir cobertura, validar filtros dos 12 agentes e ícones no teste de identidade, depois revisar e publicar. Não refazer jornada 5 ou manutenção Termux. Continuar automaticamente após commits.
 
 ## Histórico preservado
 

@@ -331,6 +331,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method!=="GET")return reply(405,{error:"Método inválido."});
     const assets={"/": "index.html","/index.html":"index.html","/sw.js":"sw.js","/app/manifest.webmanifest":"app/manifest.webmanifest","/app/icon.svg":"app/icon.svg","/app/icon-192.png":"app/icon-192.png","/app/icon-512.png":"app/icon-512.png","/app/capi.png":"app/capi.png","/app/capi-avatar.png":"app/capi-avatar.png"};
     const characterAssets=require('../src/characters.js');for(const id of characterAssets.ids){const asset=characterAssets.sprite(id);assets['/'+asset]=asset;}const characterManifest=require("../assets/characters/manifest.json");for(const c of Object.values(characterManifest))for(const asset of Object.values(c.sprites))assets["/"+asset]=asset;for(const asset of ["assets/scenarios/grove.svg","assets/effects/spark.svg"])assets["/"+asset]=asset;
+    for(const id of ['couple','capi','capibella','family'])for(const size of ['32','180','192','512','maskable-512']){const asset='app/icons/'+id+'-'+size+'.png';assets['/'+asset]=asset;}
     const file=assets[url.pathname];
     if(!file)return reply(404,{error:"Arquivo indisponível."});
     let data=fs.readFileSync(path.join(root,file));
@@ -340,7 +341,7 @@ const server=http.createServer(async(req,res)=>{
   }catch(error){reply(400,{error:error.message});}
 });
 server.requestTimeout=30000;server.headersTimeout=10000;server.maxRequestsPerSocket=200;
-server.listen(port,"127.0.0.1",()=>{releaseMaintenance();console.log("Finan-as disponível em "+origin);});
+server.listen(port,"127.0.0.1",()=>{releaseMaintenance();console.log("Capilux disponível em "+origin);});
 const lastLearningDay=new Map();
 const poll=setInterval(()=>{for(const userId of profiles.ids()){
  const {store,engine}=runtimeFor(userId);engine.tick();const day=require("./calendar.cjs").dateToday();

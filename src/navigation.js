@@ -3,9 +3,9 @@
   const finance=["cartoes","orcamento","invest","analise","compartilhamentos"];
   const style=document.createElement("style");
   style.textContent=`
-    #primaryNav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);z-index:30;gap:2px}
-    #primaryNav button{padding:12px 2px;min-width:0;justify-content:center;font-size:.78rem}
-    #primaryNav button[aria-current=page]{background:var(--accent-soft);color:var(--accent)}
+    #primaryNav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:var(--nav);border-top:1px solid var(--nav);z-index:30;gap:2px}
+    #primaryNav button{color:var(--nav-ink);padding:12px 2px;min-width:0;justify-content:center;font-size:.78rem}
+    #primaryNav button[aria-current=page]{background:var(--nav-active);color:var(--nav-active-ink)}
     #primaryNav .add{background:var(--accent);color:white}
     #financeNav{display:flex;gap:6px;flex-wrap:wrap}
     #assistantDialog{border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);width:min(480px,calc(100vw - 32px));max-height:80vh;padding:20px}

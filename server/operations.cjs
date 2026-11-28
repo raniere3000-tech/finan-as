@@ -49,6 +49,7 @@ function validateState(value) {
   inspect(value);
   require("../src/sharing.js").validate(value);
   require("../src/companies.js").validate(value);
+  require("../src/capilux.js").validate(value);
   require("../src/journey.js").validate(value);require("../src/capi-world.js").validate(value);
   for (const entry of value.manuais) {
     const date = typeof entry.date==="string" ? new Date(entry.date+"T12:00:00Z") : null;

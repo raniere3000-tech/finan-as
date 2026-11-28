@@ -14,11 +14,11 @@ const JSON_NAME="leitor-faturas-dados.json";
 const inFrame=(()=>{ try{ return window.self!==window.top; }catch(e){ return true; } })();
 const FS_OK=!inFrame && typeof window.showDirectoryPicker==="function";
 if(window.pdfjsLib){ try{ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; }catch(e){} }
-const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c2457a","#4b6b8a","#a0623a","#5b8c8a","#7a7f2a","#6b6b6b"];
+const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--gold-ink)","var(--accent)","var(--purple)","var(--muted)","var(--warning)","var(--emerald)","var(--rose)","var(--ink)"];
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="5.0.0";
+const VERSAO="6.0.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -547,7 +547,7 @@ function ivChart(ms, vals, cur){
   let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Total investido mês a mês">`;
   [0,nice/2,nice].forEach(t=>{ const y=pt+(H-pt-pb)*(1-t/nice); s+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${pl-6}" y="${y+4}" text-anchor="end" font-size="${fs}" fill="var(--muted)" font-family="JetBrains Mono, monospace">${t>=1000?(t/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil":Math.round(t)}</text>`; });
   ms.forEach((x,i)=>{ const h=(H-pt-pb)*(vals[i]/nice), w=Math.min(bw*0.6,48), X=pl+i*bw+(bw-w)/2, Y=H-pb-h;
-    s+=`<rect x="${X}" y="${Y}" width="${w}" height="${Math.max(0,h)}" rx="3" fill="#6a4fc0" opacity="${x===cur?1:0.45}"><title>${fmtMLong(x)}: ${BRL.format(vals[i])}</title></rect>`;
+    s+=`<rect x="${X}" y="${Y}" width="${w}" height="${Math.max(0,h)}" rx="3" fill="var(--info)" opacity="${x===cur?1:0.45}"><title>${fmtMLong(x)}: ${BRL.format(vals[i])}</title></rect>`;
     s+=`<text x="${X+w/2}" y="${H-pb+15}" text-anchor="middle" font-size="${fs}" fill="${x===cur?"var(--ink)":"var(--muted)"}" font-weight="${x===cur?700:400}">${fmtM(x)}</text>`;
     if(x===cur&&vals[i]) s+=`<text x="${X+w/2}" y="${Y-5}" text-anchor="middle" font-size="${fs}" fill="var(--ink)" font-family="JetBrains Mono, monospace">${oculto?"•••":Math.round(vals[i]).toLocaleString("pt-BR")}</text>`; });
   return s+"</svg>";
@@ -572,7 +572,7 @@ function rInv(m){
   else $("ivEvo").innerHTML="";
   // por tipo
   const tipos=new Map(); L.forEach(iv=>{ const a=ivAt(iv,m); if(!a||!a.val) return; const k=iv.tipo||"Outros"; tipos.set(k,(tipos.get(k)||0)+a.val); });
-  const rows=[...tipos].sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,label:k,v,c:PALETTE[IV_TIPOS.indexOf(k)%PALETTE.length]||"#6a4fc0"}));
+  const rows=[...tipos].sort((a,b)=>b[1]-a[1]).map(([k,v])=>({k,label:k,v,c:PALETTE[IV_TIPOS.indexOf(k)%PALETTE.length]||"var(--info)"}));
   $("ivTipos").innerHTML= rows.length>1? barsHTML(rows, tot) : "";
   // lista
   $("ivList").innerHTML=L.map(iv=>{ const a=ivAt(iv,m), prev=ivAt(iv,m-1), aqui=a&&a.de===m, d= aqui&&prev? a.val-prev.val : null;
@@ -739,7 +739,7 @@ function mesesChart(sel){
   const avg=past.length>=2? past.reduce((s,o)=>s+o.v,0)/past.length : 0;   // média só faz sentido com 2+ meses
   const hasIns=ins.some(v=>v>0);
   $("rMesesNote").textContent= (fim>last? `de ${fmtM(first)} a ${fmtM(fim)} · depois de ${fmtM(last)} só o que já está comprometido` : `de ${fmtM(first)} a ${fmtM(fim)}`)+(estreito?" · toque numa barra para ver os valores":"");
-  $("rMesesLeg").innerHTML=`${hasIns?'<span><i style="background:#2f8f57"></i>Entradas</span>':""}<span><i style="background:#b54728"></i>Gastos</span>${fim>last?'<span><i style="background:#e9b8a6"></i>Já comprometido (parcelas)</span>':""}${avg>0?`<span><i class="dash"></i>Média de gastos ${BRL.format(avg)}</span>`:""}`;
+  $("rMesesLeg").innerHTML=`${hasIns?'<span><i style="background:var(--in)"></i>Entradas</span>':""}<span><i style="background:var(--out)"></i>Gastos</span>${fim>last?'<span><i style="background:var(--out-soft)"></i>Já comprometido (parcelas)</span>':""}${avg>0?`<span><i class="dash"></i>Média de gastos ${BRL.format(avg)}</span>`:""}`;
   const W=Math.max(300, box.clientWidth||760), H=W<520?240:280, pl=W<520?54:60, pr=10, pt=W<520?34:22, pb=30;
   const max=Math.max(...outs, ...ins, avg, 1), nice=niceMax(max*1.08), ih=H-pt-pb, bw=(W-pl-pr)/ms.length;
   const y=v=>pt+ih*(1-v/nice), fs=W<520?10:11, short=v=>v>=1000? (v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil" : Math.round(v).toLocaleString("pt-BR");
@@ -754,8 +754,8 @@ function mesesChart(sel){
     // dois valores muito próximos na altura: o menor sobe uma linha para não encavalar
     const perto=hasIns&&ins[k]>0&&outs[k]>0&&(estreito||Math.abs(y(ins[k])-y(outs[k]))<13);
     const topo=Math.min(y(ins[k]||0),y(outs[k]||0));
-    if(hasIns){ if(ins[k]>0){ s+=bar(X,ins[k],"#2f8f57"); if(lbl||x===sel) s+=val(X,ins[k],"var(--in)",x===sel, perto? y(ins[k])-topo+(ins[k]<outs[k]?0:13) : 0); } X+=w+gap; }
-    if(outs[k]>0){ s+=bar(X,outs[k],fut?"#e9b8a6":"#b54728"); if(lbl||x===sel) s+=val(X,outs[k],fut?"var(--muted)":"var(--out)",x===sel, perto? y(outs[k])-topo+(ins[k]<outs[k]?13:0) : 0); }
+    if(hasIns){ if(ins[k]>0){ s+=bar(X,ins[k],"var(--in)"); if(lbl||x===sel) s+=val(X,ins[k],"var(--in)",x===sel, perto? y(ins[k])-topo+(ins[k]<outs[k]?0:13) : 0); } X+=w+gap; }
+    if(outs[k]>0){ s+=bar(X,outs[k],fut?"var(--out-soft)":"var(--out)"); if(lbl||x===sel) s+=val(X,outs[k],fut?"var(--muted)":"var(--out)",x===sel, perto? y(outs[k])-topo+(ins[k]<outs[k]?13:0) : 0); }
     const perSel=kSel>=0&&k!==kSel&&Math.abs(k-kSel)<step;
     const rot=estreito? (x===first||fmtM(x).startsWith("jan")? fmtM(x) : fmtM(x).split("/")[0]) : fmtM(x);
     if((k%step===0&&!perSel)||x===sel) s+=`<text x="${cx}" y="${H-pb+16}" text-anchor="middle" font-size="${fs}" fill="${x===sel?"var(--ink)":"var(--muted)"}" font-weight="${x===sel?700:400}">${rot}</text>`; });
@@ -887,7 +887,7 @@ $("dCopy").onclick=async()=>{ const X=extras(); if(!X.subs.length && !Object.key
   try{ await navigator.clipboard.writeText(txt); $("dCopyMsg").textContent="Copiado: primeiro subcategoria + categoria (cole nas colunas de subcategorias da aba Cadastros), depois palavra-chave + subcategoria."; }catch(e){ $("dCopyMsg").textContent="Não consegui copiar sozinho neste navegador."; } };
 
 // ---------------- metas 50/30/20 ----------------
-const GRP={nec:{nome:"Necessidades",cor:"#17806b"},des:{nome:"Desejos",cor:"#c98a12"},pou:{nome:"Poupança e dívidas",cor:"#6a4fc0"}};
+const GRP={nec:{nome:"Necessidades",cor:"var(--accent)"},des:{nome:"Desejos",cor:"var(--gold-ink)"},pou:{nome:"Poupança e dívidas",cor:"var(--info)"}};
 const DEF_SUB={"Assinaturas (Streaming, Nuvem, Apps)":"des","Cosméticos":"des","Cabeleireiro":"des","Vestuário":"des","Academia":"des","Outros (Pessoais)":"des","Lavagens":"des",
   "Remédios":"nec","Médicos e Terapeutas Esporádicos":"nec","Tarifas Bancárias":"nec","Manutenção e Reparos":"nec","Manutenção do Veículo":"nec","Ajuda aos Pais":"nec","Dedetização":"nec","Utilidades Domésticas e Decoração":"des"};
 function defCat(c){ const n=c.nome, g=String(c.grupo||"");
@@ -934,7 +934,7 @@ function rMetas(m, cur, ins, outs){
   else {
     const g=selGrp, list=cur.filter(i=>isOut(i)&&grpOf(i.cat,i.sub||"")===g), lim=base*(+P[g]||0)/100;
     const rows=group(list,i=>i.cat+"||"+(i.sub||""),i=>i.sub||i.cat,()=>GRP[g].cor);
-    if(g==="pou" && sobra>0) rows.push({k:"sobra",label:"Sobrou no mês",v:sobra,n:0,c:"#a99be0"});
+    if(g==="pou" && sobra>0) rows.push({k:"sobra",label:"Sobrou no mês",v:sobra,n:0,c:"var(--info)"});
     rows.sort((a,b)=>b.v-a.v);
     det.hidden=false;
     det.innerHTML=`<div class="gdh"><h3><i style="background:${GRP[g].cor}"></i>${GRP[g].nome} em ${fmtMLong(m)}</h3><span class="small muted">${BRL.format(v[g])} de ${BRL.format(lim)} (meta ${+P[g]||0}%)</span></div>

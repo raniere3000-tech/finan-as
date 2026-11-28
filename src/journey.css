@@ -44,3 +44,4 @@ img[src$="/capibella/explicacao.png"],img[src$="/capibella/calendario.png"],img[
 .journey-pillars button{background:var(--accent-soft)!important;color:var(--ink)!important;box-shadow:none}
 #journeyStatus{color:var(--muted)}
 @media(max-width:600px){.journey-scene{padding:20px 12px}.journey-stage-welcome .journey-mode{min-height:118px;font-size:.86rem}.journey-stage-welcome .journey-mode .fx-icon{width:32px;height:32px}.journey-primary{font-size:1.1rem}}
+.journey-primary,.journey-stage-welcome .journey-primary{background-color:#123D35}
