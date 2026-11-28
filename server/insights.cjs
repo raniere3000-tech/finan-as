@@ -17,12 +17,13 @@ function economy(v,s,m){
    if(knowledge.rejected(v,id,String(m)))continue;
    recommendations.push({id,context:String(m),category:row.cat,description:kind==="small"?"Rever pequenos gastos em "+row.cat:kind==="increase"?"Renegociar ou rever aumento em "+row.cat:"Rever encargos: "+row.desc,baseline,potentialMonthly:potential,potentialAnnual:potential*12,evidence:row.n||1,coverage:"Oportunidades podem se sobrepor; não some os potenciais sem revisar."});
  }
+ for(const r of recommendations){const row=s.economy.ass.find(row=>r.id==='subscription:'+require('node:crypto').createHash('sha256').update(row.k).digest('hex'));if(row&&require('./context-questions.cjs').subscription(v,row)?.choice==='shared'){r.description='Conferir participações antes de estimar economia: '+row.k;r.potentialMonthly=null;r.potentialAnnual=null;r.requiresReconciliation=true;}}
  const outcomes=(v.savingsOutcomes||[]).map(o=>({...o,observedChange:o.baseline-o.actual,attribution:"Variação observada. Aprovação e redução isoladas não comprovam causalidade."}));
  const reductionPlans=(v.savingsPlans||[]).map(plan=>{
    const actual=s.items.filter(i=>!i.ign&&i.cat===plan.category&&i.tipo!=="Entrada"&&i.m<=m&&i.mEnd>=m).reduce((sum,i)=>sum+cents(i.val),0);
    return {...plan,actual,withinTarget:actual<=plan.monthlyTarget,periodComplete:!!v.closedPeriods?.some(p=>p.month===m),coverage:"Compare somente períodos completos. O plano não altera lançamentos nem comprova causalidade."};
  });
- return {protectedCategories,declaredProtection:declaredProtection||null,recommendations,outcomes,reductionPlans,subscriptions:s.economy.ass.filter(allowed),smallPurchases:s.economy.peq.filter(allowed),increases:s.economy.subiu.filter(allowed),
+ return {protectedCategories,declaredProtection:declaredProtection||null,recommendations,outcomes,reductionPlans,subscriptions:s.economy.ass.filter(allowed).map(row=>({...row,declaredScope:require('./context-questions.cjs').subscription(v,row)?.choice||null})),smallPurchases:s.economy.peq.filter(allowed),increases:s.economy.subiu.filter(allowed),
  avoidable:s.economy.evit.filter(allowed).map(i=>({description:i.desc,cents:cents(i.val)})),knowledgeUsed:knowledge.evidence(v,5)};
 }
 function goals(v,s,m){
@@ -43,7 +44,7 @@ function goals(v,s,m){
    const matched=s.items.filter(i=>!i.ign&&i.sub===goal.name&&i.tipo!=="Entrada"&&i.m<m&&(v.closedPeriods||[]).some(p=>p.month===i.m));
    const months=[...new Set(matched.map(i=>i.m))];
    goal.observedContribution=months.length?Math.round(matched.reduce((sum,i)=>sum+cents(i.val),0)/months.length):null;
-   goal.allocatedContribution=Math.min(available,goal.monthlyContribution??goal.remaining);available-=goal.allocatedContribution;
+   const intention=require('./context-questions.cjs').goal(v,goal.name,v.state.alvos[goal.name]);goal.planningStatus=intention?.choice==='review'?'revisar por solicitação do titular':'planejamento ativo';goal.allocatedContribution=intention?.choice==='review'?0:Math.min(available,goal.monthlyContribution??goal.remaining);available-=goal.allocatedContribution;
    goal.allocationRequiresConfirmation=true;
  }
  const declared=knowledge.value(v,9,"goal:reserve-months",6);

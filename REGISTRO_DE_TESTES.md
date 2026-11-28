@@ -76,3 +76,20 @@ Commit de código alpha.3 publicado: 4ce1d311cb36f69d70ea055f2963214fe4d0ac2b. �
 Capturas: v5-cash-mobile.png, v5-cash-desktop.png, v5-welcome-mobile.png e v5-welcome-desktop.png; somente dados sintéticos. Testes reais pessoais continuam para o usuário no Termux. Ainda há pendências de código no checklist; esta publicação não é 5.0.0 definitiva.
 
 Commit alpha.4 publicado: 815f6999bf38ea8d889a23a41e8cf492a325253f. Árvore idêntica ao código testado: 859fe61934e5541f3dee801b85972f6314aea196.
+
+## Fechamento 5.0.0 — 28/11/2026
+
+Microetapas complementadas: 5.05, 5.11, 5.15, 5.16 e 5.19. As pendências de código anotadas nas prévias foram resolvidas neste fechamento.
+
+- `npm run test:termux`: **213 aprovados, zero falhas**, incluindo os 184 testes originais. Casos novos cobrem aplicação/revogação das respostas contextuais, perfil versus importação concorrente, preservação da entrevista em upload antigo, cenários conjuntos e metas autorizadas no mundo.
+- `CHROME_PATH=... npm run test:ui`: **11 rotinas aprovadas** (server-ui, completion-ui, sharing-ui, remote-ui, profiles-ui, family-ui, journey-ui, world-ui, visual, contrast e smoke). O comando interrompe ao detectar erro; não ignora falhas.
+- Perfis: mundo do servidor salvo no cache cifrado, retomado sem rede e bloqueado para alteração offline; integrante não recebe o objetivo privado do proprietário. Cache adulterado continua preservado antes da recuperação explícita. Novo teste da versão estável do SW aprovado.
+- Família: cinco formulários de simulação executados; valores reais da fixture, custos iniciais contados uma vez, arredondamento proporcional em centavos, taxa hipotética identificada, dívida calculada e nenhum lançamento criado pela simulação. Meta autorizada aparece no mundo e seu botão retorna ao grupo correto. Duas identidades e telas 390/768/1280 px verificadas.
+- Jornada: pergunta contextual respondida na interface; agente utiliza revisão sem apagar a meta. Entrevista do proprietário é salva no servidor sem perder lançamentos locais. Configuração de nomes acessível fora da entrevista.
+- Mundo: objetivo individual real, atividade educativa, acessório, posição, cenário, persistência e desligamento aprovados.
+- Visual: 28 páginas em 390/768/1440 px, dois temas; sem overflow, filtros/gráficos/formulários/privacidade/dados preservados. Contraste: zero ocorrências abaixo do mínimo verificado. PNGs/folhas originais preservados; 35 expressões revisadas visualmente a 176/240 px.
+- Build 5.0.0 regenerado; SW `leitor-faturas-v20-5-stable`. Fixture atualizada para exigir a exclusão da alpha.4 e preservação do cache estável e de outros projetos. A primeira execução após trocar o cache encontrou apenas essa expectativa antiga; a suíte completa passou depois da atualização explícita da expectativa, sem remover verificações.
+
+Arquivos: módulos context-questions/family-simulations, família/mundo/jornada/agentes/calendário/HTTP/operações; interfaces correspondentes, CSS, app/build/SW, testes e cinco registros obrigatórios. Capturas contêm somente dados sintéticos. Não executados: Drive pessoal, instalação/desempenho/suspensão no Android e coexistência física com EstúdioClip.
+
+Commit remoto e árvore: registrados após a publicação verificada.

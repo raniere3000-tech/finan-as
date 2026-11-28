@@ -63,6 +63,7 @@ function changeState(v,next){
   validateState(next);
   init(v);
   const before=v.state;
+  if(before.journey&&next.journey&&next.journey.revision<before.journey.revision)next.journey=structuredClone(before.journey);
   for(const rule of next.regras||[]){
     const old=(before.regras||[]).find(r=>r.k===rule.k);
     if(!old || old.t!==rule.t){

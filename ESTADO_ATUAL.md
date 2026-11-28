@@ -1,3 +1,24 @@
+# Finan-as 5.0.0 — construção consolidada
+
+A construção funcional desta atualização foi concluída e aprovada nos testes automatizados disponíveis. A validação com Google Drive pessoal e no aparelho Termux continua reservada ao usuário; nenhuma integração real foi ativada nesta entrega. As anotações de pendências das prévias, preservadas no histórico abaixo, foram substituídas por este fechamento.
+
+## Fechamento 5.05, 5.11, 5.15, 5.16 e 5.19
+
+- Perguntas contextuais individuais a partir de recorrências, possíveis reembolsos, compras excepcionais e metas com prazo ultrapassado. Consentimento, evidência, validade, adiamento, exclusão, revisão e revogação são efetivos. A3 sinaliza vínculo necessário, A4 considera a exceção confirmada, A5 exige conferir a participação de assinatura compartilhada e A9 pausa sugestões da meta solicitada. Nenhuma resposta reclassifica ou movimenta dinheiro automaticamente.
+- Cinco cenários conjuntos: fluxo de caixa/renda, compra à vista versus parcelas/custos iniciais, contribuição para metas, juros compostos e quitação de dívidas. Entradas em centavos, resultados dos agentes existentes, dados ausentes explícitos, hipóteses identificadas e nenhuma compra/aporte/pagamento executado pela simulação.
+- Mundo dos Capis apresenta progresso individual e metas de grupos autorizados. Objetivos privados de outro cofre não são consultados. Acessórios, atividades, objetos, posições, cenários e conquistas persistem sem punições ou dinheiro real. O desligamento evita processamento de evidências. A cópia offline do mundo do servidor usa somente o cache cifrado da identidade e é somente leitura sem conexão.
+- Revisados os 35 recortes na escala de uso e as folhas originais. Os PNGs fornecidos continuam intactos, comprovados por hash. Dois corpos maiores possuem variantes separadas com bordas revisadas; as expressões originais foram mantidas. Três recortes exibem limites CSS para ocultar fragmentos do sprite vizinho sem redesenhar o personagem. Carregamento sob demanda e escolha original/revisada preservados.
+- Entrevista do perfil conectado inicia no cofre quando ainda não há respostas locais; fonte explicitamente escolhida e preferências são preservadas. Importação financeira concorrente não bloqueia uma entrevista cujo perfil não mudou. Cópia financeira antiga não apaga uma entrevista mais recente. Personalização dos nomes funciona também a partir das configurações e do mundo.
+- Cache privado, troca segura de usuários, convites, dispositivos, revogações, backup global e restauração continuam testados. Conciliação, caixa conjunto, patrimônio autorizado, metas, orçamento, relatórios, previsões e chat reutilizam os módulos anteriores. Limite global de duas tarefas e redução econômica mantidos. EstúdioClip não foi modificado. Open Finance continua desativado.
+
+Arquivos do fechamento: server/{context-questions,family-simulations,calendar,capi-world,engine,family,http,insights,journey,operations}.cjs; src/{family-simulations-ui,family-ui,intelligence,journey-ui,world-ui,experience,app}.js; src/journey.css; build.py; index.html; sw.js; package.json; tests/{run-ui,family-ui,family-v5,journey-ui,journey-v5,profiles-ui,visual,world-ui,world-v5,offline-v5}.cjs e os cinco registros obrigatórios.
+
+Testes: 213 backend aprovados (incluem os 184 anteriores), zero falhas; 11 rotinas de interface aprovadas, incluindo regressão financeira, acesso remoto, perfis/cache, casal/caixa/simuladores, jornada, mundo, responsividade, contraste e smoke. Build 5.0.0; Service Worker leitor-faturas-v20-5-stable. O registro de publicação recebe o hash remoto após a atualização da main.
+
+Próxima ação de validação: no Termux, atualizar somente o repositório Finan-as, executar os testes sequenciais e conferir com o usuário Drive real, suspensão/retomada Android, desempenho e coexistência física com EstúdioClip. Não repetir a construção dos módulos concluídos.
+
+## Histórico das prévias — registros anteriores, não o estado atual
+
 # Finan-as 5.0 — estado real
 
 Versão de construção: **5.0.0-alpha.4**. Base preservada: main 600ea7df3b422fca8df71a5bb8779fa3e138cbbb (4.1.1).

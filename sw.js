@@ -1,6 +1,6 @@
 // Leitor de Faturas: deixa o app abrir mesmo sem internet.
-// A página e as bibliotecas ficam guardadas; os seus dados continuam só na sua pasta e no navegador.
-const CACHE = "leitor-faturas-v19-5-alpha4";
+// Somente recursos públicos são guardados aqui; dados privados usam o cache cifrado por identidade.
+const CACHE = "leitor-faturas-v20-5-stable";
 const BASE = ["./assets/characters/capi/corpo_inteiro-revisado.png","./assets/characters/capibella/corpo_inteiro-revisado.png","./assets/characters/capi/corpo_inteiro.png","./assets/characters/capibella/corpo_inteiro.png","./assets/scenarios/grove.svg","./assets/effects/spark.svg","./", "./index.html", "./app/manifest.webmanifest", "./app/icon.svg", "./app/icon-192.png", "./app/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("leitor-faturas-v") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -22,7 +22,7 @@ function analyzeBase(v,id,month) {
       const classified=list.map(i=>({id:i.id,merchant:core.merchant(i.desc),company:require("../src/companies.js").identity(i.desc,v.state,i.cat),flow:i.tipo==="Entrada"?"receita":"despesa",payment:/\bpix\b/i.test(i.desc)?"Pix":i.meio||i.cardKey,
         frequency:pattern(i).months>=3?(pattern(i).variationCoefficient<=0.1?"fixa observada":"recorrente variável"):i.N>1?"parcelada":"variável ou histórico insuficiente",person:(v.state.cartoes[i.cardKey]||{}).resp||null,
         pattern:pattern(i),household:(v.state.cartoes[i.cardKey]||{}).resp?"responsável declarado":"sem responsável declarado",category:i.cat,confidence:i.edited||i.how==="regra"?1:i.how==="palavra"?0.8:i.how==="palpite"?0.5:0}));
-      return {classified,review:list.filter(i=>["padrao","palpite"].includes(i.how)&&!i.edited).map(i=>{
+      return {classified,possibleRecoveries:s.rawItems.filter(i=>!i.ign&&i.m===m&&require('./context-questions.cjs').refund(v,i)?.choice==='yes').map(i=>({id:i.id,description:i.desc,cents:cents(i.val),requiresDestination:true,source:'Reembolso declarado; vincule à despesa antes de alterar o orçamento'})),review:list.filter(i=>["padrao","palpite"].includes(i.how)&&!i.edited).map(i=>{
         const learned=rules.find(k=>i.desc.toLowerCase().includes((k.value?.merchant||k.key.slice(9)).toLowerCase()));
         return {id:i.id,description:i.desc,category:i.cat,suggested:learned?.value?.target||null,confidence:learned?learned.confidence:i.how==="palpite"?0.5:0,evidence:learned?.evidence||[]};
       })};
@@ -55,7 +55,7 @@ function analyzeBase(v,id,month) {
       }
       const suspectedDuplicates=[...groups.values()].filter(g=>g.length>1).map(ids=>({ids,reference:"duplicate:"+require("node:crypto").createHash("sha256").update(JSON.stringify(ids)).digest("hex")}));
       const filteredDuplicates=suspectedDuplicates.filter(group=>!require("./knowledge.cjs").rejected(v,group.reference,String(m)));
-      const filteredAnomalies=anomalies.map(item=>({...item,reference:"anomaly:"+require("node:crypto").createHash("sha256").update(item.id).digest("hex")})).filter(item=>!require("./knowledge.cjs").rejected(v,item.reference,String(m)));
+      const filteredAnomalies=anomalies.map(item=>({...item,reference:"anomaly:"+require("node:crypto").createHash("sha256").update(item.id).digest("hex")})).filter(item=>!require("./knowledge.cjs").rejected(v,item.reference,String(m))&&!require("./context-questions.cjs").exception(v)(item));
       return {...require("./audit.cjs").checks(v,s,m),duplicateReviews:filteredDuplicates,duplicates:filteredDuplicates.map(g=>g.ids),anomalies:filteredAnomalies,suppressed:suspectedDuplicates.length-filteredDuplicates.length+anomalies.length-filteredAnomalies.length,transfers,refunds:s.items.filter(i=>i.est).map(i=>({id:i.id,status:i.est})),fees:auditList.filter(i=>/juros|multa|tarifa|anuidade|encargo|iof/i.test(i.desc)).map(i=>({id:i.id,description:i.desc,cents:cents(i.val)})),errors:s.info.filter(i=>i.erro),action:"Revisar suspeitas antes de alterar registros"};
     }
     case 5: return require("./insights.cjs").economy(v,s,m);

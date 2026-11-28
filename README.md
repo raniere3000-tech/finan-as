@@ -1,3 +1,5 @@
+> Versão atual: **Finan-as 5.0.0**. Construção consolidada com 213 testes backend e 11 rotinas de interface aprovados. Os trechos alpha abaixo são históricos. A validação com Drive pessoal e no Termux permanece para o usuário; a publicação não ativa integrações reais. Estado atual: [ESTADO_ATUAL.md](ESTADO_ATUAL.md).
+
 # Leitor de Faturas
 
 Página única (HTML) que lê as faturas do cartão de crédito e os seus lançamentos de Pix e boletos, organiza tudo por categoria e mostra como você está no método 50/30/20.
@@ -505,3 +507,19 @@ A restauração verifica integridade e cifragem, preserva uma cópia anterior, r
 ## Finan-as 5.0.0-alpha.4 — construção em andamento
 
 Caixa conjunto com acordo dos integrantes, contribuições conferidas, pagamentos/reversões e divisão dos custos. Transferências do caixa não são renda adicional; o orçamento de cada pessoa recebe sua parcela da despesa, mantendo o extrato original. Fonte bancária corrigida exige conferência. Boas-vindas interativa remodelada; recortes maiores revisados são opcionais e os originais continuam disponíveis. Consulte o checklist antes de considerar 5.0.0 definitiva.
+
+## Atualizar para Finan-as 5.0.0
+
+A jornada de Capi/Capibella, cache privado por identidade, central conjunta/caixa/patrimônio, agentes e aprendizagem contextual, cinco simuladores e mundo opcional estão integrados. Preserve os dados e a chave privada. No diretório deste repositório:
+
+```bash
+bash scripts/termux.sh stop
+git pull --ff-only
+pkg install openssl-tool
+bash scripts/termux.sh install
+npm run test:termux
+bash scripts/termux.sh start
+bash scripts/termux.sh status
+```
+
+Se o servidor foi iniciado manualmente, encerre somente esse processo antes da atualização. Faça um backup pelo comando global já descrito antes de atualizar. Não use reset/clean nem apague o cofre. Para acesso remoto, o túnel continua independente: `npm run tunnel:start`, `npm run tunnel:status`, `npm run tunnel:stop`. Endereço fixo da interface: https://raniere3000-tech.github.io/finan-as/ . Porta padrão 8793. Não é necessário modificar o EstúdioClip ou seu túnel.

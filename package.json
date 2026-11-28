@@ -1,6 +1,6 @@
 {
   "name": "leitor-faturas",
-  "version": "5.0.0-alpha.4",
+  "version": "5.0.0",
   "private": true,
   "description": "Leitor de faturas de cartão que roda no navegador (HTML único).",
   "scripts": {
@@ -17,7 +17,8 @@
     "tunnel:stop": "node server/tunnel.cjs stop",
     "profiles:backup": "node server/profile-recovery.cjs backup --confirm",
     "backup:all": "node server/global-backup.cjs backup",
-    "restore:all": "node server/global-backup.cjs restore"
+    "restore:all": "node server/global-backup.cjs restore",
+    "test:ui": "python3 build.py && node tests/run-ui.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.0"

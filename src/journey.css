@@ -14,3 +14,6 @@
 html.finan-journey-active{scroll-behavior:auto}#fx-journey{overflow-anchor:none}
 
 html.finan-journey-active #finanAssistant{visibility:hidden;pointer-events:none}
+
+/* Limites de exibição revisados; os PNGs fornecidos permanecem intactos. */
+img[src$="/capibella/explicacao.png"],img[src$="/capibella/calendario.png"],img[src$="/capi/investigacao.png"]{clip-path:inset(0 9% 0 0)}

@@ -1,33 +1,37 @@
-# Checklist funcional Finan-as 5.0
+# Checklist funcional Finan-as 5.0.0
 
-- [x] 5.01 Fila, propagação DNS, testes sequenciais, rotação e revogação implementados e testados.
-- [x] 5.02 Cinco referências verificadas e decisão documentada, sem instaladores externos.
-- [x] 5.03 Quinze skills executáveis com validação, agentes, permissões, aprendizagem e testes.
-- [x] 5.04 Cento e vinte perguntas originais, metadados e seleção adaptativa.
-- [ ] 5.05 Qualidade final dos recortes e otimização; originais e integração já preservados.
-- [x] 5.06 Boas-vindas interativa responsiva conforme referência: marca, natureza, balões, personagens, cartões e ações reais; contraste e interações testados.
-- [x] 5.07 Motor inicial de diálogos, alternância, expressões, digitação e reações.
-- [x] 5.08 Nomes e escolha dos personagens aplicados ao chat, início, notificações, mundo e explicações; presença configurável.
-- [x] 5.09 Entrevista adaptativa, edição, exclusão, reversão, pulo, retomada e plano inicial.
-- [x] 5.10 Doze agentes consultam contexto autorizado e aplicam respostas em decisões/cálculos, comprovados por teste funcional.
-- [ ] 5.11 Consentimento, revogação, divergência de renda com evidência e check-ins funcionam; ampliar perguntas contextuais específicas de transações, assinaturas e metas.
-- [x] 5.12 Identidades, cache privado, seleção explícita de recursos, admissão consentida, revogação, backup global e recuperação física testados.
-- [x] 5.13 Central conjunta, patrimônio autorizado, quatro divisões e caixa conjunto com contribuição, autoridade, confirmação, histórico e orçamento individual integrados.
-- [x] 5.14 Conciliação por identidade e banco, recebimentos/reversões, A2, caixa, orçamento, relatórios e previsões sem renda/cobrança duplicada testados.
-- [ ] 5.15 Metas e decisões conjuntas persistentes já funcionam; completar cenários e integração de todos os resultados.
-- [ ] 5.16 Mundo, acessórios e eventos individuais/conjuntos funcionam; completar apresentação das metas e validação visual final.
-- [x] 5.17 Presença contextual nas páginas previstas com sprites originais, nomes, controle de presença e acesso funcional ao chat.
-- [x] 5.18 Chat com personagens, dados autorizados, contexto por grupo, histórico individual e IA externa opcional minimizada.
-- [ ] 5.19 Limite compartilhado implementado; completar validação das novas rotinas e integração final.
+Construção aprovada nos testes automatizados disponíveis. Evidências detalhadas em REGISTRO_DE_TESTES.md; validação pessoal no aparelho permanece separada da conclusão de código.
 
-## Preservação
+- [x] 5.01 Fila condicional, propagação DNS limitada, testes sequenciais/OpenSSL, rotação e revogação.
+- [x] 5.02 Cinco referências verificadas; decisões próprias documentadas, sem instaladores externos ou dependências redundantes.
+- [x] 5.03 Quinze skills executáveis, validação, permissões, agentes responsáveis, aprendizagem e utilização registrada.
+- [x] 5.04 Cento e vinte perguntas originais, metadados, dependências e seleção inicial de 18/20 perguntas.
+- [x] 5.05 Trinta e cinco originais e folhas preservados; revisão visual na escala real, variantes maiores, limites de exibição e carregamento sob demanda.
+- [x] 5.06 Boas-vindas responsiva interativa com marca, natureza, personagens, balões e seleção individual/casal/família.
+- [x] 5.07 Diálogos, alternância, expressões, digitação opcional, avanço imediato e reações respeitosas.
+- [x] 5.08 Nomes, seleção e presença persistidos; chat, início, notificações, explicações e mundo integrados.
+- [x] 5.09 Entrevista adaptativa, edição, exclusão, reversão, pulo, retomada, confirmação de dados conhecidos e plano inicial.
+- [x] 5.10 Aplicação efetiva do conhecimento autorizado pelos doze agentes demonstrada nos testes.
+- [x] 5.11 Seis memórias/20 competências existentes; consentimento, divergências com evidência, perguntas contextuais, adiamento, exclusão e revogação.
+- [x] 5.12 Identidades e sessões independentes, isolamento backend, cache cifrado, compartilhamento explícito, dispositivos, backup e recuperação.
+- [x] 5.13 Nossa Vida Financeira, quatro divisões, proporção 2400/1600, caixa conjunto e patrimônio autorizado.
+- [x] 5.14 Conciliação individual/grupo, parciais, agrupados, reversões e fonte corrigida; extrato preservado e transferências sem renda duplicada.
+- [x] 5.15 Metas, prioridades, decisões conjuntas e cenários de renda, compras, objetivos, investimentos e dívidas integrados aos agentes.
+- [x] 5.16 Mundo com casa/jardim, objetos, acessórios, educação, metas reais, eventos individuais/conjuntos, histórico e desligamento completo.
+- [x] 5.17 Presença contextual dos personagens, nomes e controle de exibição, sem prejudicar legibilidade.
+- [x] 5.18 Chat local e IA opcional, dados autorizados, contexto por grupo, histórico individual e confirmação das alterações.
+- [x] 5.19 Cofre/Drive/backup/retomada, porta 8793, limite global de duas tarefas e redução de processamento preservados e testados com dados sintéticos.
 
-12 agentes, 72 atribuições anteriores e 20 competências de aprendizagem mantidos. Os seis tipos de memória continuam disponíveis. Quinze novas funções da jornada são adicionais e não substituem as atribuições anteriores. Não foi encontrada uma lista independente com 146 identificadores de competências; a correspondência detalhada continua pendente, sem inventar contagens.
+## Preservação verificada
 
-Cofre do proprietário, regras financeiras, compartilhamentos anteriores, mini-ícones, acesso remoto e fluxo local preservados pelos testes. Open Finance desativado. Nenhum arquivo do EstúdioClip alterado. Ainda não declarar 5.0 concluída.
+Doze agentes, 72 atribuições anteriores executáveis, 20 competências de aprendizagem e seis tipos de memória permanecem. As quinze funções da jornada são adicionais. A designação histórica de 146 competências não dispõe de um catálogo independente com 146 IDs no código; não foi inventada uma correspondência. Os módulos anteriores e seus testes foram preservados e as 72 atribuições possuem testes de execução.
 
-Progresso alpha.2: 192 testes de backend aprovados, preservando os 184 anteriores. Cache/troca de contas e central conjunta possuem testes Playwright. Ainda não é a versão definitiva.
+213 testes backend e 11 rotinas de interface aprovados. Claro/escuro e 390/768/1440 px verificados; contraste sem falhas detectadas. Build e cache versionados. Open Finance desativado; nenhum arquivo ou túnel do EstúdioClip alterado.
 
-Alpha.3: backup/autorizações, aplicação das respostas pelos 12 agentes, análises e fila conjunta, relatórios, feedback reversível, perguntas de divergência, acessórios e presença contextual. Permanecem pendências de código: caixa conjunto, cenários, perguntas específicas e acabamento dos sprites/layout. Não declarar 5.0.0 definitiva.
+## Validação que exige o ambiente real do usuário
 
-Alpha.4: caixa e orçamento individual integrados; 208 testes backend e fluxo visual com duas contas aprovados. Permanecem cenários, perguntas contextuais específicas, apresentação final das metas no mundo e revisão de expressões menores. Os 35 originais estão preservados; dois recortes maiores revisados são opcionais.
+- [ ] Google Drive pessoal e extratos reais autorizados.
+- [ ] Instalação e desempenho Android, suspensão, retomada e uso de bateria.
+- [ ] Coexistência física durante renderização do EstúdioClip, sem modificar esse projeto.
+
+Esses itens não autorizam ativação automática de integrações reais pela publicação.
