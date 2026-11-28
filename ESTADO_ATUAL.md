@@ -1,12 +1,14 @@
-# Capilux 6.0.0 — aceite técnico concluído
+# Capilux 6.0.0 — publicado
 
-28/11/2026. Branch `design/finan-as-6-preview`; main oficial permanece `352b5ee` (5.0.1) até o aceite. Auditoria publicada em `a7b5201`; implementação em `ed8ad3c`. A construção 6.0.0 foi aprovada nos critérios técnicos; falta apontar main/tag para o commit de fechamento.
+28/11/2026. Main promovida por fast-forward de 352b5ee (5.0.1) para d60e8f76b151c7ab5e5cdb734c47cc35fba4122f. Branch de trabalho: design/finan-as-6-preview. Este commit de fechamento acrescenta o registro de publicação e inclui a cobertura visual adicional de Análises; o código executável validado é preservado.
 
-6.01–6.09 implementadas: dashboards com dados registrados, gráficos semânticos e acessíveis, painel autorizado de casal/família, quatro ícones privados por identidade, filtros dos 12 agentes, marca e telas compartilhadas. Os fluxos financeiros anteriores e o cofre permanecem preservados.
+As 12 microetapas estão concluídas. Marca, telas financeiras, dashboards pessoal/casal/família, gráficos acessíveis com dados registrados, jornada/mundo, quatro ícones por identidade e interface dos 12 agentes estão integrados. A visão conjunta usa exclusivamente o modelo autorizado. Namespace, SQLite/AES-GCM, cofres/chaves, identidades, grupos, cache privado e manutenção Termux 5.0.1 foram preservados.
 
-Backend: 232/232 aprovados (227 anteriores + 5 novos), tanto concorrente quanto sequencial em Linux Node 24.22.3. Rodada intermediária de 12 rotinas UI aprovada. Atualização real da PWA v20→v21 e quatro ícones offline no subcaminho /finan-as/ aprovados. Corrigido overflow de valores extremos no indicador legado kOut em 320 px; teste específico aprovado. Rodada final de 13 rotinas aprovada, incluindo cinco larguras, dois temas, filtros dos agentes e upgrade real da PWA.
+Validação: 232/232 backend (227 anteriores + 5 Capilux), sequencial e concorrente em Linux Node 24.22.3; 13 rotinas UI aprovadas na rodada final. Complemento visual das 29 rotas em 320/390/430/768/1440 e dois temas aprovado, incluindo os filtros dos agentes; quatro perfis em cinco larguras, valores extremos, teclado, redução de movimento e privacidade aprovados. PWA v20→v21 com quatro ícones offline em /finan-as/, cache alheio e dados locais preservados.
 
-Próximo: publicar o commit aprovado na main por fast-forward, registrar o hash remoto e criar tag 6.0.0 sem sobrescrever alterações concorrentes. Atualização Termux em docs/ATUALIZAR_CAPILUX_6.md. Não declarar teste físico Android nem disponibilidade comercial da marca. Registros detalhados em CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md.
+Próxima ação operacional: seguir docs/ATUALIZAR_CAPILUX_6.md no Termux (bloco único com backup, ff-only, validação e reinício). Conferir instalação/atalho, suspensão/retomada, bateria, Drive pessoal e coexistência física com EstúdioClip no aparelho. Esses testes físicos não foram executados em Linux. Não recriar banco, chaves ou usuários. Nenhuma integração real foi ativada e a disponibilidade comercial da marca não foi verificada.
+
+Registros: CHECKLIST_CAPILUX_6.md, RELATORIO_TESTES_CAPILUX_6.md e histórico abaixo. Confirmar main/tag 6.0.0 pelo Git remoto se retomar em outra sessão; não reiniciar a construção concluída.
 
 ## Histórico preservado
 

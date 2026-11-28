@@ -1,10 +1,10 @@
-# Retomada Capilux 6
+# Continuidade Capilux 6.0.0
 
-Ler ESTADO_ATUAL.md, CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md; conferir origin/main e origin/design/finan-as-6-preview antes de editar. Auditoria a7b5201 e implementação ed8ad3c publicadas. Microetapas 6.01–6.09 implementadas; fechar 6.10–6.12. Não refazer os módulos 5.0.1.
+Construção e testes concluídos. Main promovida em 28/11/2026 para d60e8f76b151c7ab5e5cdb734c47cc35fba4122f após 232 testes backend e 13 rotinas UI aprovados. O commit de fechamento contém a documentação final e o teste adicional da rota Análises, totalizando 29 rotas × cinco larguras × dois temas. Fonte executável preservada. Conferir refs remotas main, design/finan-as-6-preview e tag 6.0.0 antes de nova alteração.
 
-Próxima ação exata: conferir origin/main e origin/design/finan-as-6-preview; publicar a árvore aprovada por fast-forward na main e criar tag 6.0.0, registrando o hash remoto. Todas as 13 rotinas UI e os 232 backend foram aprovados. Não repetir a construção nem reiniciar 6.01–6.11. Scripts reais e bloco único para o Termux em docs/ATUALIZAR_CAPILUX_6.md. Android físico é validação separada.
+Não refazer 6.01–6.12. Próxima ação: atualização e validação física no Termux conforme docs/ATUALIZAR_CAPILUX_6.md. Fazer backup global, preservar vault.key, atualizar por ff-only, usar os scripts existentes para parar/instalar/testar/iniciar e validar HTTP 8793 antes do túnel. Android real, Drive pessoal e recursos/bateria são verificações externas; não foram presumidas.
 
-Após aceite, atualizar evidências e README, reconstruir index.html, conferir main remota, publicar por fast-forward e criar tag 6.0.0 sem force push. Git de leitura funciona; envio autenticado nesta sessão é pela integração GitHub (blobs/árvore/commit/ref com expected_sha), preservando a árvore local testada. Continuar automaticamente entre commits.
+Auditoria publicada a7b5201; implementação ed8ad3c; aceite/publicação d60e8f76. Ler ESTADO_ATUAL.md, CHECKLIST_CAPILUX_6.md e RELATORIO_TESTES_CAPILUX_6.md. Se apenas a marcação da tag estiver ausente no remoto, concluí-la sobre o fechamento aprovado sem reexecutar a implementação. Não alterar dados reais ou EstúdioClip.
 
 ## Histórico preservado
 

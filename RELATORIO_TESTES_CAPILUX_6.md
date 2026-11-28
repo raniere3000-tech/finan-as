@@ -2,7 +2,7 @@
 
 ## Aceite técnico — 28/11/2026
 
-Construção aprovada para promoção na main. Base oficial anterior 352b5ee (5.0.1), prévia original 6a2d1eb. Os registros de auditoria a7b5201 e implementação ed8ad3c foram publicados antes do fechamento.
+Construção aprovada e promovida na main em d60e8f76b151c7ab5e5cdb734c47cc35fba4122f. Base oficial anterior 352b5ee (5.0.1), prévia original 6a2d1eb. Os registros de auditoria a7b5201 e implementação ed8ad3c foram publicados antes do fechamento.
 
 | Verificação | Resultado |
 | --- | --- |
@@ -58,3 +58,9 @@ Próximo: concluir suíte de interface, verificar filtros dos agentes, isolament
 - Rodada final ampliada em andamento: 13 rotinas, visual de 29 rotas em 320/390/430/768/1440, dois temas; quatro perfis em 320/360/390/430/1440, valores negativos/extremos, ausência de dados, teclado e movimento reduzido.
 
 Correção responsiva: teste de R$ 99.999.999,99 em 320 px identificou texto do `kOut` além do cartão; permitido wrap nos indicadores monetários legados, sem truncar valor. Regressão específica dos quatro perfis/extremos aprovada após a correção. A fonte original da prancha de ícones preserva SHA-256 fa6d4b11cb0d9bf9b34b3ac023d54a25e86efb77891f64c8a6bc1b22a6c3dfcb, idêntica ao pacote.
+
+## Publicação e conferência final
+
+Main promovida por fast-forward de 352b5ee para d60e8f76b151c7ab5e5cdb734c47cc35fba4122f após a aprovação. A árvore local aprovada foi comparada byte a byte por SHA de blobs/árvore com a árvore criada no GitHub. Nenhum force push. O fechamento documental e a cobertura adicional da rota Análises são posteriores à promoção, sem mudanças no código executável. Teste visual complementar: 29 rotas × cinco larguras × dois temas, zero overflow/erros; filtros, detalhes, agentes, exportações e persistência também aprovados.
+
+A tag 6.0.0 deve apontar para o fechamento publicado; em retomada, conferir refs no Git remoto. A interface mantém https://raniere3000-tech.github.io/finan-as/ e o servidor mantém a porta padrão 8793.

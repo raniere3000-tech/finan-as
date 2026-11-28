@@ -13,6 +13,6 @@ Base: main `352b5ee5070dfc19db07db15c6d285cc67c948a6`, preview original `6a2d1eb
 - [x] 6.09 Quatro ícones exportados com fonte preservada, PNG 192/512, maskable, favicon e Apple 180. Preferência opcional por identidade cifrada, padrão sem autenticação/logout, mesmo ID PWA e atualização SW v21.
 - [x] 6.10 Revisão responsiva aprovada de todas as rotas em 320/390/430/768/1440, claro/escuro. Quatro perfis em cinco larguras e valores extremos já aprovados no teste específico.
 - [x] 6.11 Rodada final completa de 13 rotinas UI aprovada, incluindo as últimas alterações de apresentação. Backend 232/232, contraste e regressão financeira aprovados.
-- [ ] 6.12 Documentação final, promoção main e tag após aceite técnico.
+- [x] 6.12 Documentação e versão 6.0.0 concluídas; main promovida para d60e8f76b151c7ab5e5cdb734c47cc35fba4122f após aceite. Este fechamento registra a versão para sua tag 6.0.0.
 
 Os itens implementados são demonstrados por testes financeiros, identidade/offline, casal, jornada/mundo e interação; não foram marcados só pela presença de CSS. Evidências e limitações: RELATORIO_TESTES_CAPILUX_6.md. Android físico/Drive pessoal não foram executados neste ambiente.
