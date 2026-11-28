@@ -61,7 +61,7 @@
  const paid=(d,chargeId)=>d.receipts.filter(r=>!r.reversed&&!r.needsReview).flatMap(r=>r.allocations).filter(a=>a.chargeId===chargeId).reduce((s,a)=>s+a.cents,0);
  const waived=(d,id)=>d.waivers.filter(w=>!w.reversed&&w.chargeId===id).reduce((s,w)=>s+w.cents,0);
  function charges(d,day=today()){
-  return d.cycles.filter(c=>!c.superseded).flatMap(c=>c.shares.filter(p=>p.personId!==c.payerId&&p.cents>0).map(p=>{
+  return d.cycles.filter(c=>!c.superseded&&!d.participants.some(p=>p.id===c.payerId&&p.jointAccount===true)).flatMap(c=>c.shares.filter(p=>p.personId!==c.payerId&&p.cents>0).map(p=>{
    const id=c.id+":"+p.personId,received=paid(d,id),forgiven=waived(d,id),remaining=Math.max(0,p.cents-received-forgiven),review=d.candidates.some(a=>!a.rejected&&a.allocations.some(x=>x.chargeId===id))||d.receipts.some(r=>!r.reversed&&r.needsReview&&r.allocations.some(a=>a.chargeId===id));
    return {id,cycleId:c.id,expenseId:c.expenseId,month:c.month,date:c.date,personId:p.personId,payerId:c.payerId,due:p.due,amount:p.cents,received,waived:forgiven,remaining,isLate:remaining>0&&p.due<day,status:!remaining?(forgiven?"dispensado":"confirmado"):received>0?"parcial":review?"aguardando conferência":p.due<day?"atrasado":"pendente",direction:c.payerId==="self"?"incoming":p.personId==="self"?"outgoing":"external"};
   }));
@@ -159,14 +159,14 @@
    case "fund":{
     const cycle=d.cycles.find(c=>c.id===command.cycleId&&!c.superseded);if(!cycle||cycle.funded)throw Error("Ciclo ausente ou já pago.");if(cycle.date>day)throw Error("Registre pagamentos originais somente após a data do ciclo.");
     const t=command.txnId?transactions.find(t=>t.id===command.txnId):null;if(command.txnId&&(!t||t.direction!=="outgoing"||t.ignored||t.cents!==cycle.total))throw Error("Confira a despesa original e seu valor.");
-    if(t&&(cycle.payerId!=="self"||cycle.month<t.m||cycle.month>t.mEnd))throw Error("Confira o pagador e o período da saída original.");
+    if(t&&((cycle.payerId!=="self"&&!d.participants.some(p=>p.id===cycle.payerId&&p.jointAccount===true))||cycle.month<t.m||cycle.month>t.mEnd))throw Error("Confira o pagador e o período da saída original.");
     if(date(command.date||t?.date||cycle.date)>day)throw Error("O pagamento original não pode ter data futura.");
     if(t&&d.cycles.some(c=>!c.superseded&&c.funded&&c.sourceTxnId===t.id&&c.month===cycle.month))throw Error("Despesa já vinculada neste mês.");
     cycle.funded=true;cycle.fundedDate=t?.date||date(command.date||cycle.date);cycle.sourceTxnId=t?.id||cycle.sourceTxnId;result=cycle;break;
    }
    case "linkOriginal":{
     const cycle=d.cycles.find(c=>c.id===command.cycleId&&!c.superseded),t=transactions.find(t=>t.id===command.txnId);
-    if(!cycle||!cycle.funded||cycle.payerId!=="self"||!t||t.ignored||t.direction!=="outgoing"||t.cents!==cycle.total)throw Error("Confira o pagamento original e seu valor.");
+    if(!cycle||!cycle.funded||(cycle.payerId!=="self"&&!d.participants.some(p=>p.id===cycle.payerId&&p.jointAccount===true))||!t||t.ignored||t.direction!=="outgoing"||t.cents!==cycle.total)throw Error("Confira o pagamento original e seu valor.");
     if(cycle.month<t.m||cycle.month>t.mEnd)throw Error("A saída original não pertence ao período do ciclo.");
     if(d.cycles.some(c=>c.id!==cycle.id&&!c.superseded&&c.funded&&c.sourceTxnId===t.id&&c.month===cycle.month))throw Error("Pagamento original já utilizado neste mês.");cycle.sourceTxnId=t.id;cycle.fundedDate=t.date;result=cycle;break;
    }
@@ -199,6 +199,9 @@
  function fingerprint(t){return JSON.stringify([t.date,t.cents,t.direction,t.transactionId,t.payer,t.description]);}
  function checkReceipts(d,transactions){for(const r of d.receipts.filter(r=>!r.reversed&&r.txnId)){const t=transactions.find(t=>t.id===r.txnId);r.needsReview=!t||t.ignored||fingerprint(t)!==r.transactionFingerprint||used(d,t.key)>t.cents;}return d;}
  function adjustItems(state,items,raw){
+  const originals=new Map(raw.map(i=>[i.id,i])),links=new Map((state.familyCashLinks||[]).filter(l=>{const i=originals.get(l.txnId);return i&&!i.ign&&fingerprint(transaction(i))===l.fingerprint;}).map(l=>[l.txnId,l]));
+  if(links.size)items=items.map(i=>links.has(i.allocationSource||i.id)?{...i,ign:true,familyCashTransfer:true}:i);
+  const costs=(state.familyCashCosts||[]).filter(c=>Number.isSafeInteger(c.cents)&&c.cents>=0&&!items.some(i=>i.id===c.id));if(costs.length)items=[...items,...costs.map(c=>({id:c.id,date:new Date(c.date+'T12:00:00'),desc:c.title,val:c.cents/100,tipo:'Saída',cat:c.category,sub:'',kind:'family-cash',cardKey:'Caixa conjunto',n:1,N:1,m:month(c.date),mEnd:month(c.date),ign:false,familyCashCost:true}))];
   if(!state.sharing)return items;const d=clone(state.sharing);ensure(d,month(today())+12);const tx=raw.map(transaction);checkReceipts(d,tx);
   const all=charges(d),receipts=d.receipts.filter(r=>!r.reversed&&!r.needsReview),originalIds=new Set(d.cycles.filter(c=>!c.superseded&&c.sourceTxnId).map(c=>c.sourceTxnId)),result=items.map(i=>({...i,sharingOriginal:originalIds.has(i.allocationSource||i.id)}));
   for(const cycle of d.cycles.filter(c=>!c.superseded&&c.funded&&c.payerId==="self"&&!c.sourceTxnId))result.push({id:"sharing:expense:"+cycle.id,desc:d.expenses.find(e=>e.id===cycle.expenseId)?.title||"Despesa compartilhada",date:new Date((cycle.fundedDate||cycle.date)+"T12:00:00"),val:cycle.total/100,tipo:"Saída",cat:cycle.category,sub:"",kind:"sharing",sharingOriginal:true,cardKey:"Compartilhamentos",n:1,N:1,m:cycle.month,mEnd:cycle.month,ign:false});
@@ -241,9 +244,9 @@
  function validate(state){
   const d=state.sharing;if(d===undefined)return true;if(!d||d.schema!==1||!Number.isSafeInteger(d.revision)||d.revision<0)throw Error("Compartilhamentos incompatíveis.");
   for(const [key,limit] of [["participants",200],["expenses",200],["cycles",10000],["receipts",10000],["waivers",10000],["candidates",200],["audit",10000],["blockedMatches",10000]])if(!Array.isArray(d[key])||d[key].length>limit)throw Error("Lista de compartilhamentos inválida: "+key);
-  const ids=new Set();for(const p of d.participants){text(p.id,100);text(p.name,100);if(ids.has(p.id)||!Array.isArray(p.aliases)||p.aliases.length>20)throw Error("Participantes inválidos.");ids.add(p.id);for(const a of p.aliases)text(a,100);}if(!ids.has("self"))throw Error("Sua participação está ausente.");
+  const ids=new Set();for(const p of d.participants){text(p.id,100);text(p.name,100);if(p.jointAccount!==undefined&&(typeof p.jointAccount!=='boolean'||p.jointAccount&&!/^cash_[a-f0-9]{32}$/.test(p.id)))throw Error('Conta conjunta inválida.');if(ids.has(p.id)||!Array.isArray(p.aliases)||p.aliases.length>20)throw Error("Participantes inválidos.");ids.add(p.id);for(const a of p.aliases)text(a,100);}if(!ids.has("self"))throw Error("Sua participação está ausente.");
   const expenses=new Set();for(const e of d.expenses){if(expenses.has(e.id)||!e.versions?.length||e.versions.length>200)throw Error("Versões de despesa inválidas.");expenses.add(text(e.id,100));text(e.title,100);if(e.cancelFrom)date(e.cancelFrom);let last="";for(const v of e.versions){date(v.effectiveFrom);if(v.effectiveFrom<=last)throw Error("Vigências fora de ordem.");last=v.effectiveFrom;version(d,v,v.effectiveFrom);}}
-  const cycles=new Set(),obligations=new Map();for(const c of d.cycles){if(cycles.has(c.id)||!expenses.has(c.expenseId)||!ids.has(c.payerId)||!Array.isArray(c.shares)||c.shares.length>20||new Set(c.shares.map(p=>p.personId)).size!==c.shares.length)throw Error("Ciclo inválido.");date(c.date);if(c.month!==month(c.date))throw Error("Competência inválida.");money(c.total);if(c.shares.reduce((s,p)=>s+money(p.cents),0)!==c.total)throw Error("Divisão do ciclo inconsistente.");cycles.add(c.id);for(const p of c.shares){if(!ids.has(p.personId))throw Error("Pessoa do ciclo ausente.");date(p.due);if(p.personId!==c.payerId)obligations.set(c.id+":"+p.personId,{amount:p.cents,active:!c.superseded,used:0});}}
+  const cycles=new Set(),obligations=new Map();for(const c of d.cycles){if(cycles.has(c.id)||!expenses.has(c.expenseId)||!ids.has(c.payerId)||!Array.isArray(c.shares)||c.shares.length>20||new Set(c.shares.map(p=>p.personId)).size!==c.shares.length)throw Error("Ciclo inválido.");date(c.date);if(c.month!==month(c.date))throw Error("Competência inválida.");money(c.total);if(c.shares.reduce((s,p)=>s+money(p.cents),0)!==c.total)throw Error("Divisão do ciclo inconsistente.");cycles.add(c.id);for(const p of c.shares){if(!ids.has(p.personId))throw Error("Pessoa do ciclo ausente.");date(p.due);if(p.personId!==c.payerId&&!d.participants.some(a=>a.id===c.payerId&&a.jointAccount===true))obligations.set(c.id+":"+p.personId,{amount:p.cents,active:!c.superseded,used:0});}}
   const receipts=new Set();for(const r of d.receipts){if(receipts.has(r.id)||!Array.isArray(r.allocations)||r.allocations.length<1||r.allocations.length>100)throw Error("Recebimento inválido.");receipts.add(r.id);date(r.date);if(r.allocations.reduce((s,a)=>s+money(a.cents),0)!==money(r.amount))throw Error("Recebimento inconsistente.");for(const a of r.allocations){const q=obligations.get(a.chargeId);if(!q||!r.reversed&&!q.active)throw Error("Cobrança do recebimento ausente.");if(!r.reversed)q.used+=a.cents;}}
   for(const w of d.waivers){const q=obligations.get(w.chargeId);if(!q)throw Error("Cobrança da dispensa ausente.");if(!w.reversed)q.used+=money(w.cents);}if([...obligations.values()].some(q=>q.used>q.amount))throw Error("Valor recebido e dispensado supera a participação.");return true;
  }

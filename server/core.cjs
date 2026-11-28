@@ -34,5 +34,5 @@ module.exports.subset=function(state,month,filters={}){
  const items=snap.items.filter(i=>!i.ign&&(!filters.category||i.cat===filters.category||i.sub===filters.category)&&(!filters.person||(state.cartoes[i.cardKey]||{}).resp===filters.person));
  const manuais=items.map(i=>({id:i.id,date:module.exports.isoD(i.date),desc:i.desc,val:i.val,cat:i.cat,sub:i.sub,tipo:i.tipo,meio:i.cardKey,parc:i.mEnd-i.m+1}));
  const edicoes=Object.fromEntries(items.map(i=>[i.id,{mes:i.m,naoEst:true}]));
- return {...state,arquivos:[],manuais,edicoes};
+ return {...state,arquivos:[],manuais,edicoes,familyCashLinks:[],familyCashCosts:[]};
 };

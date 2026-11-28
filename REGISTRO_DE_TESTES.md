@@ -62,3 +62,17 @@ Correções encontradas durante a implementação: geração de autorização pr
 Arquivos alterados: módulos de segurança/armazenamento/recuperação; motor e HTTP; família/compartilhamentos/previsões/relatórios/chat; jornada/Drive/calendário; mundo/personagens/interfaces; build e SW; testes e os cinco registros obrigatórios. Dados sintéticos apenas. Não executados nesta máquina: Drive pessoal, instalação/desempenho/suspensão no Android ou coexistência física com EstúdioClip. Revisão dos recortes, caixa conjunto e cenários adicionais continuam pendências de código.
 
 Commit de código alpha.3 publicado: 4ce1d311cb36f69d70ea055f2963214fe4d0ac2b. Árvore verificada idêntica ao código testado: eb0cc6ad89656fbc353b8ba6dac888efd7fea1e5.
+
+## Alpha.4 — caixa, orçamento privado e apresentação
+
+- `npm run test:termux`: **208 aprovados, zero falhas**; os 184 originais continuam na suíte.
+- Família: dez testes; acordo/autoridade, contribuições pendentes e confirmadas, saldo insuficiente, pagamentos únicos, reversões, proporcional, reabertura do servidor e preservação dos extratos. Vínculos derivados levam 60/40 ao orçamento privado e não contam contribuições como receita. Extrato corrigido gera conferência e déficit conservador, sem fabricar renda.
+- Autenticação: chamadas válidas não consomem o limite de provas inválidas; 600 chamadas por dispositivo e bloqueio após 120 provas inválidas continuam comprovados.
+- Sprites: um teste verifica os 35 PNGs originais por hash agregado do ZIP fornecido, caminhos locais de todas as expressões, variantes separadas e suporte a alfa. Originais não foram sobrescritos.
+- Playwright: família/caixa em 390/1280, proporção, aprovação, contribuição, confirmação e pagamento; jornada/boas-vindas, perguntas, nomes e chat; mundo; perfis/cache offline; acesso remoto; páginas em 390/768/1440 nos dois temas; contraste corrigido e aprovado; smoke financeiro aprovado. A entrevista verifica `naturalWidth`, impedindo considerar um ícone de imagem quebrada como sprite válido.
+- Correções: atualização assíncrona podia fechar um formulário ou misturar resposta antiga de outro grupo; limite de falhas contava requisições válidas; novo arquivo de personagem faltava na lista pública; gradiente não tinha cor de fundo de contraste; rolagem suave deslocava alvo do botão da entrevista. Não foram removidas verificações de segurança ou financeiras.
+- Build atualizado e SW `leitor-faturas-v19-5-alpha4`, preservando caches de outros projetos e excluindo APIs privadas.
+
+Capturas: v5-cash-mobile.png, v5-cash-desktop.png, v5-welcome-mobile.png e v5-welcome-desktop.png; somente dados sintéticos. Testes reais pessoais continuam para o usuário no Termux. Ainda há pendências de código no checklist; esta publicação não é 5.0.0 definitiva.
+
+Commit alpha.4: registrar o hash efetivamente publicado após a publicação.

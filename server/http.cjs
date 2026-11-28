@@ -10,7 +10,7 @@ vault.setup();
 const releaseMaintenance=require("./maintenance.cjs").acquire("start");process.once("exit",releaseMaintenance);
 const store=vault.openStore(initial);
 const sharedPool={active:new Map(),drainers:new Set()};
-const engine=createEngine(store,{pool:sharedPool,onImport:()=>family.syncSources("owner"),resolveScope:(scope,m)=>family.analysis("owner",scope.familyId,m),beforeScope:(scope,id)=>{if(id===4)family.syncSources("owner");}});
+const engine=createEngine(store,{pool:sharedPool,onImport:()=>{family.syncSources("owner");family.syncPersonal("owner");},beforeAnalysis:()=>family.syncPersonal("owner"),resolveScope:(scope,m)=>family.analysis("owner",scope.familyId,m),beforeScope:(scope,id)=>{if(id===4)family.syncSources("owner");}});
 const learning=require("./learning.cjs");
 const operations=require("./operations.cjs");
 store.update(v=>learning.init(v));
@@ -28,7 +28,7 @@ function runtimeFor(userId){
  if(!runtimes.has(userId)){
   const scoped=vault.openStore(initial,{profileId:userId});scoped.update(v=>learning.init(v));
   const authorization=require("./oauth.cjs").createOAuth(scoped,origin);drive.configure(authorization,scoped);
-  runtimes.set(userId,{store:scoped,engine:createEngine(scoped,{pool:sharedPool,onImport:()=>family.syncSources(userId),resolveScope:(scope,m)=>family.analysis(userId,scope.familyId,m),beforeScope:(scope,id)=>{if(id===4)family.syncSources(userId);}}),oauth:authorization});
+  runtimes.set(userId,{store:scoped,engine:createEngine(scoped,{pool:sharedPool,onImport:()=>{family.syncSources(userId);family.syncPersonal(userId);},beforeAnalysis:()=>family.syncPersonal(userId),resolveScope:(scope,m)=>family.analysis(userId,scope.familyId,m),beforeScope:(scope,id)=>{if(id===4)family.syncSources(userId);}}),oauth:authorization});
  }
  return runtimes.get(userId);
 }
@@ -65,6 +65,8 @@ const server=http.createServer(async(req,res)=>{
       const requestBody=req.method==="POST"?await rawBody(req,url.pathname==="/api/restore"?vault.MAX_STATE+28:12*1024*1024):Buffer.alloc(0);
       const authorization=sessions.authorize(req,requestBody);if(authorization.status){if(authorization.status===429)res.setHeader("Retry-After","60");return reply(authorization.status,authorization);}
       const {store,engine,oauth}=runtimeFor(authorization.userId);
+      if(!url.pathname.startsWith('/api/family')&&/state|status|analysis|report|assistant|run|forecast|simulation/.test(url.pathname))family.syncPersonal(authorization.userId);
+      if(req.method==='GET'&&url.pathname==='/api/family/budget-links'){family.syncPersonal(authorization.userId);const v=store.read();return reply(200,{links:v.state.familyCashLinks||[],costs:v.state.familyCashCosts||[],rev:v.rev});}
       if(req.method==="GET"&&url.pathname==="/api/family/available"){const month=url.searchParams.has("month")?Number(url.searchParams.get("month")):require("./core.cjs").monthIndex(new Date());if(!Number.isInteger(month)||month<22800||month>26400)throw Error("Período inválido.");return reply(200,{transactions:require("./core.cjs").snapshot(store.read().state,month).rawItems.filter(i=>!i.ign).slice(-100).map(i=>({id:i.id,description:i.desc,cents:Math.round(i.val*100),date:require("./core.cjs").isoD(i.date)}))});}
       if(req.method==="GET"&&url.pathname==="/api/family")return reply(200,family.view(authorization.userId,url.searchParams.get("id")||undefined,url.searchParams.has("month")?Number(url.searchParams.get("month")):undefined));
       if(req.method==='POST'&&url.pathname==='/api/family/run'){const b=await body(req);if(!b.confirm)throw Error('Confirme a execução.');return reply(202,{id:engine.enqueue(b.agent,b.month,undefined,undefined,undefined,{familyId:b.groupId})});}
@@ -96,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==="POST"&&url.pathname==="/api/journey"){const input=await body(req);return reply(200,store.update(v=>require("./journey.cjs").command(v,input)));}
       if(req.method==="POST"&&url.pathname==="/api/journey/skill"){const b=await body(req);if(!b.confirm)throw Error("Confirme a execução da skill.");return reply(200,store.update(v=>require("./journey.cjs").execute(v,b.name,b.input,b.agent)));}
       if(req.method==="GET"&&url.pathname==="/api/status"){
-        const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,...(a.id===10?{plannedPurchase:require('./journey.cjs').plannedPurchase(v)}:{}),skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,statistics:learning.statistics(v),skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
+        const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{familySyncError:v.familySyncError||null,reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,...(a.id===10?{plannedPurchase:require('./journey.cjs').plannedPurchase(v)}:{}),skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,statistics:learning.statistics(v),skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
       }
       if (req.method === "POST" && url.pathname === "/api/oauth/start") {
         if(sessions.context(req).remote)throw Error("Autorize o Google Drive pela interface local do Termux para concluir o retorno OAuth no mesmo dispositivo.");
@@ -147,7 +149,7 @@ const server=http.createServer(async(req,res)=>{
       if(req.method==="POST"&&url.pathname==="/api/state"){
         const b=await body(req);
         if(!b.confirm||!b.state||b.state.versao!==3||!Array.isArray(b.state.arquivos)||!Array.isArray(b.state.manuais)||!b.state.cartoes||!b.state.edicoes)throw Error("Estado inválido ou confirmação ausente.");
-        store.update(v=>{if(b.rev!==v.rev)throw Error("Conflito de versão. Revise as duas cópias.");operations.changeState(v,b.state);});return reply(200,{rev:store.read().rev});
+        store.update(v=>{if(b.rev!==v.rev)throw Error("Conflito de versão. Revise as duas cópias.");operations.changeState(v,b.state);});try{family.syncSources(authorization.userId);family.syncPersonal(authorization.userId);}catch(error){store.update(v=>{v.familySyncError=String(error.message).slice(0,300);});}return reply(200,{rev:store.read().rev});
       }
       if(req.method==="POST"&&url.pathname==="/api/learning/apply"){
         const b=await body(req);
@@ -326,7 +328,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method!=="GET")return reply(405,{error:"Método inválido."});
     const assets={"/": "index.html","/index.html":"index.html","/sw.js":"sw.js","/app/manifest.webmanifest":"app/manifest.webmanifest","/app/icon.svg":"app/icon.svg","/app/icon-192.png":"app/icon-192.png","/app/icon-512.png":"app/icon-512.png","/app/capi.png":"app/capi.png","/app/capi-avatar.png":"app/capi-avatar.png"};
-    const characterManifest=require("../assets/characters/manifest.json");for(const c of Object.values(characterManifest))for(const asset of Object.values(c.sprites))assets["/"+asset]=asset;for(const asset of ["assets/scenarios/grove.svg","assets/effects/spark.svg"])assets["/"+asset]=asset;
+    const characterAssets=require('../src/characters.js');for(const id of characterAssets.ids){const asset=characterAssets.sprite(id);assets['/'+asset]=asset;}const characterManifest=require("../assets/characters/manifest.json");for(const c of Object.values(characterManifest))for(const asset of Object.values(c.sprites))assets["/"+asset]=asset;for(const asset of ["assets/scenarios/grove.svg","assets/effects/spark.svg"])assets["/"+asset]=asset;
     const file=assets[url.pathname];
     if(!file)return reply(404,{error:"Arquivo indisponível."});
     let data=fs.readFileSync(path.join(root,file));

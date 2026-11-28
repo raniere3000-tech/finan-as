@@ -80,6 +80,7 @@ function changeState(v,next){
   for(const [key,limit] of Object.entries(next.orc||{})){
     if(limit!==(before.orc||{})[key])learning.record(v,{id:"budget:"+createHash("sha256").update(JSON.stringify([key,limit,next.atualizado])).digest("hex"),source:"corrections",agent:6,key:"budget:"+key,value:{limitCents:Math.round(Number(limit)*100)},explicit:true,type:"procedimental"});
   }
+  next.familyCashLinks=v.state.familyCashLinks||[];next.familyCashCosts=v.state.familyCashCosts||[];
   v.state=next;
   require("./journey.cjs").syncFromState(v,before);require("./capi-world.cjs").preserveTrusted(v,before);
   v.rev++;

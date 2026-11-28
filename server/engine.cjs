@@ -91,12 +91,12 @@ function analyzeBase(v,id,month) {
 function analyze(v,id,month){
   const output=analyzeBase(v,id,month);
   if(v.scope==='family'&&v.familyContext){
-    const f=v.familyContext,extra={scope:'family',groupId:f.group.id,coverage:f.coverage,incomeComplete:f.incomeComplete};
+    const f=v.familyContext,extra={scope:'family',groupId:f.group.id,cash:f.cash,coverage:f.coverage,incomeComplete:f.incomeComplete};
     if([1,6,11].includes(id))Object.assign(extra,{income:null,declaredIncome:f.incomeDeclared,balance:null,expenses:f.budget.committedExpenses,confirmedPayments:f.budget.confirmedPayments,plannedMargin:f.incomeComplete?f.incomeDeclared-f.budget.committedExpenses:null});
     if([1,4,5,6,12].includes(id))extra.sharing={totals:f.sharing.totals,charges:f.sharing.charges,lastImport:f.lastImport};
     if(id===8)Object.assign(extra,{total:output.holdings.length?output.total:null,estimatedReturn:null,contributions:null,variation:null,limitation:'Somente posições explicitamente compartilhadas. Aportes, resgates e rendimentos não estão integralmente disponíveis.'});
     if(id===9)extra.goals=f.goals;
-    if(id===7)Object.assign(extra,{memberTransfers:f.memberTransfers,internalTransfersExcludedFromIncome:true});
+    if(id===7)Object.assign(extra,{cashProjection:f.cashProjection,memberTransfers:f.memberTransfers,internalTransfersExcludedFromIncome:true});
     if(id===12)extra.alerts=f.memberObligations.map(q=>({id:q.id,date:q.due,title:'Participação compartilhada pendente',message:'Participação compartilhada pendente em '+q.due,cents:q.remaining,priority:q.due<require('./calendar.cjs').dateToday()?'alta':'normal',status:q.status}));
     return {...output,...extra};
   }
@@ -104,7 +104,7 @@ function analyze(v,id,month){
   const onboarding=require("./journey.cjs").context(v,id);
   return {...output,...(onboarding?{onboarding}:{}),...([1,3,4,5,6,7,11,12].includes(id)&&v.state.sharing?.expenses.length?{sharing:require("./sharing.cjs").insight(v,id,Number.isInteger(month)?month:core.monthIndex(new Date()))}:{}),knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
 }
-function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport=()=>{},resolveScope=()=>{throw Error("Escopo indisponível.");},beforeScope=()=>{}}={}) {
+function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport=()=>{},resolveScope=()=>{throw Error("Escopo indisponível.");},beforeScope=()=>{},beforeAnalysis=()=>{}}={}) {
   const active=new Map();
   pool.drainers.add(drain);
   require("./operations.cjs").init(store.read());
@@ -131,7 +131,7 @@ function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport
       await new Promise(resolve=>setImmediate(resolve));
       if(controller.signal.aborted)throw Error("Tarefa cancelada.");
       const started=Date.now();
-      if(job.scope)await beforeScope(job.scope,job.agent);
+      if(job.scope)await beforeScope(job.scope,job.agent);else await beforeAnalysis();
       if(job.agent===4&&!job.scope)store.update(v=>require("./sharing.cjs").reconcile(v));
       let v=job.scope?resolveScope(job.scope,job.month??core.monthIndex(new Date())):store.read();
       const custom=job.customId?v.custom.find(c=>c.id===job.customId):null;

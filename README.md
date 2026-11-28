@@ -501,3 +501,7 @@ bash scripts/termux.sh global-backup unlock --confirm
 ```
 
 A restauração verifica integridade e cifragem, preserva uma cópia anterior, revoga sessões e gira a autorização. Exige autorizar dispositivos novamente. Não encerra nem altera processos/túneis do EstúdioClip.
+
+## Finan-as 5.0.0-alpha.4 — construção em andamento
+
+Caixa conjunto com acordo dos integrantes, contribuições conferidas, pagamentos/reversões e divisão dos custos. Transferências do caixa não são renda adicional; o orçamento de cada pessoa recebe sua parcela da despesa, mantendo o extrato original. Fonte bancária corrigida exige conferência. Boas-vindas interativa remodelada; recortes maiores revisados são opcionais e os originais continuam disponíveis. Consulte o checklist antes de considerar 5.0.0 definitiva.

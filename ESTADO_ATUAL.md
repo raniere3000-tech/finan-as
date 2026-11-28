@@ -1,6 +1,6 @@
 # Finan-as 5.0 — estado real
 
-Versão de construção: **5.0.0-alpha.3**. Base preservada: main 600ea7df3b422fca8df71a5bb8779fa3e138cbbb (4.1.1).
+Versão de construção: **5.0.0-alpha.4**. Base preservada: main 600ea7df3b422fca8df71a5bb8779fa3e138cbbb (4.1.1).
 **A versão 5.0 completa não está concluída.** Esta prévia não libera compartilhamento automático de dados entre pessoas.
 
 ## Checkpoint 5.01 — implementado e testado
@@ -84,3 +84,19 @@ Testes e commit: consultar o último registro em REGISTRO_DE_TESTES.md; o hash p
 Próxima ação exata: implementar o caixa conjunto com contribuições, pagamentos, reversões e divisão sem duplicar renda/reembolsos; completar os cenários conjuntos e a revisão dos recortes/elementos do layout de referência; validar tudo antes de liberar 5.0.0 definitiva. Não refazer cache, contas, backup ou análises já testadas.
 
 Alpha.3 publicada na main: 4ce1d311cb36f69d70ea055f2963214fe4d0ac2b; árvore eb0cc6ad89656fbc353b8ba6dac888efd7fea1e5. Suíte sequencial: 204 aprovados, zero falhas. Continuar pelo caixa conjunto e demais lacunas marcadas; não encerrar como 5.0.0 definitiva.
+
+## Checkpoint alpha.4 — caixa conjunto e boas-vindas
+
+- Caixa conjunto real integrado ao mecanismo anterior de despesas. Criação/troca de responsável/reversão de contribuição exigem acordo; contribuições aguardam conferência do responsável; pagamento exige saldo e autoridade. Há reversão de pagamento e cancelamento de contribuição pendente, histórico e persistência. Divisão do custo do caixa pode ser igual, proporcional, percentual ou individual, sem criar cobrança duplicada entre integrantes.
+- Provas bancárias pertencem ao titular, exigem valor/direção conferidos e confirmação explícita. Um mesmo movimento não pode financiar registros duplicados entre grupos. Fonte alterada fica para conferência. Uma contribuição sem prova válida não aumenta o saldo disponível.
+- Banco original é preservado. Vínculos derivados excluem transferências internas do orçamento; apenas a parcela pessoal de uma despesa paga aparece como custo individual. Não há receita familiar criada pelas contribuições. A revisão de uma entrada já identificada não a transforma silenciosamente em salário. Projeção do caixa separa contribuições/pagamentos confirmados de despesas esperadas e mostra déficit de financiamento.
+- GETs de metadados, sincronização e motor atualizam somente o perfil atual. Metadados de caixa enviados pelo cliente não substituem os derivados confiáveis. Backup global valida também o caixa.
+- Fila limitada, cofre, autenticação e Open Finance desativado preservados. Corrigida contagem indevida de chamadas autenticadas como falhas de autenticação; limites de 600 chamadas por dispositivo, 1.200 por IP e bloqueio de provas abusivas continuam ativos.
+- Boas-vindas recebeu marca em barras, balões próprios, cartões de pessoas, chips funcionais, coração/moeda e composição conforme a referência, mantendo HTML/CSS/JS reais. Navegação do chat na entrevista não encobre os cartões. Corrigido deslocamento do alvo dos botões durante rolagem suave. Claro/escuro mantêm contraste.
+- Os 35 PNGs fornecidos têm hash agregado conferido e continuam intactos. Dois recortes maiores ganharam variantes revisadas separadas; os originais continuam selecionáveis. Caminhos centralizados, carregamento sob demanda e SW preparados; testes do navegador conferem imagens carregadas, além de sua presença no arquivo.
+
+Arquivos: server/family-cash.cjs, server/{family,core,engine,http,operations,reports,global-backup,session}.cjs; src/{characters,sharing,family-ui,intelligence,journey,journey-ui,world-ui,experience,components,app}.js; src/journey.css; assets/characters/*/corpo_inteiro-revisado.png; build.py; sw.js; package.json; testes correspondentes.
+
+Testes: 208 backend aprovados; casos de caixa com dois usuários em Playwright, proporção 2.400/1.600, fluxo financeiro privado sem duplicação, revisão de extrato, patrimônio preservado; entrevista, imagens, chat, mundo, perfis, remoto, visual, contraste e smoke aprovados. Hash publicado será registrado após publicação.
+
+Próxima ação exata: finalizar perguntas contextuais específicas, cenários/simuladores conjuntos e apresentação das metas no Mundo dos Capis; revisar as demais expressões na escala de uso. Depois realizar a rodada final completa e só então promover para 5.0.0. Não refazer caixa, cache ou módulos já aprovados.

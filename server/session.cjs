@@ -100,6 +100,7 @@ function createSessions({home,master,port,clock=Date.now,authenticate=null,isUse
   const replay=device.id+":"+nonce;if(nonces.has(replay))return {status:401,error:"Solicitação já utilizada."};
   const key=c.createPublicKey({key:device.publicKey,format:"jwk"});
   if(!c.verify("sha256",Buffer.from(canonical(req.method,req.url,ctx.audience,epoch,time,nonce,bytes)),{key,dsaEncoding:"ieee-p1363"},Buffer.from(proof,"base64url")))return {status:401,error:"Prova de sessão inválida."};
+  const failedBucket=buckets.get("invalid:"+ctx.ip);if(failedBucket)failedBucket.count=Math.max(0,failedBucket.count-1);
   if(!rate("device:"+device.id,600))return {status:429,error:"Limite de uso do dispositivo atingido."};
   nonces.set(replay,clock()+180000);
   if(clock()-device.lastSeen>=60000){device.lastSeen=clock();writePrivate(file,data);}return {id:device.id,userId:device.userId||"owner"};

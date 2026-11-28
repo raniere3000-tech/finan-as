@@ -5,15 +5,15 @@
 - [x] 5.03 Quinze skills executáveis com validação, agentes, permissões, aprendizagem e testes.
 - [x] 5.04 Cento e vinte perguntas originais, metadados e seleção adaptativa.
 - [ ] 5.05 Qualidade final dos recortes e otimização; originais e integração já preservados.
-- [ ] 5.06 Layout interativo responsivo implementado; fidelidade final aos elementos da referência ainda requer ajustes.
+- [x] 5.06 Boas-vindas interativa responsiva conforme referência: marca, natureza, balões, personagens, cartões e ações reais; contraste e interações testados.
 - [x] 5.07 Motor inicial de diálogos, alternância, expressões, digitação e reações.
 - [x] 5.08 Nomes e escolha dos personagens aplicados ao chat, início, notificações, mundo e explicações; presença configurável.
 - [x] 5.09 Entrevista adaptativa, edição, exclusão, reversão, pulo, retomada e plano inicial.
 - [x] 5.10 Doze agentes consultam contexto autorizado e aplicam respostas em decisões/cálculos, comprovados por teste funcional.
 - [ ] 5.11 Consentimento, revogação, divergência de renda com evidência e check-ins funcionam; ampliar perguntas contextuais específicas de transações, assinaturas e metas.
 - [x] 5.12 Identidades, cache privado, seleção explícita de recursos, admissão consentida, revogação, backup global e recuperação física testados.
-- [ ] 5.13 Nossa Vida Financeira já tem grupos, renda autorizada e acordos de despesas; patrimônio/investimentos compartilhados implementados; completar caixa conjunto.
-- [ ] 5.14 Conciliação por identidade, A2, banco autorizado, parciais, reversões e bloqueio entre grupos implementados; orçamento, relatórios, previsões por pessoa e orquestração no motor existente integrados; validar o futuro caixa conjunto.
+- [x] 5.13 Central conjunta, patrimônio autorizado, quatro divisões e caixa conjunto com contribuição, autoridade, confirmação, histórico e orçamento individual integrados.
+- [x] 5.14 Conciliação por identidade e banco, recebimentos/reversões, A2, caixa, orçamento, relatórios e previsões sem renda/cobrança duplicada testados.
 - [ ] 5.15 Metas e decisões conjuntas persistentes já funcionam; completar cenários e integração de todos os resultados.
 - [ ] 5.16 Mundo, acessórios e eventos individuais/conjuntos funcionam; completar apresentação das metas e validação visual final.
 - [x] 5.17 Presença contextual nas páginas previstas com sprites originais, nomes, controle de presença e acesso funcional ao chat.
@@ -29,3 +29,5 @@ Cofre do proprietário, regras financeiras, compartilhamentos anteriores, mini-�
 Progresso alpha.2: 192 testes de backend aprovados, preservando os 184 anteriores. Cache/troca de contas e central conjunta possuem testes Playwright. Ainda não é a versão definitiva.
 
 Alpha.3: backup/autorizações, aplicação das respostas pelos 12 agentes, análises e fila conjunta, relatórios, feedback reversível, perguntas de divergência, acessórios e presença contextual. Permanecem pendências de código: caixa conjunto, cenários, perguntas específicas e acabamento dos sprites/layout. Não declarar 5.0.0 definitiva.
+
+Alpha.4: caixa e orçamento individual integrados; 208 testes backend e fluxo visual com duas contas aprovados. Permanecem cenários, perguntas contextuais específicas, apresentação final das metas no mundo e revisão de expressões menores. Os 35 originais estão preservados; dois recortes maiores revisados são opcionais.
