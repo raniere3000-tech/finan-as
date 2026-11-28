@@ -463,3 +463,23 @@ bash scripts/termux.sh status
 Se o processo foi iniciado com `npm start`, encerre-o pelo terminal que o iniciou
 antes de usar o gerenciamento acima. O túnel do Finan-as tem comandos separados;
 os comandos deste repositório não encerram processos ou túneis do EstúdioClip.
+
+## Finan-as 5.0.0-alpha.2 — construção em andamento
+
+Esta prévia preserva a versão anterior e acrescenta contas independentes, cache financeiro cifrado por identidade e a central Nossa Vida Financeira. Ainda não é a versão definitiva 5.0.0; as pendências estão em ESTADO_ATUAL.md e CHECKLIST_FINAN_AS_5.md.
+
+Em Servidor, conecte o proprietário com a chave inicial e abra Meu perfil e convites para definir usuário/senha e proteger o cache. Cada integrante aceita seu próprio convite. A troca de conta exige sair e recarregar a página. No modo de contas individuais, as pastas automáticas não são reutilizadas entre perfis; importe os arquivos para o cofre correspondente. O modo local anterior continua disponível antes dessa ativação.
+
+Na central conjunta, todos autorizam a entrada de novas pessoas e as despesas propostas. Renda e movimentações específicas precisam de compartilhamento explícito. Registros privados não são compartilhados automaticamente. O caixa conjunto, os compartilhamentos adicionais de patrimônio e a integração completa dos agentes ainda estão em construção.
+
+Recuperação de identidade, somente no Termux do proprietário:
+
+```sh
+npm run profiles:backup
+bash scripts/termux.sh profiles reset-user SEU_USUARIO --confirm
+bash scripts/termux.sh profiles restore CAMINHO_DO_BACKUP.enc --confirm
+```
+
+O reset grava a senha nova em arquivo privado indicado pelo comando; leia-o localmente e apague depois. A restauração revoga sessões e convites. Preserve a chave original vault.key: o backup de identidades é criptografado e não inclui a chave. O backup individual de finanças não é um backup global dos grupos; a conclusão desse fluxo está registrada como pendência.
+
+Testes de backend: `npm run test:termux` (192 aprovados nesta prévia, incluindo os 184 anteriores; requer OpenSSL CLI). Foram usados dados sintéticos nos testes. Google Drive pessoal, instalação Android e coexistência real com EstúdioClip serão validados posteriormente.

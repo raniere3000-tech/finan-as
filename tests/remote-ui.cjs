@@ -32,9 +32,9 @@ const {chromium}=require("playwright"),{spawn}=require("node:child_process"),fs=
   policy(second);await page.fill("#finanServerURL",second);await page.click("#finanSaveURL");await page.waitForFunction(()=>document.getElementById("serverConnection").textContent==="Servidor conectado");assert.equal(await page.evaluate(()=>localStorage.getItem("finan-remote-url")),second);assert.equal(masterUses,1);
   await page.fill("#finanServerURL","https://evil.trycloudflare.com");await page.click("#finanSaveURL");await page.waitForFunction(()=>document.getElementById("finanStatus").textContent.includes("não confirmou"));assert.equal(privateWrong,0);
   await page.fill("#finanServerURL",second);await page.click("#finanSaveURL");await page.waitForFunction(()=>document.getElementById("serverConnection").textContent==="Servidor conectado");
-  await page.click('[data-intel="overview"]');await page.click("#devicesRefresh");await page.getByRole("button",{name:"Revogar dispositivo",exact:true}).click();
-  await page.waitForFunction(()=>!window.finanConnection.hasSession);assert.equal(masterUses,1);
-  await page.reload();await page.waitForTimeout(600);assert.equal(await page.evaluate(()=>window.finanConnection.hasSession),false);
+  await page.click('[data-intel="overview"]');await page.click("#devicesRefresh");await Promise.all([page.waitForEvent("load"),page.getByRole("button",{name:"Revogar dispositivo",exact:true}).click()]);
+  await page.waitForFunction(()=>window.finanConnection&&!window.finanConnection.hasSession);assert.equal(masterUses,1);
+  await page.reload();await page.evaluate(()=>window.finanConnection.ready);assert.equal(await page.evaluate(()=>window.finanConnection.hasSession),false);
   assert.equal(privateWrong,0);assert.deepEqual(errors,[]);console.log("OK GitHub Pages: sessão não exportável, nenhuma chave original guardada, recarga, reconexão, troca de túnel com identidade e revogação");
  }finally{await browser?.close();const exit=new Promise(r=>server.once("exit",r));server.kill("SIGTERM");await exit;fs.rmSync(home,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

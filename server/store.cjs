@@ -27,8 +27,8 @@ function secret(file) {
   return value;
 }
 
-function openStore(initial, {profileId="owner"} = {}) {
-  if(!/^(owner|identity|u_[a-f0-9]{32})$/.test(profileId))throw Error("Perfil de cofre inválido.");
+function openStore(initial, {profileId="owner",restoreValidator=null} = {}) {
+  if(!/^(owner|identity|family|u_[a-f0-9]{32})$/.test(profileId))throw Error("Perfil de cofre inválido.");
   const contextAAD=profileId==="owner"?aad:Buffer.from("Finan-as 5.0/profile/"+profileId);
   const key = Buffer.from(secret(keyPath), "hex");
   const db = new DatabaseSync(dbPath, { timeout: 2000 });
@@ -79,6 +79,7 @@ function openStore(initial, {profileId="owner"} = {}) {
     restore(bytes,beforeReplace=()=>{}) {
       if (bytes.length > MAX_STATE + 28) throw Error("Backup excede o limite.");
       const value = unseal(bytes);
+      if(restoreValidator){restoreValidator(value);beforeReplace();put.run(seal(value));return;}
       if (value.schema !== 1 || !value.state || !Array.isArray(value.jobs)) throw Error("Backup incompatível.");
       require("./operations.cjs").validateState(value.state);
       const current=read();

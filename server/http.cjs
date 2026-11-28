@@ -9,7 +9,7 @@ try{require("node:os").setPriority(0,10);}catch{}
 vault.setup();
 const store=vault.openStore(initial);
 const sharedPool={active:new Map(),drainers:new Set()};
-const engine=createEngine(store,{pool:sharedPool});
+const engine=createEngine(store,{pool:sharedPool,onImport:()=>family.syncSources("owner")});
 const learning=require("./learning.cjs");
 const operations=require("./operations.cjs");
 store.update(v=>learning.init(v));
@@ -27,11 +27,13 @@ function runtimeFor(userId){
  if(!runtimes.has(userId)){
   const scoped=vault.openStore(initial,{profileId:userId});scoped.update(v=>learning.init(v));
   const authorization=require("./oauth.cjs").createOAuth(scoped,origin);drive.configure(authorization,scoped);
-  runtimes.set(userId,{store:scoped,engine:createEngine(scoped,{pool:sharedPool}),oauth:authorization});
+  runtimes.set(userId,{store:scoped,engine:createEngine(scoped,{pool:sharedPool,onImport:()=>family.syncSources(userId)}),oauth:authorization});
  }
  return runtimes.get(userId);
 }
-const sessions=require("./session.cjs").createSessions({home:vault.home,master:token,port,authenticate:profiles.authenticate,isUserActive:profiles.active});
+const familyStore=vault.openStore(()=>({}),{profileId:"family"});
+const family=require("./family.cjs").createFamily(familyStore,profiles,id=>runtimeFor(id).store);
+const sessions=require("./session.cjs").createSessions({home:vault.home,master:token,port,authenticate:b=>profiles.authenticate({...b,name:b.profileName||b.name}),isUserActive:profiles.active});
 async function rawBody(req,limit=12*1024*1024){
  if(req.finanBody)return req.finanBody;
  if(Number(req.headers["content-length"]||0)>limit)throw Error("Requisição acima do limite.");
@@ -62,6 +64,10 @@ const server=http.createServer(async(req,res)=>{
       const requestBody=req.method==="POST"?await rawBody(req,url.pathname==="/api/restore"?vault.MAX_STATE+28:12*1024*1024):Buffer.alloc(0);
       const authorization=sessions.authorize(req,requestBody);if(authorization.status){if(authorization.status===429)res.setHeader("Retry-After","60");return reply(authorization.status,authorization);}
       const {store,engine,oauth}=runtimeFor(authorization.userId);
+      if(req.method==="GET"&&url.pathname==="/api/family/available"){const month=url.searchParams.has("month")?Number(url.searchParams.get("month")):require("./core.cjs").monthIndex(new Date());if(!Number.isInteger(month)||month<22800||month>26400)throw Error("Período inválido.");return reply(200,{transactions:require("./core.cjs").snapshot(store.read().state,month).rawItems.filter(i=>!i.ign).slice(-100).map(i=>({id:i.id,description:i.desc,cents:Math.round(i.val*100),date:require("./core.cjs").isoD(i.date)}))});}
+      if(req.method==="GET"&&url.pathname==="/api/family")return reply(200,family.view(authorization.userId,url.searchParams.get("id")||undefined,url.searchParams.has("month")?Number(url.searchParams.get("month")):undefined));
+      if(req.method==="POST"&&url.pathname==="/api/family")return reply(200,family.command(authorization.userId,await body(req)));
+      if(req.method==="GET"&&url.pathname==="/api/offline/key")return reply(200,store.update(v=>{v.offlineKey??=require("node:crypto").randomBytes(32).toString("hex");return {key:v.offlineKey};}));
       if(req.method==="GET"&&url.pathname==="/api/profile")return reply(200,profiles.view(authorization.userId));
       if(req.method==="POST"&&url.pathname==="/api/profile"){
         const result=profiles.configure(authorization.userId,await body(req));sessions.revokeUser(authorization.userId,authorization.id);return reply(200,result);
@@ -331,5 +337,5 @@ const poll=setInterval(()=>{for(const userId of profiles.ids()){
  if(day!==lastLearningDay.get(userId)&&!store.read().jobs.some(j=>j.status==="executando")&&!require("./resources.cjs").policy(store.read().settings,require("./resources.cjs").snapshot()).learningDeferred){store.update(v=>learning.consolidate(v));lastLearningDay.set(userId,day);}
  const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>v.settings.driveMinutes*60000&&!v.agents[1].paused){try{engine.enqueue(2);}catch(error){store.update(current=>{current.schedulerError=error.message;});}}
 }},60000);
-function stop(){clearInterval(poll);server.close(()=>{for(const rt of runtimes.values())rt.store.close();identityStore.close();process.exit(0);});}
+function stop(){clearInterval(poll);server.close(()=>{for(const rt of runtimes.values())rt.store.close();identityStore.close();familyStore.close();process.exit(0);});}
 process.on("SIGTERM",stop);process.on("SIGINT",stop);

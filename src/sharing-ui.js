@@ -131,6 +131,7 @@
    else if(format==="csv")download("\ufeff"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"').join(";")).join("\r\n"),"text/csv","compartilhamentos.csv");
    else download('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><h1>Demonstrativo de compartilhamentos</h1><p>Última atualização: '+esc(view.lastImport||"não informada")+'</p><table>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join("")+'</tr>').join("")+'</table><p>Imprima para salvar PDF. Valores em centavos. Nenhuma cobrança foi enviada.</p></html>',"text/html","compartilhamentos.html");
   }catch(e){message(e.message,true);}};
+ window.addEventListener("finan:profile-loaded",()=>{loadedMarker=null;view=null;expenseDirty=false;refresh();});
  window.addEventListener("finan:data-loaded",event=>{loadedMarker={rev:event.detail.rev,updated:state.atualizado};refresh();});
  window.addEventListener("finan:connection",event=>{if(event.detail.state==="connected"&&state.sharing?.expenses.length===0)el("shSource").value="server";});
  el("shStart").value=sh.today();el("shReceiptDate").value=sh.today();sh.init(state);

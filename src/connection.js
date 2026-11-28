@@ -53,7 +53,7 @@
   try{r=await fetchSafe(address+target,{...options,method,body,headers:{...(options.headers||{}),Authorization:"FinanSession "+credential.session,"X-Finan-Time":time,"X-Finan-Nonce":nonce,"X-Finan-Epoch":meta.epoch,"X-Finan-Audience":address,"X-Finan-Proof":proof}});}
   catch{emit("offline","Sem conexão com o servidor. O modo local permanece disponível.");schedule();throw Error("Sem conexão com o servidor. Confira o túnel e a internet.");}
   if(r.status===401){const error=await r.json();if(error.code==="EPOCH_CHANGED"&&!repeated){await handshake(credential);if(method==="GET")return request(target,options,true);throw Error("Servidor reconectado. Repita a ação para confirmá-la.");}
-   credential=null;meta=null;await db("delete").catch(()=>{});emit("expired",error.error||"Autorize o dispositivo novamente.");throw Error(error.error||"Sessão expirada ou revogada.");}
+   await window.finanOffline?.beforeLogout();credential=null;meta=null;await db("delete").catch(()=>{});emit("expired",error.error||"Autorize o dispositivo novamente.");window.finanOffline?.lock();throw Error(error.error||"Sessão expirada ou revogada.");}
   if(r.status===429){emit("limited","Limite de uso atingido. Aguarde antes de tentar novamente.");throw Error("Limite de uso atingido. Aguarde.");}
   return r;
  }
@@ -64,27 +64,36 @@
    catch(e){emit("offline",e.message);schedule();throw e;}finally{connecting=null;}})();return connecting;
  }
  async function setURL(value){const next=normalize(value);generation++;clearTimeout(retry);base=next;meta=null;localStorage.setItem(URL_KEY,next);emit("configured","Endereço salvo. Conecte ou reconecte o dispositivo.");if(credential)return reconnect();}
- async function connect({url,key,name,remember}){
+ async function connect({url,key,name,remember,username,password,invite,profileName}){
+  if(credential&&(username||invite||window.finanOffline?.privateMode))throw Error("Saia do perfil atual e reabra o aplicativo antes de entrar com outra identidade.");
   if(!crypto?.subtle)throw Error("Use uma página HTTPS ou o endereço local seguro.");
   await ready;await setURLWithoutReconnect(url);
   const identity=await handshake(credential),keys=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]),publicKey=await crypto.subtle.exportKey("jwk",keys.publicKey);
-  const version=generation;let r;try{r=await fetchSafe(base+"/api/session",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({publicKey,name,remember:!!remember})});}finally{key="";}
+  const version=generation;let r;try{r=await fetchSafe(base+"/api/session",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({publicKey,name,remember:!!remember,username,password,invite,profileName})});}finally{key="";password="";invite="";}
   const result=await r.json();if(!r.ok)throw Error(result.error||"Não foi possível autorizar.");
   if(version!==generation)throw Error("O endereço mudou durante a autorização. Reconecte.");
   if(result.serverId!==identity.serverId)throw Error("O servidor mudou durante a autorização.");
-  credential={session:result.session,id:result.id,expires:result.expires,privateKey:keys.privateKey,fingerprint:identity.fingerprint,serverId:result.serverId};
+  credential={session:result.session,id:result.id,userId:result.userId||"owner",remember:!!remember,expires:result.expires,privateKey:keys.privateKey,fingerprint:identity.fingerprint,serverId:result.serverId};
+  if(window.finanOffline&&(window.finanOffline.privateMode||username||profileName)){try{await window.finanOffline.enable({newSession:true});}catch(error){await logout().catch(()=>{});throw error;}}
   if(remember){try{await db("put",credential);}catch(e){await logout();throw e;}}else await db("delete").catch(()=>{});
   delay=1000;emit("connected","Servidor conectado");return result;
  }
  async function setURLWithoutReconnect(url){generation++;clearTimeout(retry);base=normalize(url);meta=null;localStorage.setItem(URL_KEY,base);}
  async function logout(){
+  await window.finanOffline?.beforeLogout();
   let error;try{if(credential){const r=await request("/api/devices/revoke",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:credential.id,confirm:true})});if(!r.ok)throw Error("O servidor não confirmou a revogação.");}}
-  catch(e){error=e;}finally{credential=null;meta=null;generation++;clearTimeout(retry);await db("delete").catch(()=>{});emit("disconnected",error?"Dispositivo esquecido neste navegador. Revogue-o no servidor quando a conexão voltar.":"Dispositivo revogado e desconectado.");}if(error)throw error;
+  catch(e){error=e;}finally{credential=null;meta=null;generation++;clearTimeout(retry);await db("delete").catch(()=>{});emit("disconnected",error?"Dispositivo esquecido neste navegador. Revogue-o no servidor quando a conexão voltar.":"Dispositivo revogado e desconectado.");window.finanOffline?.lock();}if(error)throw error;
  }
  const ready=(async()=>{
   try{base=window.FINAN_SERVER?location.origin:localStorage.getItem(URL_KEY)||"";if(base)base=normalize(base);credential=await db("get")||null;if(credential&&credential.expires<=Date.now()){credential=null;await db("delete");}return !!credential;}catch{return false;}
  })();
- window.finanConnection={ready,connect,setURL,reconnect,request,logout,get url(){return base;},get hasSession(){return !!credential;},get deviceId(){return credential?.id;}};
+ async function ensureCacheKey(){
+  if(!credential)throw Error("Entre no perfil para acessar o cache.");if(credential.cacheKey)return;
+  const r=await request("/api/offline/key"),result=await r.json();if(!r.ok||!/^[a-f0-9]{64}$/.test(result.key||""))throw Error("Chave de cache privado indisponível.");
+  const bytes=Uint8Array.from(result.key.match(/../g),v=>parseInt(v,16));credential.cacheKey=await crypto.subtle.importKey("raw",bytes,{name:"AES-GCM"},false,["encrypt","decrypt"]);bytes.fill(0);result.key="";
+  if(credential.remember!==false)await db("put",credential);
+ }
+ window.finanConnection={ensureCacheKey,get principal(){return credential?{userId:credential.userId||"owner",serverId:credential.serverId,cacheKey:credential.cacheKey}:null;},ready,connect,setURL,reconnect,request,logout,get url(){return base;},get hasSession(){return !!credential;},get deviceId(){return credential?.id;}};
  window.addEventListener("online",()=>{if(credential)reconnect().catch(()=>{});});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&credential)reconnect().catch(()=>{});});
 })();

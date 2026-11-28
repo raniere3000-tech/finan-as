@@ -20,8 +20,25 @@ Problemas corrigidos durante a construção: espera fixa de A1/A7; propagação 
 
 Uma primeira execução do smoke não iniciou por ausência do navegador padrão do Playwright no ambiente. Foi repetida com CHROME_PATH apontando ao Chromium disponível e aprovada. O primeiro teste visual do mundo detectou o problema do atributo checked; a execução após a correção passou. Não foram removidas as verificações.
 
-Ainda pendentes: testes completos da troca de identidade/cache offline e central conjunta, porque essas funcionalidades não estão concluídas. A rodada final integral da versão 5.0 só será apresentada depois de completar o contrato.
+Na alpha.1 ainda faltavam os testes de troca de identidade/cache e da central conjunta. Esses fluxos foram ampliados e testados na alpha.2, conforme o registro abaixo. A rodada final integral da versão 5.0 só será apresentada depois de completar o contrato.
 
 Validação posterior no ambiente real: Google Drive pessoal, túnel/DNS móvel, suspensão do Android, instalação Termux, desempenho e coexistência com EstúdioClip. Nenhum desses testes foi declarado realizado.
 
 Capturas locais produzidas pelos testes: v5-welcome-mobile.png, v5-welcome-desktop.png, v5-world-mobile.png e v5-world-desktop.png; as capturas de regressão ficam fora do repositório, junto aos artefatos temporários de teste.
+
+
+## Alpha.2 — continuação a partir de 7ecd76e
+
+- npm run test:termux: **192 aprovados, zero falhas**, incluindo os 184 anteriores.
+- tests/profile-recovery.cjs: backup cifrado de identidades, recuperação física da senha sem segredo no log, revogação, restauração e recusa de arquivo inválido; chave do cofre preservada.
+- tests/profiles-ui.cjs: migração sem perda, chave AES não exportável, cache por identidade, troca proprietário/integrante/proprietário, recarga totalmente offline, credenciais limpas, recusa de decifrar dados alheios e preservação de cache adulterado. Uma cópia de recuperação é mantida antes da substituição confirmada.
+- tests/family-v5.cjs: cinco testes aprovados. Consentimento de ingresso; 2.400/1.600; aprovação bilateral; três integrantes; parciais e reversão; nomes bancários; ausência de confirmação por valor isolado; bloqueio de reutilização entre grupos; atualização de extrato corrigido; reajuste e cancelamento com história anterior preservada; A2 atualizando vínculos sem desfazer importação privada.
+- tests/family-ui.cjs: duas contas independentes em 390/1280 px, ingresso, renda autorizada, acordo proporcional, aprovação, pagamento original e preservação dos lançamentos privados.
+- tests/offline-v5.cjs: dois aprovados; SW não remove caches do EstúdioClip e não intercepta endpoints privados.
+- tests/remote-ui.cjs: aprovado após adaptar a espera ao novo descarte obrigatório da página na revogação. Todas as verificações de autenticação, chave original ausente, sessão, reconexão e troca de túnel foram mantidas.
+- tests/visual.cjs: regressão anterior aprovada em 390/768/1440 px e nos dois temas.
+- tests/contrast.cjs: aprovado, incluindo a rota family.
+
+Problemas corrigidos nesta etapa: evento de hidratação confundido com download do cofre; atributo aberto de formulário no teste; espera concorrente da recarga após revogação; referência de cobrança alterada pela perspectiva de um integrante; cache adulterado podendo ser substituído por estado vazio; memória de tela anterior no logout legado. Os testes mantiveram as verificações financeiras e de isolamento.
+
+Capturas adicionais: v5-profile-private-mobile.png, v5-family-mobile.png e v5-family-desktop.png. Dados sintéticos apenas. Não declarar teste real no Termux, Drive pessoal ou coexistência no aparelho.

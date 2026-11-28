@@ -18,6 +18,7 @@ case "${1:-check}" in
     node -e 'const v=require("./server/store.cjs");v.setup();const s=v.openStore(require("./server/engine.cjs").initial);s.close();console.log("Cofre privado preparado; nenhuma integração foi ativada.")'
     ;;
   test) check_runtime; command -v openssl >/dev/null || { echo "Instale OpenSSL CLI: pkg install openssl-tool" >&2; exit 1; }; exec npm run test:termux ;;
+  profiles) check_runtime; shift; exec node server/profile-recovery.cjs "$@" ;;
   security) check_runtime; shift; exec node server/security.cjs "$@" ;;
   tunnel) check_runtime; shift; exec node server/tunnel.cjs "$@" ;;
   start|stop|status|backup|restore) check_runtime; exec node server/manage.cjs "$@" ;;

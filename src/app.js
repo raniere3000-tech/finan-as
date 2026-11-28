@@ -18,7 +18,7 @@ const PALETTE=["#17806b","#2a6496","#b54728","#8a5cc2","#c28a12","#3d8f3d","#c24
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="5.0.0-alpha.1";
+const VERSAO="5.0.0-alpha.2";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -57,8 +57,8 @@ function applyCfg(){
 // dados de exemplo (só existem quando o build recebe um arquivo de dados com "seed")
 function seedState(){ const s=blank(), sd=EMB.seed||{}; if(!(sd.arquivos||[]).length && !(sd.manuais||[]).length) return s;
   s.arquivos=JSON.parse(JSON.stringify(sd.arquivos||[])); s.manuais=JSON.parse(JSON.stringify(sd.manuais||[])); s.seed=true; return s; }
-function lsGet(){ try{ const v=localStorage.getItem("lf3-state"); return v?JSON.parse(v):null; }catch(e){ return null; } }
-function lsSet(txt){ try{ localStorage.setItem("lf3-state",txt||JSON.stringify(state)); return true; }catch(e){ return false; } }
+function lsGet(){ if(window.finanOffline?.privateMode)return null;try{ const v=localStorage.getItem("lf3-state"); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function lsSet(txt){ if(window.finanOffline?.privateMode)return false;try{ localStorage.setItem("lf3-state",txt||JSON.stringify(state)); return true; }catch(e){ return false; } }
 function hhmm(){ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 function bDirTxt(t,sem){ const b=$("bDir"); b.querySelector(".bl").textContent=t; b.setAttribute("aria-label",t); b.title=t; b.classList.toggle("sem",!!sem); }
 function setFolder(txt, cls){ $("folderTxt").textContent=txt; $("folderPill").className="pill"+(cls?" "+cls:""); }
@@ -73,7 +73,7 @@ function save(){
 function gravarAgora(){
   if(salvando) return salvando.then(()=>gravarAgora());
   salvando=(async()=>{
-    const cmp=JSON.stringify(state), lsOk=lsSet(cmp); if(lsOk) lsCmp=cmp;
+    const cmp=JSON.stringify(state), lsOk=window.finanOffline?.privateMode?await finanOffline.save(cmp):lsSet(cmp); if(lsOk) lsCmp=cmp;
     if(dirHandle){
       try{ const fh=await dirHandle.getFileHandle(JSON_NAME,{create:true}); const w=await fh.createWritable(); await w.write(JSON.stringify(state,null,1)); await w.close();
         salvoCmp=cmp; erroSalvar=false; salvoHora=hhmm();
@@ -117,6 +117,7 @@ function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open("leitor-f
 async function idbSet(k,v){ try{ const db=await idb(); await new Promise((res,rej)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=res; t.onerror=rej; }); }catch(e){} }
 async function idbGet(k){ try{ const db=await idb(); return await new Promise(res=>{ const t=db.transaction("kv").objectStore("kv").get(k); t.onsuccess=()=>res(t.result); t.onerror=()=>res(null); }); }catch(e){ return null; } }
 async function useDir(h){
+  if(window.finanOffline?.privateMode)throw Error("Em contas individuais, importe os arquivos para o cofre privado. A pasta automática não é compartilhada entre perfis.");
   dirHandle=h; await idbSet("dir",h); loadStart("Abrindo a pasta…", h.name);
   bDirTxt("Trocar pasta",false); $("bRescan").hidden=false; setFolder(h.name+" · lendo…","info");
   let loaded=false;
@@ -688,7 +689,7 @@ function rDiag(m){
   const simTot=()=>{ let e=0; D.simList.forEach(o=>{ e+=o.v*(+diagSim[o.k]||0)/100; }); const bal=D.base-D.tot;
     if($("dgSimTot")) $("dgSimTot").innerHTML= e>0? `Economia: <b>${B(e)} por mês</b> · ${B(e*12)} no ano · sobraria ${B(bal+e)} em ${fmtM(m)}` : "Escolha um corte para ver a economia.";
     $("dgSimC").textContent= e>0? `−${B(e)}/mês` : "";
-    try{ localStorage.setItem("lf-sim",JSON.stringify(diagSim)); }catch(err){} };
+    try{ if(window.finanOffline?.privateMode){state.profileSimulation=diagSim;save();}else localStorage.setItem("lf-sim",JSON.stringify(diagSim)); }catch(err){} };
   box.querySelectorAll("[data-sim]").forEach(s=>s.onchange=()=>{ const v=+s.value; if(v) diagSim[s.dataset.sim]=v; else delete diagSim[s.dataset.sim]; simTot(); });
   const setAll=f=>{ D.simList.forEach(o=>{ const v=f(o); if(v) diagSim[o.k]=v; else delete diagSim[o.k]; }); box.querySelectorAll("[data-sim]").forEach(s=>{ s.value=String(+diagSim[s.dataset.sim]||0); }); simTot(); };
   if($("dgSimSug")) $("dgSimSug").onclick=()=>setAll(o=>{ const s=D.sugs.find(x=>x.k===o.k); if(!s) return 0; const p=s.v/o.v*100; return [10,20,30,50,70,100].find(x=>x>=p-5)||100; });
@@ -1084,7 +1085,7 @@ $("dNovo").onsubmit=e=>{ e.preventDefault();
 function estAviso(){
   const bar=$("estBar"), m=selMonth;
   const list=ITEMS.filter(i=>i.est && i.val0<0 && i.m===m);
-  const assin=m+":"+list.length; let fechados=[]; try{ fechados=JSON.parse(localStorage.getItem("lf-estX")||"[]"); }catch(e){}
+  const assin=m+":"+list.length; let fechados=[]; try{ fechados=window.finanOffline?.privateMode?(state.profileDismissedEstornos||[]):JSON.parse(localStorage.getItem("lf-estX")||"[]"); }catch(e){}
   if(!list.length || (tab!=="resumo"&&tab!=="cartoes") || fechados.includes(assin)){ bar.hidden=true; return; }
   const tot=list.filter(i=>i.est==="total" && !(i.estPar && /revers/i.test(i.estPar.desc))), par=list.filter(i=>i.est==="parcial"), sem=list.filter(i=>i.est==="sem");
   const parts=[];
@@ -1092,7 +1093,7 @@ function estAviso(){
   if(par.length) parts.push(`${par.length===1?"1 estorno parcial":par.length+" estornos parciais"} (${BRL.format(par.reduce((s,i)=>s-i.val0,0))}) abatendo da compra original`);
   if(sem.length) parts.push(`${sem.length===1?"1 estorno":sem.length+" estornos"} sem a compra nas faturas da pasta (${BRL.format(sem.reduce((s,i)=>s-i.val0,0))}), abatendo dos gastos`);
   bar.innerHTML=`<span>↩ <b>Estornos neste mês:</b> ${parts.join("; ")}.</span><span class="acts"><button type="button" class="primary" id="estGo">Ver</button><button type="button" class="ghost x" id="estX" aria-label="Fechar o aviso de estornos" title="Fechar">✕</button></span>`;
-  $("estX").onclick=()=>{ fechados.push(assin); try{ localStorage.setItem("lf-estX",JSON.stringify(fechados.slice(-60))); }catch(e){} bar.hidden=true; };
+  $("estX").onclick=()=>{ fechados.push(assin); try{ if(window.finanOffline?.privateMode){state.profileDismissedEstornos=fechados.slice(-60);save();}else localStorage.setItem("lf-estX",JSON.stringify(fechados.slice(-60))); }catch(e){} bar.hidden=true; };
   bar.hidden=false; $("estGo").onclick=()=>{ estMode=true; revMode=false; selCards=null; go("cartoes"); const pn=$("cTx").closest(".panel"); if(pn) pn.scrollIntoView({behavior:"smooth",block:"start"}); };
 }
 
@@ -1363,9 +1364,9 @@ document.addEventListener("drop",e=>{ e.preventDefault(); if(e.dataTransfer?.fil
 // ---------------- start ----------------
 (async()=>{
   const h=location.hash.slice(1); if(["resumo","cartoes","orcamento","invest","analise","compartilhamentos","lancamentos","pasta","dados"].includes(h)) tab= h==="pasta"?"dados":h;
-  const ls=lsGet(); state= ls&&ls.versao>=3 ? Object.assign(blank(),ls) : seedState(); applyCfg();
-  render();
-  if(FS_OK){ const saved=await idbGet("dir");
+  await Promise.resolve();const ls=window.finanOffline?await finanOffline.load():lsGet(); state= ls&&ls.versao>=3 ? Object.assign(blank(),ls) : seedState(); applyCfg();
+  if(window.finanOffline?.privateMode)diagSim=state.profileSimulation||{};render();if(window.finanOffline?.privateMode&&pinGet())pinTrancar();window.dispatchEvent(new Event("finan:profile-loaded"));
+  if(FS_OK&&!window.finanOffline?.privateMode){ const saved=await idbGet("dir");
     if(saved){ try{ const p=await saved.queryPermission({mode:"readwrite"}); savedName=saved.name||""; if(p==="granted") await useDir(saved); else { updateCover(); bDirTxt("Reconectar pasta",true); setFolder("Pasta "+saved.name+" · clique para reconectar","info"); } }catch(e){} } }
   else if(inFrame) setFolder("Dados só neste navegador");
 })();
@@ -1415,8 +1416,8 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("drawer").hid
 
 // ---- PIN: tranca a tela ao abrir e depois de um tempo parado (fica só neste aparelho) ----
 const PIN_K="lf-pin", PIN_OK=!!(window.crypto&&crypto.subtle);
-function pinGet(){ try{ return JSON.parse(localStorage.getItem(PIN_K)||"null"); }catch(e){ return null; } }
-function pinPut(v){ try{ if(v) localStorage.setItem(PIN_K,JSON.stringify(v)); else localStorage.removeItem(PIN_K); return true; }catch(e){ return false; } }
+function pinGet(){ if(localStorage.getItem("finan-private-profile")==="1")return state.profilePIN||null;try{ return JSON.parse(localStorage.getItem(PIN_K)||"null"); }catch(e){ return null; } }
+function pinPut(v){ if(window.finanOffline?.privateMode){state.profilePIN=v;save();return true;}try{ if(v) localStorage.setItem(PIN_K,JSON.stringify(v)); else localStorage.removeItem(PIN_K); return true; }catch(e){ return false; } }
 async function pinHash(pin,salt){ const enc=new TextEncoder(); const key=await crypto.subtle.importKey("raw",enc.encode(pin),"PBKDF2",false,["deriveBits"]);
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:enc.encode(salt),iterations:150000,hash:"SHA-256"},key,256); return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join(""); }
 async function pinConfere(pin){ const P=pinGet(); return !!P && (await pinHash(pin,P.salt))===P.hash; }
@@ -1436,7 +1437,7 @@ $("pinForm").onsubmit=async e=>{ e.preventDefault(); const v=$("pinIn").value.tr
     return; }
   pinErros++; $("pinIn").value=""; if(pinErros>=5){ pinEspera=Date.now()+30000; pinErros=0; $("pinErr").textContent="PIN errado 5 vezes. Espere 30 segundos."; } else $("pinErr").textContent="PIN errado. Tente de novo."; };
 $("pinEsq").onclick=()=>{ $("pinEsqTxt").hidden=false; };
-$("pinEsqOk").onclick=async()=>{ pinPut(null); try{ localStorage.removeItem("lf3-state"); }catch(e){} try{ await idbSet("dir",null); }catch(e){} location.reload(); };
+$("pinEsqOk").onclick=async()=>{ pinPut(null); if(window.finanOffline?.privateMode)await gravarAgora();try{ localStorage.removeItem("lf3-state"); }catch(e){} try{ await idbSet("dir",null); }catch(e){} location.reload(); };
 $("bLock").onclick=()=>pinTrancar();
 // aba Dados: cada caixa vira um accordion, começando recolhida (toque no título abre/fecha)
 function dAbrir(p,abrir=true){ if(!p||!p.classList.contains("acc")) return; p.classList.toggle("fechado",!abrir); const h=p.querySelector(":scope > header"); if(h) h.setAttribute("aria-expanded",abrir); }

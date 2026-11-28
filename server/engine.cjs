@@ -93,7 +93,7 @@ function analyze(v,id,month){
   const onboarding=require("./journey.cjs").context(v,id);
   return {...output,...(onboarding?{onboarding}:{}),...([1,3,4,5,6,7,11,12].includes(id)&&v.state.sharing?.expenses.length?{sharing:require("./sharing.cjs").insight(v,id,Number.isInteger(month)?month:core.monthIndex(new Date()))}:{}),knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
 }
-function createEngine(store,{pool={active:new Map(),drainers:new Set()}}={}) {
+function createEngine(store,{pool={active:new Map(),drainers:new Set()},onImport=()=>{}}={}) {
   const active=new Map();
   pool.drainers.add(drain);
   require("./operations.cjs").init(store.read());
@@ -152,7 +152,7 @@ function createEngine(store,{pool={active:new Map(),drainers:new Set()}}={}) {
         if(custom){const c=v.custom.find(c=>c.id===custom.id);if(c)c.last=Date.now();}
         if(job.agent===12)v.alerts=[...v.alerts.filter(a=>a.id.startsWith("price:")), ...output.alerts];
       });
-      if(job.agent===2){for(const next of [3,4])if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
+      if(job.agent===2){try{await onImport();}catch(error){store.update(v=>{v.familySyncError=String(error.message).slice(0,300);});}for(const next of [3,4])if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
       if(job.agent===1&&!job.customId){for(const {agent:next} of output.plan)if(!store.read().agents[next-1].paused)tryEnqueue(next,job.month);}
     }catch(error){
       store.update(v=>Object.assign(v.jobs.find(j=>j.id===job.id),{status:controller.signal.aborted?"cancelado":"erro",error:error.message}));

@@ -1,6 +1,6 @@
 # Finan-as 5.0 — estado real
 
-Versão de construção: **5.0.0-alpha.1**. Base preservada: main 600ea7df3b422fca8df71a5bb8779fa3e138cbbb (4.1.1).
+Versão de construção: **5.0.0-alpha.2**. Base preservada: main 600ea7df3b422fca8df71a5bb8779fa3e138cbbb (4.1.1).
 **A versão 5.0 completa não está concluída.** Esta prévia não libera compartilhamento automático de dados entre pessoas.
 
 ## Checkpoint 5.01 — implementado e testado
@@ -27,7 +27,7 @@ Testes: oito funcionais da jornada; entrevista completa no Playwright com cofre 
 
 Identidades independentes, senhas scrypt com salt, convites de uso único válidos por 24 h, revogação e sessões vinculadas ao usuário. Cofres por perfil no mesmo SQLite, AES-GCM com AAD separado; tabela original do proprietário preservada. Estado, memórias, conversas, relatórios, exportações, backups, OAuth e dispositivos usam o perfil autenticado. Credenciais de Drive globais não são disponibilizadas a integrantes. Motor compartilhado limita todos os perfis a duas tarefas simultâneas e mantém redução econômica.
 
-**Ainda não há troca de contas liberada na interface. Falta particionar e criptografar o cache financeiro offline por identidade, limpar estado e caches de telas ao trocar contas, completar a gestão visual dos convites e a recuperação das identidades.** Não adicionar formulário de login de integrantes contornando essa pendência. A jornada em modo casal continua sendo um perfil privado.
+**Atualizado na alpha.2:** cache AES-GCM separado por servidor/usuário, chave não exportável, migração local do proprietário, entrada por usuário/senha ou convite, gestão visual de identidades e revogação. Sair/revogar força recarga para eliminar estado e conversas de outra identidade. Cache ilegível é bloqueado para escrita e preservado antes de uma substituição confirmada pelo cofre. Funcionamento após recarga sem rede foi testado. Recuperação física de identidades disponível no Termux; senhas recuperadas ficam em arquivo privado, sem aparecer no log. A jornada continua privada; a central conjunta exige grupo e consentimentos próprios. Permanecem pendentes o backup global dos novos espaços e a conclusão das permissões/compartilhamentos adicionais por recurso.
 
 Arquivos: server/profiles.cjs, server/store.cjs, server/session.cjs, server/http.cjs, server/engine.cjs, server/drive.cjs, tests/profiles-v5.cjs.
 Testes: três testes cobrindo identidade/convites, isolamento HTTP e após reinício, tentativa de restaurar backup alheio, dispositivos, revogação e limite global de tarefas.
@@ -41,6 +41,23 @@ Testes: dois funcionais e Playwright de ativação, atividade, objeto, posição
 
 ## Publicação e próxima ação exata
 
-O commit correspondente a estes checkpoints será vinculado no registro após a publicação desta árvore testada. Consultar o histórico Git da versão 5.0.0-alpha.1.
+A alpha.1 foi publicada no commit 7ecd76e59a132725cc1d210f4019d5820b919f44. A alpha.2 está em validação/publicação; seu identificador deve ser conferido no histórico Git e vinculado após a atualização da main.
 
-Próxima ação: concluir o cache offline privado e a troca segura de identidade antes de expor o login de integrantes. Depois integrar Nossa Vida Financeira e recursos explicitamente compartilhados aos cofres separados, reutilizando o livro de compartilhamentos. Continuar 5.10/5.11, 5.13–5.18 e completar a revisão dos sprites. Não reiniciar a base já testada.
+## Checkpoint alpha.2 — cache privado e central conjunta
+
+Arquivos novos: src/offline-profile.js, src/profiles-ui.js, src/family-ui.js, server/profile-recovery.cjs, server/family.cjs, tests/profiles-ui.cjs, tests/profile-recovery.cjs, tests/family-ui.cjs, tests/family-v5.cjs e tests/offline-v5.cjs. Integrações em server/http.cjs, server/store.cjs, server/profiles.cjs, server/engine.cjs, src/app.js, src/connection.js, src/intelligence.js, src/experience.js, src/journey-ui.js, src/sharing-ui.js, scripts/termux.sh, build.py, sw.js, package.json e .gitignore.
+
+- Nossa Vida Financeira: grupos com ingresso autorizado por todos os integrantes atuais; nenhuma leitura de cofre privado alheio. Renda compartilhada explicitamente e revogável. A entrada de novos integrantes exige consentimento para os dados já compartilhados.
+- Divisões iguais, proporcionais, percentuais e valores individuais reaproveitam o motor de centavos existente. A despesa só nasce após aprovação de todos os envolvidos. O cenário 6.000/4.000 e despesa 4.000 produz 2.400/1.600.
+- Mudanças de valores/regras e cancelamentos futuros passam por aprovação conjunta e preservam meses anteriores.
+- Conciliação por perspectiva de cada usuário, inclusive em famílias de três pessoas. Somente movimentações específicas autorizadas são vinculadas; nenhum extrato integral é compartilhado automaticamente. Recebimentos duplicados entre grupos são bloqueados. Parciais e reversões preservam auditoria. Vínculos corrigidos deixam recebimentos em conferência.
+- A2 atualiza somente vínculos já autorizados após importar; reutiliza A3/A4 e a fila existente. Falha na atualização familiar não desfaz uma importação privada aprovada. Última importação é diferenciada da data de compartilhamento.
+- Metas de reserva, viagens, imóvel, investimentos, dívida ou compra; prioridades individuais, contribuições declaradas e reversíveis. Divergências são mostradas para decisão conjunta. Visão conjunta mostra planejamento 50/30/20 e separa compromissos de pagamentos confirmados. Transferências/reembolsos não aumentam a renda declarada familiar.
+- Demonstrativo CSV e lembrete copiado para envio manual; dados compartilhados podem ser consultados em cópia privada offline. Alterações conjuntas exigem reconexão.
+- Service Worker v17 apaga somente caches antigos do Finan-as, preservando caches do EstúdioClip e de outros projetos. APIs privadas nunca são armazenadas no SW.
+
+Testes desta árvore: 192 testes sequenciais de backend aprovados, incluindo os 184 anteriores; Playwright de cache/contas, casal, acesso remoto e regressão visual aprovados. Contraste aprovado. Os testes reais no Android/Drive continuam para depois.
+
+## Próxima ação exata
+
+Continuar a integração dos dados conjuntos autorizados com os agentes, chat, relatórios e previsões; completar compartilhamento de investimentos/patrimônio, caixa conjunto, backups dos novos espaços e demais lacunas 5.10/5.11 e 5.13–5.18. Depois revisar os sprites e concluir gamificação/presença dos personagens. Não publicar como 5.0.0 definitiva enquanto essas pendências existirem. A árvore alpha.2 deve ser publicada após confirmar os resultados e registrar o commit. Não refazer cache, troca de identidades ou conciliação já testados.

@@ -34,3 +34,6 @@ remote.json
 tunnel-state.json
 tunnel-*.yml
 tunnel.log
+
+# Recuperação física de identidade (nunca publicar)
+recovered-password.txt
