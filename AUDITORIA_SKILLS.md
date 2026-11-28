@@ -1,0 +1,33 @@
+# Auditoria de skills — Finan-as 5.0
+
+Inspeção em 27/11/2026: metadados públicos e arquivos de texto, sem executar instaladores ou conceder acesso ao cofre. Nenhuma dessas bibliotecas externas foi instalada. Não há nova dependência de produção.
+
+| Referência | Disponibilidade e manutenção informada | Licença e dependências verificadas | Decisão |
+|---|---|---|---|
+| [personal-finance-skills](https://github.com/shashu10/personal-finance-skills) | Público, não arquivado; envio 28/09/2026 | MIT indicada; Python >=3.11; dependências principais vazias; ferramentas de desenvolvimento opcionais. README e finance-setup inspecionados. Integrações opcionais de trading/IA e referências a USD. | Manter cálculos locais brasileiros existentes. Não instalar outro runtime nem enviar registros financeiros a modelos. |
+| [zeroes-ones/Skills](https://github.com/zeroes-ones/Skills) | Público, não arquivado; envio 15/10/2026 | GitHub não identificou licença; package.json declara MIT, mas não foi encontrado LICENSE na raiz consultada. Scripts de instalação/ativação e catálogo amplo de gestão empresarial. | Não incorporar código com licença incompletamente verificada; instaladores desnecessários para o motor financeiro. |
+| [openaccountant/skills](https://github.com/openaccountant/skills) | Público, não arquivado; envio 09/04/2026 | MIT indicada; catálogo textual; Wilson CLI opcional; conteúdo tributário americano. README e personal/emergency-fund/SKILL.md inspecionados. | Reaproveitar orçamento, dívidas e reserva locais. Não aplicar regras fiscais americanas. |
+| [agentskills.finance/docs](https://agentskills.finance/docs) | Documentação pública disponível; manutenção do catálogo sem data confirmada | Catálogo de prompts e integração opcional CaseMark/MCP. Licença de redistribuição não confirmada na documentação consultada. | Não copiar nem instalar. Funcionalidades próprias sem dependência do serviço externo. |
+| [SkillMedev/skills](https://github.com/SkillMedev/skills) | Público, não arquivado; envio 13/10/2026 | MIT indicada; catálogo textual e instaladores opcionais. financial-planner inclui 401(k)/Roth e referências americanas. | Não instalar catálogo ou MCP redundantes. Implementações locais para planejamento e perfil, sem importar recomendações fiscais estrangeiras. |
+
+Manutenção recente e licença declarada não equivalem a uma auditoria de segurança de todo o repositório. A inspeção foi suficiente para decidir não executar nem incorporar essas dependências.
+
+## Equivalentes próprios executáveis
+
+As quinze funções estão em src/journey.js e server/journey.cjs. O cadastro indica os agentes permitidos, a execução rejeita atribuições indevidas e a API exige autenticação e confirmação. Entradas, saídas, consentimento e registro de uso têm testes em tests/journey-v5.cjs.
+
+financial-onboarding; adaptive-questionnaire; financial-personality-profile; household-profile-builder; financial-habit-analysis; financial-health-assessment; spending-trigger-detection; couple-budget-planner; proportional-expense-sharing; household-cash-flow; investment-suitability-profile; life-goal-discovery; shared-goal-planning; financial-journey-gamification; financial-check-in.
+
+Planejamento proporcional e metas conjuntas são cálculos executáveis; isso não significa que a central multiusuário e as decisões bilaterais estejam concluídas.
+
+## Questionário original e condições de uso
+
+As 120 perguntas foram redigidas para este projeto, sem reprodução de questionários, escores ou marcas de terceiros. Referências metodológicas consultadas:
+
+- [BCB — Cidadania Financeira](https://www.bcb.gov.br/cidadaniafinanceira): organização financeira e planejamento.
+- [CFPB — Financial Well-Being](https://www.consumerfinance.gov/consumer-tools/financial-well-being/about/) e [Your Money, Your Goals](https://www.consumerfinance.gov/consumer-tools/educator-tools/your-money-your-goals/): bem-estar, objetivos e diálogo financeiro. [Política do site](https://www.consumerfinance.gov/privacy/website-privacy-policy/); não foram incorporadas marcas ou escalas oficiais.
+- [I-SFB/FEBRABAN — FAQ](https://indice.febraban.org.br/Faq): conteúdo sujeito a condições de uso e atribuição; não houve cópia nem cálculo de escore I-SFB.
+- [Honeydue — escolhas de compartilhamento](https://support.honeydue.com/en/articles/3179542-will-my-partner-see-my-bank-account-balances-and-transactions): referência conceitual de controle de visibilidade, sem reutilizar conteúdo proprietário.
+- [YNAB Together](https://www.ynab.com/terms/ynab-together): referência de organização conjunta. A política do Finan-as continua exigindo autorização para dados privados; não se presume acesso irrestrito do administrador.
+
+O diagnóstico próprio é educativo, não é um instrumento validado CFPB/FEBRABAN, e não produz um perfil regulatório de investimento nem recomendações de produtos.

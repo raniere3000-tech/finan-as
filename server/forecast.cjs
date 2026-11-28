@@ -3,6 +3,8 @@ const knowledge=require("./knowledge.cjs");
 const sum=items=>items.reduce((s,i)=>s+Math.round(i.val*100),0);
 function project(v,month,count=12,options={}){
   if(!Number.isInteger(month)||!Number.isInteger(count)||count<1||count>120)throw Error("Informe mês e horizonte de 1 a 120 meses.");
+  const declared=knowledge.value(v,7,"profile:declaredIncome",null);
+  if(options.declaredIncome===undefined&&(!declared?.journey||v.state.journey?.consent.learning)&&Number.isSafeInteger(declared?.cents))options={...options,declaredIncome:declared.cents};
   const incomeDelta=options.incomeDelta||0,openingBalance=options.openingBalance??null,purchase=options.purchase||null;
   if(!Number.isSafeInteger(incomeDelta)||(openingBalance!==null&&!Number.isSafeInteger(openingBalance)))throw Error("Cenários usam centavos inteiros.");
   if(purchase&&(!Number.isSafeInteger(purchase.installment)||purchase.installment<0||!Number.isInteger(purchase.count)||purchase.count<1||purchase.count>120))throw Error("Informe a parcela e o prazo de compra.");

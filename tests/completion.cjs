@@ -87,7 +87,7 @@ test("Conciliação de saldo usa movimentos brutos e cobertura declarada",()=>{
 test("A1 distribui análises pela fila limitada e registra execução real",async()=>{
  let v=initial();const store={read:()=>structuredClone(v),update(fn){const copy=structuredClone(v);const out=fn(copy);v=copy;return out;}};
  const engine=require("../server/engine.cjs").createEngine(store);engine.enqueue(1,24322);
- await new Promise(resolve=>setTimeout(resolve,200));
+ await require("./helpers.cjs").waitUntil(()=>v.jobs.some(j=>j.agent===7&&j.status==="concluído"),{timeout:20000,detail:()=>JSON.stringify(v.jobs.map(({agent,status,error})=>({agent,status,error}))) });
  assert(v.jobs.some(j=>j.agent===7&&j.status==="concluído"));assert(v.agents[0].metrics.completed>=1);
 });
 test("Skills atribuídas apontam para funções executáveis compartilhadas",()=>{

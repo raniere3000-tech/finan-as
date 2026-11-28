@@ -12,6 +12,7 @@ const intents=[
 function taskPlan(v){
  const defaults=[12,4,7,6,5,8,9],declared=knowledge.value(v,1,"priority:agents",[]);
  const order=Array.isArray(declared)?declared.filter(id=>defaults.includes(id)):[];
+ const goal=require('./journey.cjs').answer(v,1,'metas01');if(goal&&!order.includes(9))order.push(9);
  return [...new Set([...order,...defaults])].map(agent=>({agent,paused:!!v.agents?.find(a=>a.id===agent)?.paused}));
 }
 function interpret(v,text,month,context){

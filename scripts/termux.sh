@@ -17,6 +17,8 @@ case "${1:-check}" in
     python3 build.py
     node -e 'const v=require("./server/store.cjs");v.setup();const s=v.openStore(require("./server/engine.cjs").initial);s.close();console.log("Cofre privado preparado; nenhuma integração foi ativada.")'
     ;;
+  test) check_runtime; command -v openssl >/dev/null || { echo "Instale OpenSSL CLI: pkg install openssl-tool" >&2; exit 1; }; exec npm run test:termux ;;
+  security) check_runtime; shift; exec node server/security.cjs "$@" ;;
   tunnel) check_runtime; shift; exec node server/tunnel.cjs "$@" ;;
   start|stop|status|backup|restore) check_runtime; exec node server/manage.cjs "$@" ;;
   *) echo 'Use check, install, start, stop, status, backup CAMINHO ou restore CAMINHO --confirm.' >&2; exit 1 ;;

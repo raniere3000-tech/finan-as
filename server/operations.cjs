@@ -49,6 +49,7 @@ function validateState(value) {
   inspect(value);
   require("../src/sharing.js").validate(value);
   require("../src/companies.js").validate(value);
+  require("../src/journey.js").validate(value);require("../src/capi-world.js").validate(value);
   for (const entry of value.manuais) {
     const date = typeof entry.date==="string" ? new Date(entry.date+"T12:00:00Z") : null;
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0,10)!==entry.date) throw Error("Lançamento manual com data inválida.");
@@ -57,6 +58,7 @@ function validateState(value) {
   core.snapshot(value,core.monthIndex(new Date()));
 }
 function changeState(v,next){
+  if(Object.keys(v.state.journey?.answers||{}).length&&!next.journey)throw Error("Esta cópia não contém sua jornada. Atualize o cliente antes de substituir o cofre.");
   if(v.state.sharing?.expenses.length&&!next.sharing)throw Error("Esta cópia não contém os compartilhamentos. Atualize o cliente antes de substituir o cofre.");
   validateState(next);
   init(v);
@@ -79,6 +81,7 @@ function changeState(v,next){
     if(limit!==(before.orc||{})[key])learning.record(v,{id:"budget:"+createHash("sha256").update(JSON.stringify([key,limit,next.atualizado])).digest("hex"),source:"corrections",agent:6,key:"budget:"+key,value:{limitCents:Math.round(Number(limit)*100)},explicit:true,type:"procedimental"});
   }
   v.state=next;
+  require("./journey.cjs").syncFromState(v,before);require("./capi-world.cjs").preserveTrusted(v,before);
   v.rev++;
 }
 function learnImport(v,source,hash){

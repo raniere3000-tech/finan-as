@@ -8,17 +8,30 @@ const root=path.join(__dirname,"..");
 try{require("node:os").setPriority(0,10);}catch{}
 vault.setup();
 const store=vault.openStore(initial);
-const engine=createEngine(store);
+const sharedPool={active:new Map(),drainers:new Set()};
+const engine=createEngine(store,{pool:sharedPool});
 const learning=require("./learning.cjs");
 const operations=require("./operations.cjs");
 store.update(v=>learning.init(v));
 const port=Number(process.env.FINAN_PORT||8793);
 const origin="http://127.0.0.1:"+port;
-const token=vault.secret(vault.authPath);
+const token=()=>vault.secret(vault.authPath);
 const oauth = require("./oauth.cjs").createOAuth(store, origin);
 const drive = require("./drive.cjs");
-drive.configure(oauth);
-const sessions=require("./session.cjs").createSessions({home:vault.home,master:token,port});
+drive.configure(oauth,store);
+const identityStore=vault.openStore(()=>({}),{profileId:"identity"});
+const profiles=require("./profiles.cjs").createProfiles(identityStore);
+const runtimes=new Map([["owner",{store,engine,oauth}]]),oauthProfiles=new Map();
+function runtimeFor(userId){
+ if(!profiles.active(userId))throw Error("Identidade revogada.");
+ if(!runtimes.has(userId)){
+  const scoped=vault.openStore(initial,{profileId:userId});scoped.update(v=>learning.init(v));
+  const authorization=require("./oauth.cjs").createOAuth(scoped,origin);drive.configure(authorization,scoped);
+  runtimes.set(userId,{store:scoped,engine:createEngine(scoped,{pool:sharedPool}),oauth:authorization});
+ }
+ return runtimes.get(userId);
+}
+const sessions=require("./session.cjs").createSessions({home:vault.home,master:token,port,authenticate:profiles.authenticate,isUserActive:profiles.active});
 async function rawBody(req,limit=12*1024*1024){
  if(req.finanBody)return req.finanBody;
  if(Number(req.headers["content-length"]||0)>limit)throw Error("Requisição acima do limite.");
@@ -36,7 +49,7 @@ const server=http.createServer(async(req,res)=>{
     const url=new URL(req.url,origin);
     if (req.method === "GET" && url.pathname === "/oauth/callback") {
       const cookie = String(req.headers.cookie || "").split(";").map(part=>part.trim()).find(part=>part.startsWith("finan-oauth="))?.slice(12);
-      await oauth.callback(url.searchParams, cookie);
+      const pending=oauthProfiles.get(cookie);if(!pending||pending.expires<Date.now())throw Error("Retorno OAuth sem perfil autorizado.");oauthProfiles.delete(cookie);await runtimeFor(pending.userId).oauth.callback(url.searchParams,cookie);
       res.writeHead(303, {"Location":"/#inteligencia","Set-Cookie":"finan-oauth=; HttpOnly; SameSite=Lax; Path=/oauth/; Max-Age=0"});
       return res.end();
     }
@@ -48,9 +61,29 @@ const server=http.createServer(async(req,res)=>{
       const invalidCredential=sessions.precheck(req);if(invalidCredential){if(invalidCredential.status===429)res.setHeader("Retry-After","60");return reply(invalidCredential.status,invalidCredential);}
       const requestBody=req.method==="POST"?await rawBody(req,url.pathname==="/api/restore"?vault.MAX_STATE+28:12*1024*1024):Buffer.alloc(0);
       const authorization=sessions.authorize(req,requestBody);if(authorization.status){if(authorization.status===429)res.setHeader("Retry-After","60");return reply(authorization.status,authorization);}
+      const {store,engine,oauth}=runtimeFor(authorization.userId);
+      if(req.method==="GET"&&url.pathname==="/api/profile")return reply(200,profiles.view(authorization.userId));
+      if(req.method==="POST"&&url.pathname==="/api/profile"){
+        const result=profiles.configure(authorization.userId,await body(req));sessions.revokeUser(authorization.userId,authorization.id);return reply(200,result);
+      }
+      if(req.method==="POST"&&url.pathname==="/api/profile/invite")return reply(201,profiles.invite(authorization.userId,await body(req)));
+      if(req.method==="POST"&&url.pathname==="/api/profile/revoke"){
+        const b=await body(req),result=profiles.revoke(authorization.userId,b);sessions.revokeUser(b.id);
+        const rt=runtimes.get(b.id);if(rt)for(const j of rt.store.read().jobs)if(["fila","executando"].includes(j.status))rt.engine.cancel(j.id);
+        return reply(200,result);
+      }
+      if(req.method==="POST"&&url.pathname==="/api/profile/invite/revoke")return reply(200,profiles.revokeInvite(authorization.userId,await body(req)));
       if(req.method==="GET"&&url.pathname==="/api/security/check")return reply(200,{protocol:1,serverId:sessions.serverId,sessionProof:true,corsOrigin:require("./session.cjs").SITE,remote:sessions.context(req).remote});
-      if(req.method==="GET"&&url.pathname==="/api/devices")return reply(200,{devices:sessions.devices(authorization.id)});
-      if(req.method==="POST"&&url.pathname==="/api/devices/revoke"){const b=await body(req);if(!b.confirm)throw Error("Confirme a revogação.");sessions.revoke(b.id);return reply(200,{revoked:true});}
+      if(req.method==="POST"&&url.pathname==="/api/security/rotate"){
+        if(!authorization.master||sessions.context(req).remote)return reply(403,{error:"Rotacione pela autorização principal no servidor local."});const b=await body(req);if(b.confirm!=="ROTACIONAR")throw Error("Confirme a rotação e revogação de todos os dispositivos.");return reply(200,require("./security.cjs").rotate());
+      }
+      if(req.method==="GET"&&url.pathname==="/api/devices")return reply(200,{devices:sessions.devices(authorization.id,authorization.userId)});
+      if(req.method==="POST"&&url.pathname==="/api/devices/revoke"){const b=await body(req);if(!b.confirm)throw Error("Confirme a revogação.");sessions.revoke(b.id,authorization.userId);return reply(200,{revoked:true});}
+      if(req.method==="GET"&&url.pathname==="/api/world")return reply(200,{world:require("./capi-world.cjs").view(store.read()),rev:store.read().rev});
+      if(req.method==="POST"&&url.pathname==="/api/world"){const input=await body(req);return reply(200,store.update(v=>require("./capi-world.cjs").command(v,input)));}
+      if(req.method==="GET"&&url.pathname==="/api/journey")return reply(200,require("./journey.cjs").view(store.read()));
+      if(req.method==="POST"&&url.pathname==="/api/journey"){const input=await body(req);return reply(200,store.update(v=>require("./journey.cjs").command(v,input)));}
+      if(req.method==="POST"&&url.pathname==="/api/journey/skill"){const b=await body(req);if(!b.confirm)throw Error("Confirme a execução da skill.");return reply(200,store.update(v=>require("./journey.cjs").execute(v,b.name,b.input,b.agent)));}
       if(req.method==="GET"&&url.pathname==="/api/status"){
         const v=store.read(),resources=require("./resources.cjs").snapshot(),limits=require("./resources.cjs").policy(v.settings,resources);return reply(200,{reportPreferences:require("./knowledge.cjs").value(v,11,"report:preferences",null),reportSchedules:v.reportSchedules||[],reportArchive:(v.reportArchive||[]).map(({html,...r})=>r),importMappings:v.importMappings||[],ai:require("./ai.cjs").publicConfig(v),priceHistory:v.priceHistory||[],priceWatches:v.priceWatches||[],household:v.household||[],debts:v.debts||[],debtBudget:v.debtBudget||0,notificationPrefs:v.notificationPrefs||null,notifications:v.notifications||[],savingsOutcomes:v.savingsOutcomes||[],resources,rev:v.rev,lastImport:v.lastImport,agents:v.agents.map(a=>({...a,skills:require("./skills.cjs").assigned(a.id),nextExecution:a.paused?null:(a.minutes??(a.id===12?1440:0))?new Date(Math.max(Date.now(),Date.parse(a.last||"1970-01-01")+(a.minutes??1440)*60000)).toISOString():null})),jobs:v.jobs,alerts:v.alerts,drive:{...require("./oauth.cjs").publicStatus(v),provider:drive.providerFor(store),oauthConfigured:oauth.configured},learning:{...v.learning,statistics:learning.statistics(v),skills:require("./skills.cjs").learningSkills()},custom:v.custom,forecasts:v.forecasts,settings:v.settings,chat:v.chat,reminders:v.reminders||[],files:Object.values(v.files).map(({candidate,...file})=>file),concurrency:limits.concurrency,memory:process.memoryUsage().rss});
       }
@@ -59,6 +92,7 @@ const server=http.createServer(async(req,res)=>{
         const b = await body(req);
         if (!b.confirm) throw Error("Confirme o acesso mínimo aos arquivos autorizados no Drive.");
         const authorization = oauth.start();
+        for(const [key,row]of oauthProfiles)if(row.expires<Date.now())oauthProfiles.delete(key);oauthProfiles.set(authorization.cookie,{userId:store.profileId,expires:Date.now()+300000});
         res.setHeader("Set-Cookie","finan-oauth="+authorization.cookie+"; HttpOnly; SameSite=Lax; Path=/oauth/; Max-Age=300");
         return reply(200, {url:authorization.url});
       }
@@ -76,7 +110,7 @@ const server=http.createServer(async(req,res)=>{
         const restoredBody=await rawBody(req,vault.MAX_STATE+28);
         if(engine.busy())throw Error("Uma tarefa iniciou durante a leitura. Aguarde e tente novamente.");
         store.restore(restoredBody,()=>{
-          const file=path.join(vault.home,"before-restore.enc");
+          const file=path.join(vault.home,store.profileId==="owner"?"before-restore.enc":"before-restore-"+store.profileId+".enc");
           const fd=fs.openSync(file,fs.constants.O_WRONLY|fs.constants.O_CREAT|fs.constants.O_TRUNC|fs.constants.O_NOFOLLOW,0o600);
           try{fs.writeFileSync(fd,store.backup());}finally{fs.closeSync(fd);}
         });return reply(200,{restored:true,preRestoreBackup:true,integrationsDisabled:true});
@@ -280,6 +314,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method!=="GET")return reply(405,{error:"Método inválido."});
     const assets={"/": "index.html","/index.html":"index.html","/sw.js":"sw.js","/app/manifest.webmanifest":"app/manifest.webmanifest","/app/icon.svg":"app/icon.svg","/app/icon-192.png":"app/icon-192.png","/app/icon-512.png":"app/icon-512.png","/app/capi.png":"app/capi.png","/app/capi-avatar.png":"app/capi-avatar.png"};
+    const characterManifest=require("../assets/characters/manifest.json");for(const c of Object.values(characterManifest))for(const asset of Object.values(c.sprites))assets["/"+asset]=asset;for(const asset of ["assets/scenarios/grove.svg","assets/effects/spark.svg"])assets["/"+asset]=asset;
     const file=assets[url.pathname];
     if(!file)return reply(404,{error:"Arquivo indisponível."});
     let data=fs.readFileSync(path.join(root,file));
@@ -290,7 +325,11 @@ const server=http.createServer(async(req,res)=>{
 });
 server.requestTimeout=30000;server.headersTimeout=10000;server.maxRequestsPerSocket=200;
 server.listen(port,"127.0.0.1",()=>console.log("Finan-as disponível em "+origin));
-let lastLearningDay="";
-const poll=setInterval(()=>{engine.tick();const day=require("./calendar.cjs").dateToday();if(day!==lastLearningDay&&!store.read().jobs.some(j=>j.status==="executando")&&!require("./resources.cjs").policy(store.read().settings,require("./resources.cjs").snapshot()).learningDeferred){store.update(v=>learning.consolidate(v));lastLearningDay=day;}const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>v.settings.driveMinutes*60000&&!v.agents[1].paused){try{engine.enqueue(2);}catch(error){store.update(current=>{current.schedulerError=error.message;});}}},60000);
-function stop(){clearInterval(poll);server.close(()=>{store.close();process.exit(0);});}
+const lastLearningDay=new Map();
+const poll=setInterval(()=>{for(const userId of profiles.ids()){
+ const {store,engine}=runtimeFor(userId);engine.tick();const day=require("./calendar.cjs").dateToday();
+ if(day!==lastLearningDay.get(userId)&&!store.read().jobs.some(j=>j.status==="executando")&&!require("./resources.cjs").policy(store.read().settings,require("./resources.cjs").snapshot()).learningDeferred){store.update(v=>learning.consolidate(v));lastLearningDay.set(userId,day);}
+ const v=store.read();if(v.drive.enabled&&Date.now()>v.drive.nextRetry&&Date.now()-Date.parse(v.drive.lastRead||"1970-01-01")>v.settings.driveMinutes*60000&&!v.agents[1].paused){try{engine.enqueue(2);}catch(error){store.update(current=>{current.schedulerError=error.message;});}}
+}},60000);
+function stop(){clearInterval(poll);server.close(()=>{for(const rt of runtimes.values())rt.store.close();identityStore.close();process.exit(0);});}
 process.on("SIGTERM",stop);process.on("SIGINT",stop);

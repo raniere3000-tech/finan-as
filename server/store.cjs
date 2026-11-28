@@ -27,25 +27,28 @@ function secret(file) {
   return value;
 }
 
-function openStore(initial) {
+function openStore(initial, {profileId="owner"} = {}) {
+  if(!/^(owner|identity|u_[a-f0-9]{32})$/.test(profileId))throw Error("Perfil de cofre inválido.");
+  const contextAAD=profileId==="owner"?aad:Buffer.from("Finan-as 5.0/profile/"+profileId);
   const key = Buffer.from(secret(keyPath), "hex");
   const db = new DatabaseSync(dbPath, { timeout: 2000 });
   fs.chmodSync(dbPath, 0o600);
   db.exec("PRAGMA journal_mode=DELETE; PRAGMA temp_store=MEMORY; CREATE TABLE IF NOT EXISTS vault (id INTEGER PRIMARY KEY CHECK(id=1), payload BLOB NOT NULL)");
-  const get = db.prepare("SELECT payload FROM vault WHERE id=1");
-  const put = db.prepare("INSERT INTO vault VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload");
+  db.exec("CREATE TABLE IF NOT EXISTS profile_vault (profile TEXT PRIMARY KEY, payload BLOB NOT NULL)");
+  const get = profileId==="owner"?db.prepare("SELECT payload FROM vault WHERE id=1"):{get:()=>db.prepare("SELECT payload FROM profile_vault WHERE profile=?").get(profileId)};
+  const put = profileId==="owner"?db.prepare("INSERT INTO vault VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload"):{run:payload=>db.prepare("INSERT INTO profile_vault VALUES (?, ?) ON CONFLICT(profile) DO UPDATE SET payload=excluded.payload").run(profileId,payload)};
 
   function seal(value) {
     const text = JSON.stringify(value);
     if (Buffer.byteLength(text) > MAX_STATE) throw Error("O cofre atingiu o limite de armazenamento.");
     const nonce = randomBytes(12);
-    const cipher = createCipheriv("aes-256-gcm", key, nonce).setAAD(aad);
+    const cipher = createCipheriv("aes-256-gcm", key, nonce).setAAD(contextAAD);
     const bytes = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
     return Buffer.concat([nonce, cipher.getAuthTag(), bytes]);
   }
   function unseal(payload) {
     const bytes = Buffer.from(payload);
-    const d = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12)).setAAD(aad);
+    const d = createDecipheriv("aes-256-gcm", key, bytes.subarray(0, 12)).setAAD(contextAAD);
     d.setAuthTag(bytes.subarray(12, 28));
     return JSON.parse(Buffer.concat([d.update(bytes.subarray(28)), d.final()]));
   }
@@ -71,7 +74,7 @@ function openStore(initial) {
 
   read(); // Verifica a chave antes de disponibilizar o serviço.
   return {
-    read, update,
+    profileId, read, update,
     backup: () => Buffer.from(get.get()?.payload || seal(initial())),
     restore(bytes,beforeReplace=()=>{}) {
       if (bytes.length > MAX_STATE + 28) throw Error("Backup excede o limite.");

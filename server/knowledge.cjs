@@ -6,6 +6,7 @@ const permissions = {
   8:["investment:","goal:","preference:risk"],9:["goal:","profile:","priority:"],
   10:["price:"],11:["report:","preference:report"],12:["notification:","reminder:","recurrence:"]
 };
+for(let agent=1;agent<=12;agent++)permissions[agent].push("onboarding:");
 function relevant(v,agent){
   const now=Date.now();
   return (v.learning?.knowledge||[]).filter(k=>k.status==="ativo" &&

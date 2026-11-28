@@ -1,0 +1,3784 @@
+[
+  {
+    "id": "perfil01",
+    "text": "Como você prefere ser chamado ou chamada?",
+    "category": "perfil",
+    "type": "text",
+    "options": [],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 0,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil01",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "perfil02",
+    "text": "Você está organizando suas finanças sozinho, em casal ou em família?",
+    "category": "perfil",
+    "type": "choice",
+    "options": [
+      "Sou só eu",
+      "Somos um casal",
+      "Família"
+    ],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 1,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil02",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "perfil03",
+    "text": "Quantas pessoas dependem da renda que você administra?",
+    "category": "perfil",
+    "type": "integer",
+    "options": [],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 102,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil03",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "perfil04",
+    "text": "Você cuida de despesas de alguém que mora em outra casa?",
+    "category": "perfil",
+    "type": "boolean",
+    "options": [],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 103,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil04",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "perfil05",
+    "text": "Quais responsabilidades financeiras fazem parte da sua rotina?",
+    "category": "perfil",
+    "type": "multi",
+    "options": [
+      "Moradia",
+      "Filhos",
+      "Pais ou familiares",
+      "Estudos",
+      "Saúde",
+      "Nenhuma destas"
+    ],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 104,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil05",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "perfil06",
+    "text": "Você prefere planejar por mês ou acompanhar períodos menores?",
+    "category": "perfil",
+    "type": "choice",
+    "options": [
+      "Semana",
+      "Quinzena",
+      "Mês"
+    ],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 105,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil06",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "perfil07",
+    "text": "Há alguma mudança de vida próxima que devemos considerar?",
+    "category": "perfil",
+    "type": "text",
+    "options": [],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 106,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil07",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "perfil08",
+    "text": "Como você gostaria de dividir o trabalho de organizar as finanças?",
+    "category": "perfil",
+    "type": "text",
+    "options": [],
+    "agent": 1,
+    "purpose": "Conhecer a composição e as responsabilidades do lar",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 107,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:perfil08",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda01",
+    "text": "Qual é sua renda líquida mensal aproximada, se quiser informar?",
+    "category": "renda",
+    "type": "money",
+    "options": [],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 3,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda01",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda02",
+    "text": "Sua renda costuma ser estável ou varia entre os meses?",
+    "category": "renda",
+    "type": "choice",
+    "options": [
+      "Estável",
+      "Varia um pouco",
+      "Varia bastante",
+      "Ainda não sei"
+    ],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 4,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda02",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda03",
+    "text": "Quais fontes formam sua renda atualmente?",
+    "category": "renda",
+    "type": "multi",
+    "options": [
+      "Salário",
+      "Trabalho autônomo",
+      "Negócio próprio",
+      "Benefício ou aposentadoria",
+      "Aluguéis",
+      "Outras fontes"
+    ],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 110,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda03",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda04",
+    "text": "Em qual dia costuma chegar a principal entrada do mês?",
+    "category": "renda",
+    "type": "integer",
+    "options": [],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 111,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda04",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda05",
+    "text": "Nos meses mais difíceis, qual renda líquida você costuma conseguir?",
+    "category": "renda",
+    "type": "money",
+    "options": [],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 112,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda05",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda06",
+    "text": "Você recebe valores anuais ou ocasionais que já pode prever?",
+    "category": "renda",
+    "type": "text",
+    "options": [],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 113,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda06",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda07",
+    "text": "Existe alguma entrada que você ainda não tem certeza de receber?",
+    "category": "renda",
+    "type": "text",
+    "options": [],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 114,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda07",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda08",
+    "text": "Você separa dinheiro para os meses de renda menor?",
+    "category": "renda",
+    "type": "choice",
+    "options": [
+      "Sim, regularmente",
+      "Às vezes",
+      "Ainda não"
+    ],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 115,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda08",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda09",
+    "text": "Que parte da renda está comprometida antes de o mês começar?",
+    "category": "renda",
+    "type": "money",
+    "options": [],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 116,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda09",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "renda10",
+    "text": "Quando devemos perguntar novamente sobre sua renda?",
+    "category": "renda",
+    "type": "choice",
+    "options": [
+      "Todo mês",
+      "A cada três meses",
+      "Quando eu avisar"
+    ],
+    "agent": 7,
+    "purpose": "Distinguir renda declarada, estabilidade e valores efetivamente observados",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 117,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:renda10",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos01",
+    "text": "Quais bancos e carteiras você quer acompanhar no Finan-as?",
+    "category": "bancos",
+    "type": "text",
+    "options": [],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 6,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos01",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos02",
+    "text": "Como você consegue obter seus extratos hoje?",
+    "category": "bancos",
+    "type": "multi",
+    "options": [
+      "OFX",
+      "CSV",
+      "Planilha Excel",
+      "PDF",
+      "Ainda não sei"
+    ],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 119,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos02",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos03",
+    "text": "Quantos cartões de crédito você utiliza atualmente?",
+    "category": "bancos",
+    "type": "integer",
+    "options": [],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 120,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos03",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos04",
+    "text": "Você quer começar por uma conta ou reunir todas aos poucos?",
+    "category": "bancos",
+    "type": "choice",
+    "options": [
+      "Uma conta primeiro",
+      "Todas aos poucos",
+      "Já tenho arquivos importados"
+    ],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 121,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos04",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos05",
+    "text": "Há cartões que você administra, mas outra pessoa paga?",
+    "category": "bancos",
+    "type": "boolean",
+    "options": [],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 122,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos05",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos06",
+    "text": "Você conhece as datas de fechamento e vencimento dos seus cartões?",
+    "category": "bancos",
+    "type": "choice",
+    "options": [
+      "Todas",
+      "Algumas",
+      "Preciso conferir"
+    ],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 123,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos06",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos07",
+    "text": "Em qual conta você normalmente paga as contas da casa?",
+    "category": "bancos",
+    "type": "text",
+    "options": [],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 124,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos07",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos08",
+    "text": "Existem transferências frequentes entre suas próprias contas?",
+    "category": "bancos",
+    "type": "boolean",
+    "options": [],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 125,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos08",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos09",
+    "text": "Você consegue exportar arquivos sem compartilhar senha ou código de autenticação?",
+    "category": "bancos",
+    "type": "choice",
+    "options": [
+      "Sim",
+      "Quero uma orientação",
+      "Prefiro lançar manualmente"
+    ],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 126,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos09",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "bancos10",
+    "text": "Com qual frequência seus extratos podem ser atualizados?",
+    "category": "bancos",
+    "type": "choice",
+    "options": [
+      "Semanalmente",
+      "Quinzenalmente",
+      "Mensalmente",
+      "Quando eu importar"
+    ],
+    "agent": 2,
+    "purpose": "Preparar a importação e reconhecer instituições sem solicitar credenciais bancárias",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 127,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:bancos10",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos01",
+    "text": "Que tipo de gasto você mais gostaria de entender melhor?",
+    "category": "habitos",
+    "type": "text",
+    "options": [],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 5,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos01",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos02",
+    "text": "Você costuma anotar uma compra logo depois de fazê-la?",
+    "category": "habitos",
+    "type": "choice",
+    "options": [
+      "Quase sempre",
+      "Às vezes",
+      "Raramente"
+    ],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 129,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos02",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos03",
+    "text": "Em quais situações é mais fácil gastar além do que pretendia?",
+    "category": "habitos",
+    "type": "multi",
+    "options": [
+      "Promoções",
+      "Cansaço",
+      "Ansiedade",
+      "Comemorações",
+      "Falta de planejamento",
+      "Não identifico um padrão"
+    ],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 130,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos03",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos04",
+    "text": "Qual categoria exige mais cuidado no seu orçamento?",
+    "category": "habitos",
+    "type": "text",
+    "options": [],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 131,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos04",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos05",
+    "text": "Qual despesa é importante para seu bem-estar e deve ser preservada?",
+    "category": "habitos",
+    "type": "text",
+    "options": [],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 132,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos05",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos06",
+    "text": "Você prefere um limite de gastos por semana ou por mês?",
+    "category": "habitos",
+    "type": "choice",
+    "options": [
+      "Por semana",
+      "Por mês",
+      "Quero experimentar"
+    ],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 133,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos06",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos07",
+    "text": "Você costuma comparar o preço total antes de parcelar?",
+    "category": "habitos",
+    "type": "choice",
+    "options": [
+      "Sempre",
+      "Às vezes",
+      "Quero aprender"
+    ],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 134,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos07",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos08",
+    "text": "Como decide se uma compra pode esperar?",
+    "category": "habitos",
+    "type": "text",
+    "options": [],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 135,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos08",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos09",
+    "text": "Você planeja compras de supermercado com alguma lista?",
+    "category": "habitos",
+    "type": "choice",
+    "options": [
+      "Sim",
+      "Às vezes",
+      "Não"
+    ],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 136,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos09",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos10",
+    "text": "Há gastos pequenos que se repetem e acabam surpreendendo você?",
+    "category": "habitos",
+    "type": "text",
+    "options": [],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 137,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos10",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos11",
+    "text": "Que mudança simples de hábito você gostaria de testar primeiro?",
+    "category": "habitos",
+    "type": "text",
+    "options": [],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 138,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos11",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "habitos12",
+    "text": "Você gostaria de registrar o contexto de uma compra para avaliar padrões depois?",
+    "category": "habitos",
+    "type": "boolean",
+    "options": [],
+    "agent": 3,
+    "purpose": "Reconhecer hábitos sem julgar renda ou atribuir causas sem evidência",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 139,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:habitos12",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas01",
+    "text": "Você tem alguma dívida que gostaria de organizar agora?",
+    "category": "dividas",
+    "type": "choice",
+    "options": [
+      "Não tenho",
+      "Tenho e quero organizar",
+      "Prefiro informar depois"
+    ],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 7,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas01",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas02",
+    "text": "Qual é o saldo aproximado das dívidas que deseja acompanhar?",
+    "category": "dividas",
+    "type": "money",
+    "options": [],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 141,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas02",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas03",
+    "text": "Alguma parcela ou conta está atrasada neste momento?",
+    "category": "dividas",
+    "type": "boolean",
+    "options": [],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 142,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas03",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas04",
+    "text": "Qual pagamento deve receber atenção primeiro por afetar sua rotina?",
+    "category": "dividas",
+    "type": "text",
+    "options": [],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 143,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas04",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas05",
+    "text": "Você conhece os juros e o custo efetivo das suas dívidas?",
+    "category": "dividas",
+    "type": "choice",
+    "options": [
+      "Sim",
+      "De algumas",
+      "Preciso conferir"
+    ],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 144,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas05",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas06",
+    "text": "Quanto você considera possível reservar por mês para quitar dívidas?",
+    "category": "dividas",
+    "type": "money",
+    "options": [],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 145,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas06",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas07",
+    "text": "Existe alguma negociação em andamento com credores?",
+    "category": "dividas",
+    "type": "boolean",
+    "options": [],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 146,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas07",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas08",
+    "text": "Você prefere começar pela dívida de maior juro ou pela menor dívida?",
+    "category": "dividas",
+    "type": "choice",
+    "options": [
+      "Maior juro",
+      "Menor dívida",
+      "Quero comparar as opções"
+    ],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 147,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas08",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas09",
+    "text": "Alguma dívida pertence a outra pessoa e não deve entrar no seu orçamento?",
+    "category": "dividas",
+    "type": "boolean",
+    "options": [],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 148,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas09",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "dividas10",
+    "text": "Que documento falta para conferir os valores de suas dívidas?",
+    "category": "dividas",
+    "type": "text",
+    "options": [],
+    "agent": 4,
+    "purpose": "Identificar obrigações e prioridades que precisam de confirmação",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 149,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:dividas10",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento01",
+    "text": "Você já possui um orçamento que deseja manter ou adaptar?",
+    "category": "orcamento",
+    "type": "choice",
+    "options": [
+      "Quero manter",
+      "Quero adaptar",
+      "Quero começar"
+    ],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 11,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento01",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento02",
+    "text": "Quanto sua casa precisa para as despesas essenciais de um mês?",
+    "category": "orcamento",
+    "type": "money",
+    "options": [],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 151,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento02",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento03",
+    "text": "Quais categorias não podem ser reduzidas agora?",
+    "category": "orcamento",
+    "type": "text",
+    "options": [],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 152,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento03",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento04",
+    "text": "Quanto você gostaria de reservar para lazer sem comprometer o essencial?",
+    "category": "orcamento",
+    "type": "money",
+    "options": [],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 153,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento04",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento05",
+    "text": "Você prefere usar o 50/30/20 ou ajustar os percentuais à sua realidade?",
+    "category": "orcamento",
+    "type": "choice",
+    "options": [
+      "Começar com 50/30/20",
+      "Personalizar",
+      "Decidir depois"
+    ],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 154,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento05",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento06",
+    "text": "Quais despesas anuais precisam ser preparadas com antecedência?",
+    "category": "orcamento",
+    "type": "text",
+    "options": [],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 155,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento06",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento07",
+    "text": "Você separa dinheiro para manutenção e imprevistos da casa?",
+    "category": "orcamento",
+    "type": "boolean",
+    "options": [],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 156,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento07",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento08",
+    "text": "Qual dia seria bom para revisar o planejamento do mês?",
+    "category": "orcamento",
+    "type": "integer",
+    "options": [],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 157,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento08",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento09",
+    "text": "Você quer distribuir toda a renda entre despesas, metas e reservas?",
+    "category": "orcamento",
+    "type": "boolean",
+    "options": [],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 158,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento09",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "orcamento10",
+    "text": "Quando o gasto ultrapassa um limite, como prefere reorganizar o plano?",
+    "category": "orcamento",
+    "type": "choice",
+    "options": [
+      "Reduzir outra categoria com confirmação",
+      "Rever a meta de poupança com confirmação",
+      "Avaliar as duas alternativas"
+    ],
+    "agent": 6,
+    "purpose": "Montar um planejamento declarado sem alterar lançamentos bancários",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 159,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:orcamento10",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas01",
+    "text": "Quais assinaturas ou serviços recorrentes você quer revisar?",
+    "category": "assinaturas",
+    "type": "text",
+    "options": [],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 160,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas01",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas02",
+    "text": "Você divide alguma assinatura ou despesa com outras pessoas?",
+    "category": "assinaturas",
+    "type": "boolean",
+    "options": [],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 161,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas02",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas03",
+    "text": "Quem costuma realizar o pagamento original dessas despesas?",
+    "category": "assinaturas",
+    "type": "text",
+    "options": [],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 162,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas03",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas04",
+    "text": "Como prefere dividir um serviço compartilhado?",
+    "category": "assinaturas",
+    "type": "choice",
+    "options": [
+      "Partes iguais",
+      "Proporcional à renda",
+      "Percentuais combinados",
+      "Valores individuais"
+    ],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 163,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas04",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas05",
+    "text": "Há algum serviço essencial que não devemos sugerir cancelar?",
+    "category": "assinaturas",
+    "type": "text",
+    "options": [],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 164,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas05",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas06",
+    "text": "Você quer conferir reembolsos a partir dos extratos importados?",
+    "category": "assinaturas",
+    "type": "boolean",
+    "options": [],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 165,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas06",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas07",
+    "text": "Algum participante paga mais de uma despesa em uma única transferência?",
+    "category": "assinaturas",
+    "type": "boolean",
+    "options": [],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 166,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas07",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "assinaturas08",
+    "text": "Com qual antecedência deseja revisar uma renovação anual?",
+    "category": "assinaturas",
+    "type": "choice",
+    "options": [
+      "Uma semana",
+      "Duas semanas",
+      "Um mês",
+      "Sem aviso"
+    ],
+    "agent": 5,
+    "purpose": "Conferir recorrências e compartilhamentos sem duplicar despesas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 167,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:assinaturas08",
+      "kind": "informação declarada",
+      "memoryType": "procedimental",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 30,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos01",
+    "text": "Você já possui uma reserva para imprevistos?",
+    "category": "investimentos",
+    "type": "choice",
+    "options": [
+      "Sim",
+      "Estou construindo",
+      "Ainda não",
+      "Prefiro não informar"
+    ],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 8,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos01",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos02",
+    "text": "Por quantos meses essa reserva cobriria seus gastos essenciais?",
+    "category": "investimentos",
+    "type": "integer",
+    "options": [],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 169,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos02",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos03",
+    "text": "Você já investe atualmente?",
+    "category": "investimentos",
+    "type": "choice",
+    "options": [
+      "Sim",
+      "Já investi antes",
+      "Ainda não"
+    ],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 9,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos03",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos04",
+    "text": "O que você gostaria de aprender antes de decidir um investimento?",
+    "category": "investimentos",
+    "type": "text",
+    "options": [],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 171,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos04",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos05",
+    "text": "Você pode precisar desse dinheiro nos próximos doze meses?",
+    "category": "investimentos",
+    "type": "boolean",
+    "options": [],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 172,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos05",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos06",
+    "text": "Como se sentiria ao ver uma queda temporária no valor investido?",
+    "category": "investimentos",
+    "type": "choice",
+    "options": [
+      "Precisaria resgatar",
+      "Ficaria desconfortável",
+      "Aceitaria alguma oscilação",
+      "Preciso entender melhor"
+    ],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 173,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos06",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos07",
+    "text": "Qual é o principal objetivo dos seus investimentos?",
+    "category": "investimentos",
+    "type": "choice",
+    "options": [
+      "Segurança e reserva",
+      "Uma compra planejada",
+      "Aposentadoria",
+      "Crescimento de longo prazo",
+      "Ainda não defini"
+    ],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 174,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos07",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos08",
+    "text": "Você conhece os prazos de resgate dos investimentos que possui?",
+    "category": "investimentos",
+    "type": "choice",
+    "options": [
+      "Todos",
+      "Alguns",
+      "Preciso conferir"
+    ],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 175,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos08",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos09",
+    "text": "Há algum produto ou tipo de risco que você não deseja assumir?",
+    "category": "investimentos",
+    "type": "text",
+    "options": [],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 176,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos09",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos10",
+    "text": "Quanto você pretende aportar por mês, sem assumir que esse valor já está disponível?",
+    "category": "investimentos",
+    "type": "money",
+    "options": [],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 177,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos10",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos11",
+    "text": "Você prefere acompanhar a evolução com qual frequência?",
+    "category": "investimentos",
+    "type": "choice",
+    "options": [
+      "Mensal",
+      "Trimestral",
+      "Semestral"
+    ],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 178,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos11",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "investimentos12",
+    "text": "Você quer comparar os rendimentos com inflação e um indicador informado?",
+    "category": "investimentos",
+    "type": "boolean",
+    "options": [],
+    "agent": 8,
+    "purpose": "Conhecer experiência, liquidez e objetivos sem presumir adequação de produtos",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 179,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:investimentos12",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas01",
+    "text": "Qual sonho ou objetivo você gostaria de colocar em primeiro lugar?",
+    "category": "metas",
+    "type": "text",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 2,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas01",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas02",
+    "text": "Em que mês você gostaria de alcançar esse objetivo?",
+    "category": "metas",
+    "type": "month",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 10,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas02",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas03",
+    "text": "Qual é o valor-alvo aproximado desse objetivo?",
+    "category": "metas",
+    "type": "money",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 182,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas03",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas04",
+    "text": "Quanto você já separou exclusivamente para essa meta?",
+    "category": "metas",
+    "type": "money",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 183,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas04",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas05",
+    "text": "Quanto pretende contribuir por mês para ela?",
+    "category": "metas",
+    "type": "money",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 184,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas05",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas06",
+    "text": "Qual prioridade essa meta tem para você?",
+    "category": "metas",
+    "type": "choice",
+    "options": [
+      "Alta",
+      "Normal",
+      "Baixa"
+    ],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 185,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas06",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas07",
+    "text": "Você tem alguma compra planejada que gostaria de pesquisar?",
+    "category": "metas",
+    "type": "text",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 186,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas07",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas08",
+    "text": "O que seria mais importante numa viagem planejada por você?",
+    "category": "metas",
+    "type": "text",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 187,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas08",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas09",
+    "text": "Você pretende comprar ou reformar um imóvel?",
+    "category": "metas",
+    "type": "choice",
+    "options": [
+      "Comprar",
+      "Reformar",
+      "Nenhum destes",
+      "Ainda estou pensando"
+    ],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 188,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas09",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas10",
+    "text": "Qual meta pode esperar se surgir uma emergência?",
+    "category": "metas",
+    "type": "text",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 189,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas10",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas11",
+    "text": "Como gostaria de revisar uma meta que ficou mais cara?",
+    "category": "metas",
+    "type": "choice",
+    "options": [
+      "Rever o prazo",
+      "Rever os aportes",
+      "Comparar as duas opções"
+    ],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 190,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas11",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "metas12",
+    "text": "Qual conquista financeira recente você gostaria de reconhecer?",
+    "category": "metas",
+    "type": "text",
+    "options": [],
+    "agent": 9,
+    "purpose": "Transformar sonhos em objetivos revisáveis e priorizados pelo usuário",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 191,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:metas12",
+      "kind": "informação declarada",
+      "memoryType": "estratégica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal01",
+    "text": "Vocês preferem organizar as contas da casa juntos ou dividir tarefas?",
+    "category": "casal",
+    "type": "choice",
+    "options": [
+      "Juntos",
+      "Dividir tarefas",
+      "Experimentar aos poucos"
+    ],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": true,
+      "priority": 12,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal01",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal02",
+    "text": "Quais despesas vocês consideram conjuntas?",
+    "category": "casal",
+    "type": "text",
+    "options": [],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 193,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal02",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal03",
+    "text": "Para as contas conjuntas, qual modelo de contribuição parece mais justo para vocês?",
+    "category": "casal",
+    "type": "choice",
+    "options": [
+      "50/50",
+      "Proporcional à renda",
+      "Percentuais personalizados",
+      "Valores individuais",
+      "Caixa conjunto"
+    ],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": true,
+      "priority": 13,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal03",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal04",
+    "text": "Cada pessoa deseja manter uma parte da renda para decisões individuais?",
+    "category": "casal",
+    "type": "boolean",
+    "options": [],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 195,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal04",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal05",
+    "text": "Qual informação cada pessoa se sente confortável em compartilhar?",
+    "category": "casal",
+    "type": "multi",
+    "options": [
+      "Renda aproximada",
+      "Despesas conjuntas",
+      "Saldos selecionados",
+      "Metas conjuntas",
+      "Decidir recurso por recurso"
+    ],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 196,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal05",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal06",
+    "text": "Como vocês querem decidir uma compra conjunta importante?",
+    "category": "casal",
+    "type": "choice",
+    "options": [
+      "Aprovação dos dois",
+      "Definir um limite combinado",
+      "Conversar caso a caso"
+    ],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 197,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal06",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal07",
+    "text": "Qual valor de compra conjunta deve exigir uma conversa prévia?",
+    "category": "casal",
+    "type": "money",
+    "options": [],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 198,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal07",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal08",
+    "text": "Como preferem acompanhar quem já contribuiu com as despesas?",
+    "category": "casal",
+    "type": "choice",
+    "options": [
+      "Conferência pelos extratos",
+      "Conferência manual",
+      "As duas formas"
+    ],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 199,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal08",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal09",
+    "text": "Existe alguma renda variável que afeta a divisão combinada?",
+    "category": "casal",
+    "type": "boolean",
+    "options": [],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 200,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal09",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal10",
+    "text": "Que meta vocês gostariam de construir juntos primeiro?",
+    "category": "casal",
+    "type": "text",
+    "options": [],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 201,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal10",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal11",
+    "text": "Com que frequência gostariam de conversar sobre dinheiro?",
+    "category": "casal",
+    "type": "choice",
+    "options": [
+      "Toda semana",
+      "A cada quinze dias",
+      "Uma vez por mês",
+      "Quando combinarmos"
+    ],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 202,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal11",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal12",
+    "text": "Quando houver prioridades diferentes, como querem comparar as opções?",
+    "category": "casal",
+    "type": "choice",
+    "options": [
+      "Mesmo espaço para as duas prioridades",
+      "Alternar a prioridade por acordo",
+      "Simular cada opção antes de decidir"
+    ],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 203,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal12",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal13",
+    "text": "Vocês desejam formar uma reserva conjunta além das reservas individuais?",
+    "category": "casal",
+    "type": "boolean",
+    "options": [],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 204,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal13",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "casal14",
+    "text": "Qual regra desejam combinar antes de alterar uma divisão futura?",
+    "category": "casal",
+    "type": "text",
+    "options": [],
+    "agent": 6,
+    "purpose": "Negociar responsabilidades com consentimento e sem expor dados individuais",
+    "dependencies": [
+      {
+        "question": "perfil02",
+        "not": "Sou só eu"
+      }
+    ],
+    "selection": {
+      "initial": false,
+      "priority": 205,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:casal14",
+      "kind": "informação declarada",
+      "memoryType": "semântica",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "comunicacao01",
+    "text": "Como prefere receber explicações financeiras?",
+    "category": "comunicacao",
+    "type": "choice",
+    "options": [
+      "Curtas e diretas",
+      "Com detalhes",
+      "Com exemplos"
+    ],
+    "agent": 12,
+    "purpose": "Personalizar explicações e avisos sem enviar mensagens sem autorização",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 14,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:comunicacao01",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "comunicacao02",
+    "text": "Qual personagem deve acompanhar você?",
+    "category": "comunicacao",
+    "type": "choice",
+    "options": [
+      "Capi",
+      "Capibella",
+      "Os dois"
+    ],
+    "agent": 12,
+    "purpose": "Personalizar explicações e avisos sem enviar mensagens sem autorização",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 15,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:comunicacao02",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "comunicacao03",
+    "text": "Com que frequência você quer fazer um check-in financeiro?",
+    "category": "comunicacao",
+    "type": "choice",
+    "options": [
+      "Semanal",
+      "Quinzenal",
+      "Mensal",
+      "Somente quando eu pedir"
+    ],
+    "agent": 12,
+    "purpose": "Personalizar explicações e avisos sem enviar mensagens sem autorização",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 16,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:comunicacao03",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "comunicacao04",
+    "text": "Qual tom de conversa deixa você mais à vontade?",
+    "category": "comunicacao",
+    "type": "choice",
+    "options": [
+      "Objetivo",
+      "Acolhedor",
+      "Educativo"
+    ],
+    "agent": 12,
+    "purpose": "Personalizar explicações e avisos sem enviar mensagens sem autorização",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 209,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:comunicacao04",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "comunicacao05",
+    "text": "Você deseja que os textos apareçam com efeito de digitação?",
+    "category": "comunicacao",
+    "type": "boolean",
+    "options": [],
+    "agent": 12,
+    "purpose": "Personalizar explicações e avisos sem enviar mensagens sem autorização",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 210,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:comunicacao05",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "comunicacao06",
+    "text": "Qual tipo de resumo ajuda mais você a tomar decisões?",
+    "category": "comunicacao",
+    "type": "choice",
+    "options": [
+      "Tabela",
+      "Gráfico",
+      "Texto",
+      "Combinação dos três"
+    ],
+    "agent": 12,
+    "purpose": "Personalizar explicações e avisos sem enviar mensagens sem autorização",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 211,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:comunicacao06",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade01",
+    "text": "Você autoriza os agentes locais a utilizar estas respostas para personalizar análises?",
+    "category": "privacidade",
+    "type": "boolean",
+    "options": [],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 17,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade01",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade02",
+    "text": "Quais informações prefere manter somente no seu perfil individual?",
+    "category": "privacidade",
+    "type": "multi",
+    "options": [
+      "Renda",
+      "Dívidas",
+      "Investimentos",
+      "Metas individuais",
+      "Conversas",
+      "Tudo por padrão"
+    ],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 18,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade02",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade03",
+    "text": "Você quer ocultar valores financeiros ao abrir o aplicativo?",
+    "category": "privacidade",
+    "type": "boolean",
+    "options": [],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 214,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade03",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade04",
+    "text": "Deseja revisar cada informação antes de compartilhá-la com outra pessoa?",
+    "category": "privacidade",
+    "type": "boolean",
+    "options": [],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 215,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade04",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade05",
+    "text": "Você prefere guardar conversas no cofre ou apenas na sessão atual?",
+    "category": "privacidade",
+    "type": "choice",
+    "options": [
+      "No cofre, quando eu autorizar",
+      "Somente nesta sessão"
+    ],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 216,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade05",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade06",
+    "text": "A gamificação deve acompanhar sua jornada?",
+    "category": "privacidade",
+    "type": "choice",
+    "options": [
+      "Ativada",
+      "Desativada",
+      "Decidir depois"
+    ],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 217,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade06",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "explicacao",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade07",
+    "text": "Com qual frequência deseja revisar suas autorizações?",
+    "category": "privacidade",
+    "type": "choice",
+    "options": [
+      "Mensal",
+      "Trimestral",
+      "Quando eu solicitar"
+    ],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": false,
+      "priority": 218,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade07",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capi",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  },
+  {
+    "id": "privacidade08",
+    "text": "Qual autonomia você permite aos agentes para alterações financeiras?",
+    "category": "privacidade",
+    "type": "choice",
+    "options": [
+      "Somente análises; confirmar alterações",
+      "Preparar sugestões; confirmar alterações"
+    ],
+    "agent": 1,
+    "purpose": "Definir autorização por finalidade sem ativar integrações externas",
+    "dependencies": [],
+    "selection": {
+      "initial": true,
+      "priority": 19,
+      "when": "informação ausente ou atualização explicitamente solicitada"
+    },
+    "learning": {
+      "key": "onboarding:privacidade08",
+      "kind": "preferência explícita",
+      "memoryType": "preferências",
+      "confidence": 1,
+      "requiresConsent": true
+    },
+    "privacy": "individual",
+    "character": "capibella",
+    "expression": "pergunta",
+    "updateCriteria": {
+      "days": 90,
+      "trigger": "mudança declarada, divergência observada ou pedido do titular"
+    }
+  }
+]

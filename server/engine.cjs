@@ -69,8 +69,11 @@ function analyzeBase(v,id,month) {
       const concentration=positive.map(h=>({name:h.name,percentage:positiveTotal?Math.round(cents(h.val)/positiveTotal*10000)/100:null})).sort((a,b)=>b.percentage-a.percentage);
       const liquidity=s.holdings.map(h=>({name:h.name,liquidityDays:h.liquidityDays,maturity:h.maturity,declaredRisk:h.declaredRisk}));
       const riskPreference=require("./knowledge.cjs").value(v,8,"preference:risk",null),liquidityPreference=require("./knowledge.cjs").value(v,8,"investment:liquidity-days",null);
+      const nearTerm=require("./journey.cjs").answer(v,8,"investimentos05"),lossResponse=require("./journey.cjs").answer(v,8,"investimentos06");
       const suitability=s.holdings.flatMap(h=>{
         const reasons=[];
+        if(nearTerm===true&&h.liquidityDays!==null&&h.liquidityDays>365)reasons.push("Necessidade declarada em até doze meses exige conferir a liquidez.");
+        if(lossResponse==="Precisaria resgatar"&&/alto|arrojado/i.test(h.declaredRisk||""))reasons.push("Risco declarado exige revisão diante da intenção de resgatar após uma queda.");
         if(riskPreference==="conservador"&&/alto|arrojado/i.test(h.declaredRisk||""))reasons.push("Risco informado diverge do perfil conservador declarado.");
         if(Number.isInteger(liquidityPreference)&&liquidityPreference>=0&&h.liquidityDays!==null&&h.liquidityDays>liquidityPreference)reasons.push("Prazo de liquidez supera a preferência declarada.");
         return reasons.length?[{name:h.name,reasons}]:[];
@@ -87,10 +90,12 @@ function analyzeBase(v,id,month) {
 }
 function analyze(v,id,month){
   const output=analyzeBase(v,id,month);
-  return {...output,...([1,3,4,5,6,7,11,12].includes(id)&&v.state.sharing?.expenses.length?{sharing:require("./sharing.cjs").insight(v,id,Number.isInteger(month)?month:core.monthIndex(new Date()))}:{}),knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
+  const onboarding=require("./journey.cjs").context(v,id);
+  return {...output,...(onboarding?{onboarding}:{}),...([1,3,4,5,6,7,11,12].includes(id)&&v.state.sharing?.expenses.length?{sharing:require("./sharing.cjs").insight(v,id,Number.isInteger(month)?month:core.monthIndex(new Date()))}:{}),knowledgeUsed:require("./knowledge.cjs").evidence(v,id)};
 }
-function createEngine(store) {
+function createEngine(store,{pool={active:new Map(),drainers:new Set()}}={}) {
   const active=new Map();
+  pool.drainers.add(drain);
   require("./operations.cjs").init(store.read());
   store.update(v=>{
     require("./operations.cjs").init(v);
@@ -101,13 +106,13 @@ function createEngine(store) {
     const resources=require("./resources.cjs");
     const limits=resources.policy(v.settings,resources.snapshot());
     const max=limits.concurrency;
-    while(active.size<max){
+    while(pool.active.size<max){
       const job=store.read().jobs.find(j=>j.status==="fila"&&(!limits.deferHeavy||![2,11].includes(j.agent))&&!store.read().agents.find(a=>a.id===j.agent)?.paused);
       if(!job)break;
       const controller=new AbortController();
-      active.set(job.id,controller);
+      active.set(job.id,controller);pool.active.set(job.id,controller);
       store.update(v=>{v.jobs.find(j=>j.id===job.id).status="executando";});
-      execute(job,controller).finally(()=>{active.delete(job.id);setImmediate(drain);});
+      execute(job,controller).finally(()=>{active.delete(job.id);pool.active.delete(job.id);for(const wake of pool.drainers)setImmediate(wake);});
     }
   }
   async function execute(job,controller){

@@ -1,0 +1,47 @@
+{
+  "capi": {
+    "nome_padrao": "Capi",
+    "sprites": {
+      "neutro": "assets/characters/capi/neutro.png",
+      "alegria": "assets/characters/capi/alegria.png",
+      "aprovacao": "assets/characters/capi/aprovacao.png",
+      "pergunta": "assets/characters/capi/pergunta.png",
+      "ideia": "assets/characters/capi/ideia.png",
+      "explicacao": "assets/characters/capi/explicacao.png",
+      "atencao": "assets/characters/capi/atencao.png",
+      "preocupacao": "assets/characters/capi/preocupacao.png",
+      "anotando": "assets/characters/capi/anotando.png",
+      "grafico": "assets/characters/capi/grafico.png",
+      "economia": "assets/characters/capi/economia.png",
+      "calculadora": "assets/characters/capi/calculadora.png",
+      "calendario": "assets/characters/capi/calendario.png",
+      "corpo_inteiro": "assets/characters/capi/corpo_inteiro.png",
+      "comemoracao": "assets/characters/capi/comemoracao.png",
+      "investigacao": "assets/characters/capi/investigacao.png",
+      "saudacao": "assets/characters/capi/saudacao.png"
+    }
+  },
+  "capibella": {
+    "nome_padrao": "Capibella",
+    "sprites": {
+      "corpo_inteiro": "assets/characters/capibella/corpo_inteiro.png",
+      "saudacao": "assets/characters/capibella/saudacao.png",
+      "alegria": "assets/characters/capibella/alegria.png",
+      "pergunta": "assets/characters/capibella/pergunta.png",
+      "ideia": "assets/characters/capibella/ideia.png",
+      "explicacao": "assets/characters/capibella/explicacao.png",
+      "preocupacao": "assets/characters/capibella/preocupacao.png",
+      "neutro": "assets/characters/capibella/neutro.png",
+      "anotando": "assets/characters/capibella/anotando.png",
+      "aprovacao": "assets/characters/capibella/aprovacao.png",
+      "trabalho": "assets/characters/capibella/trabalho.png",
+      "calculadora": "assets/characters/capibella/calculadora.png",
+      "investigacao": "assets/characters/capibella/investigacao.png",
+      "grafico": "assets/characters/capibella/grafico.png",
+      "carinho": "assets/characters/capibella/carinho.png",
+      "comemoracao": "assets/characters/capibella/comemoracao.png",
+      "economia": "assets/characters/capibella/economia.png",
+      "calendario": "assets/characters/capibella/calendario.png"
+    }
+  }
+}

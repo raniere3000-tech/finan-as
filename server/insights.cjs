@@ -2,7 +2,10 @@ const core=require("./core.cjs"),knowledge=require("./knowledge.cjs");
 const cents=n=>Math.round((n||0)*100);
 function economy(v,s,m){
  const protectedCategories=knowledge.relevant(v,5).filter(k=>k.key.startsWith("protected:")&&k.value===true).map(k=>k.key.slice(10));
- const allowed=row=>!protectedCategories.includes(row.cat);
+ const declaredProtection=require('./journey.cjs').answer(v,5,'habitos05');
+ const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const protectedTerms=typeof declaredProtection==='string'?normalize(declaredProtection).split(/[,;]+/).map(s=>s.trim()).filter(s=>s.length>=3):[];
+ const allowed=row=>!protectedCategories.includes(row.cat)&&!protectedTerms.some(term=>normalize([row.cat,row.sub,row.k,row.desc].join(' ')).includes(term));
  const recommendations=s.economy.ass.filter(allowed).map(row=>({
    id:"subscription:"+require("node:crypto").createHash("sha256").update(row.k).digest("hex"),context:String(m),description:"Revisar assinatura "+row.k,category:row.cat,
    baseline:cents(row.v),potentialMonthly:cents(row.v),potentialAnnual:cents(row.v)*12,evidence:row.meses
@@ -19,7 +22,7 @@ function economy(v,s,m){
    const actual=s.items.filter(i=>!i.ign&&i.cat===plan.category&&i.tipo!=="Entrada"&&i.m<=m&&i.mEnd>=m).reduce((sum,i)=>sum+cents(i.val),0);
    return {...plan,actual,withinTarget:actual<=plan.monthlyTarget,periodComplete:!!v.closedPeriods?.some(p=>p.month===m),coverage:"Compare somente períodos completos. O plano não altera lançamentos nem comprova causalidade."};
  });
- return {protectedCategories,recommendations,outcomes,reductionPlans,subscriptions:s.economy.ass.filter(allowed),smallPurchases:s.economy.peq.filter(allowed),increases:s.economy.subiu.filter(allowed),
+ return {protectedCategories,declaredProtection:declaredProtection||null,recommendations,outcomes,reductionPlans,subscriptions:s.economy.ass.filter(allowed),smallPurchases:s.economy.peq.filter(allowed),increases:s.economy.subiu.filter(allowed),
  avoidable:s.economy.evit.filter(allowed).map(i=>({description:i.desc,cents:cents(i.val)})),knowledgeUsed:knowledge.evidence(v,5)};
 }
 function goals(v,s,m){
@@ -45,14 +48,15 @@ function goals(v,s,m){
  }
  const declared=knowledge.value(v,9,"goal:reserve-months",6);
  const reserveMonths=Number.isInteger(declared)&&declared>=1&&declared<=60?declared:6;
- return {goals,emergencyReserve:{monthlyEssentials:cents(essentials),months:reserveMonths,target:cents(essentials)*reserveMonths,source:"Necessidades do mês selecionado e prazo declarado ou padrão de seis meses."},knowledgeUsed:knowledge.evidence(v,9)};
+ return {goals,declaredGoalPlan:v.state.journey?.consent.learning?require('../src/journey.js').execute(structuredClone(v.state),'life-goal-discovery'):null,emergencyReserve:{monthlyEssentials:cents(essentials),months:reserveMonths,target:cents(essentials)*reserveMonths,source:"Necessidades do mês selecionado e prazo declarado ou padrão de seis meses."},knowledgeUsed:knowledge.evidence(v,9)};
 }
 function planning(v,s,m){
  const households=(v.household||[]).map(p=>({name:p.name,income:p.income,essential:p.essential}));
  const profile=knowledge.value(v,6,"profile:observed-income",null);
  const history=Object.entries(profile?.monthlyIncome||{}).filter(([month])=>Number(month)<m).sort((a,b)=>Number(b[0])-Number(a[0])).slice(0,3);
  const learnedIncome=history.length===3?Math.round(history.reduce((sum,[,value])=>sum+value,0)/3):0;
- const income=cents(s.budget.base)||learnedIncome,expenses=s.items.filter(i=>!i.ign&&i.tipo!=="Entrada"&&i.m<=m&&i.mEnd>=m).reduce((sum,i)=>sum+cents(i.val),0);
+ const declaredIncome=require('./journey.cjs').answer(v,6,'renda01');
+ const income=cents(s.budget.base)||learnedIncome||(Number.isSafeInteger(declaredIncome)?declaredIncome:0),expenses=s.items.filter(i=>!i.ign&&i.tipo!=="Entrada"&&i.m<=m&&i.mEnd>=m).reduce((sum,i)=>sum+cents(i.val),0);
  let debtPlan=null;
  if(v.debts?.length){try{debtPlan=require("./simulations.cjs").debtComparison({debts:v.debts,budget:v.debtBudget||0});}catch(e){debtPlan={message:e.message};}}
  const recent=[1,2,3].map(n=>core.snapshot(v.state,m-n));
@@ -61,7 +65,7 @@ function planning(v,s,m){
  const adjustments=(v.closedPeriods||[]).flatMap(p=>p.limits.filter(l=>l.actual>l.limit).map(l=>({month:p.month,key:l.key,declaredLimit:l.limit,observed:l.actual,proposed:Math.round(l.actual*1.05),requiresConfirmation:true})));
  const today=require("./calendar.cjs").dateToday(),current=Number(today.slice(0,4))*12+Number(today.slice(5,7))-1;
  const days=new Date(Math.floor(m/12),m%12+1,0).getDate()-(m===current?Number(today.slice(-2))-1:0);
- return {base:income,remaining:income-expenses,dailyLimit:Math.max(0,Math.floor((income-expenses)/days)),zeroBased:income===expenses,groups:Object.fromEntries(Object.entries(s.budget.v).map(([k,n])=>[k,cents(n)])),
+ return {base:income,incomeSource:cents(s.budget.base)?"Orçamento e lançamentos":learnedIncome?"Histórico observado":Number.isSafeInteger(declaredIncome)?"Renda declarada autorizada":"Sem renda informada",remaining:income-expenses,dailyLimit:Math.max(0,Math.floor((income-expenses)/days)),zeroBased:income===expenses,groups:Object.fromEntries(Object.entries(s.budget.v).map(([k,n])=>[k,cents(n)])),
  adherence:(v.closedPeriods||[]).map(p=>({month:p.month,overBudget:p.limits.filter(l=>l.actual>l.limit),covered:p.limits.length})),percentages:s.budget.P,limits:v.state.orc||{},household:households,householdRemaining:households.reduce((sum,p)=>sum+p.income-p.essential,0),debtPlan,
  suggestedLimits,adjustments,scenarios:[-0.2,0,0.2].map(change=>({income:Math.round(income*(1+change)),remaining:Math.round(income*(1+change))-expenses})),knowledgeUsed:knowledge.evidence(v,6)};
 }

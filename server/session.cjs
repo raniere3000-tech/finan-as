@@ -14,11 +14,13 @@ function remoteURL(value){
 }
 function canonical(method,target,audience,epoch,time,nonce,bytes){return ["finan-request-v1",method,target,audience,epoch,time,nonce,hash(bytes)].join("\n");}
 function identityMessage(meta,challenge){return ["finan-server-v1",challenge,meta.serverId,meta.audience,meta.epoch,meta.serverTime].join("\n");}
-function createSessions({home,master,port,clock=Date.now}){
+function createSessions({home,master,port,clock=Date.now,authenticate=null,isUserActive=()=>true}){
  const file=path.join(home,"device-auth.json"),remoteFile=path.join(home,"remote.json"),local="http://127.0.0.1:"+port;
  let data=readPrivate(file,null);
  if(!data){const keys=c.generateKeyPairSync("ec",{namedCurve:"prime256v1"});data={serverId:c.randomUUID(),publicKey:keys.publicKey.export({format:"jwk"}),privateKey:keys.privateKey.export({format:"pem",type:"pkcs8"}),devices:[]};writePrivate(file,data);}
  const privateKey=c.createPrivateKey(data.privateKey),epoch=c.randomBytes(16).toString("hex"),nonces=new Map(),buckets=new Map();
+ const masterValue=()=>typeof master==="function"?master():master;
+ function sync(){data=readPrivate(file,data);}
  const policy=()=>readPrivate(remoteFile,{enabled:false,publicOrigin:null});
  function rate(key,limit,window=60000){
   const now=clock();if(buckets.size>2048)for(const [k,b] of buckets)if(b.until<=now)buckets.delete(k);
@@ -52,32 +54,40 @@ function createSessions({home,master,port,clock=Date.now}){
   meta.proof=c.sign("sha256",Buffer.from(identityMessage(meta,challenge)),{key:privateKey,dsaEncoding:"ieee-p1363"}).toString("base64url");return meta;
  }
  function pair(req,b){
+  sync();
   const ctx=context(req);if(!rate("pair:"+ctx.ip,10,15*60000)||!rate("pair:global",100,15*60000))return {status:429,error:"Limite de autorizações atingido. Aguarde 15 minutos."};
-  if(!equal(String(req.headers.authorization||""),"Bearer "+master))return {status:401,error:"Chave de autorização inválida."};
+  const isMaster=equal(String(req.headers.authorization||""),"Bearer "+masterValue());
+  if(!isMaster&&(!authenticate||!b.username&&!b.invite))return {status:401,error:"Chave de autorização ou identidade inválida."};
+  const gate=policy();if(ctx.remote&&gate.validating&&!equal(b.validationToken||"",gate.validationToken||"missing"))return {status:403,error:"O túnel ainda está em validação."};
   const j=b.publicKey;
   if(!j||j.kty!=="EC"||j.crv!=="P-256"||j.d||!/^[A-Za-z0-9_-]{43}$/.test(j.x||"")||!/^[A-Za-z0-9_-]{43}$/.test(j.y||""))throw Error("Chave pública de dispositivo inválida.");
   c.createPublicKey({key:{kty:j.kty,crv:j.crv,x:j.x,y:j.y},format:"jwk"});
   if(typeof b.name!=="string"||!b.name.trim()||b.name.length>80)throw Error("Informe um nome de dispositivo de até 80 caracteres.");
   data.devices=data.devices.filter(d=>!d.revoked&&d.expires>clock());if(data.devices.length>=30)throw Error("Revogue um dos dispositivos antes de autorizar outro.");
+  let userId="owner";if(!isMaster){try{userId=authenticate(b).id;}catch{return {status:401,error:"Identidade, senha ou convite inválidos."};}}
   const session=c.randomBytes(32).toString("hex"),now=clock(),remember=b.remember===true;
-  const device={id:c.randomUUID(),sessionHash:hash(session),name:b.name.trim(),publicKey:{kty:j.kty,crv:j.crv,x:j.x,y:j.y},origin:ctx.origin,created:now,lastSeen:now,expires:now+(remember?30*86400000:8*3600000),idle:remember?7*86400000:2*3600000,remember};
-  data.devices.push(device);writePrivate(file,data);return {status:201,session,id:device.id,expires:device.expires,serverId:data.serverId,serverTime:now};
+  const device={id:c.randomUUID(),userId,sessionHash:hash(session),name:b.name.trim(),publicKey:{kty:j.kty,crv:j.crv,x:j.x,y:j.y},origin:ctx.origin,created:now,lastSeen:now,expires:now+(remember?30*86400000:8*3600000),idle:remember?7*86400000:2*3600000,remember};
+  data.devices.push(device);writePrivate(file,data);if(ctx.remote&&gate.validating)writePrivate(remoteFile,{...gate,validationDeviceId:device.id});return {status:201,session,id:device.id,userId,expires:device.expires,serverId:data.serverId,serverTime:now};
  }
  function precheck(req){
+  sync();
   const ctx=context(req),auth=String(req.headers.authorization||"");
-  if(!ctx.remote&&equal(auth,"Bearer "+master))return null;
+  if(!ctx.remote&&equal(auth,"Bearer "+masterValue()))return null;
   const token=auth.match(/^FinanSession ([a-f0-9]{64})$/)?.[1],device=token?data.devices.find(d=>equal(d.sessionHash,hash(token))):null;
-  if(!device||device.revoked||device.expires<=clock()||device.lastSeen+device.idle<=clock())return {status:rate("early:"+ctx.ip,30)?401:429,code:"SESSION_INVALID",error:"Autorize este dispositivo novamente."};
+  if(!device||!isUserActive(device.userId||"owner")||device.revoked||device.expires<=clock()||device.lastSeen+device.idle<=clock())return {status:rate("early:"+ctx.ip,30)?401:429,code:"SESSION_INVALID",error:"Autorize este dispositivo novamente."};
+  if(ctx.remote&&policy().validating&&device.id!==policy().validationDeviceId)return {status:403,error:"Túnel em validação: acesso financeiro bloqueado."};
   if(device.origin!==ctx.origin||req.headers["x-finan-audience"]!==ctx.audience)return {status:403,error:"Origem ou destino não autorizado."};
   if(req.headers["x-finan-epoch"]!==epoch)return {status:401,code:"EPOCH_CHANGED",error:"Reconecte ao servidor reiniciado."};return null;
  }
  function authorize(req,bytes=Buffer.alloc(0)){
+  sync();
   const ctx=context(req),auth=String(req.headers.authorization||"");
-  if(!ctx.remote&&equal(auth,"Bearer "+master))return {master:true,id:null};
+  if(!ctx.remote&&equal(auth,"Bearer "+masterValue()))return {master:true,id:null,userId:"owner"};
   if(!rate("invalid:"+ctx.ip,120))return {status:429,error:"Muitas tentativas de autenticação."};
   const token=auth.match(/^FinanSession ([a-f0-9]{64})$/)?.[1];
   const device=token?data.devices.find(d=>equal(d.sessionHash,hash(token))):null;
-  if(!device||device.revoked||device.expires<=clock()||device.lastSeen+device.idle<=clock())return {status:401,code:"SESSION_INVALID",error:"Autorize este dispositivo novamente."};
+  if(!device||!isUserActive(device.userId||"owner")||device.revoked||device.expires<=clock()||device.lastSeen+device.idle<=clock())return {status:401,code:"SESSION_INVALID",error:"Autorize este dispositivo novamente."};
+  if(ctx.remote&&policy().validating&&device.id!==policy().validationDeviceId)return {status:403,error:"Túnel em validação: acesso financeiro bloqueado."};
   if(device.origin!==ctx.origin||req.headers["x-finan-audience"]!==ctx.audience)return {status:403,error:"Origem ou destino da sessão não autorizado."};
   if(req.headers["x-finan-epoch"]!==epoch)return {status:401,code:"EPOCH_CHANGED",error:"Reconecte ao servidor reiniciado."};
   const time=String(req.headers["x-finan-time"]||""),nonce=String(req.headers["x-finan-nonce"]||""),proof=String(req.headers["x-finan-proof"]||"");
@@ -88,10 +98,11 @@ function createSessions({home,master,port,clock=Date.now}){
   if(!c.verify("sha256",Buffer.from(canonical(req.method,req.url,ctx.audience,epoch,time,nonce,bytes)),{key,dsaEncoding:"ieee-p1363"},Buffer.from(proof,"base64url")))return {status:401,error:"Prova de sessão inválida."};
   if(!rate("device:"+device.id,600))return {status:429,error:"Limite de uso do dispositivo atingido."};
   nonces.set(replay,clock()+180000);
-  if(clock()-device.lastSeen>=60000){device.lastSeen=clock();writePrivate(file,data);}return {id:device.id};
+  if(clock()-device.lastSeen>=60000){device.lastSeen=clock();writePrivate(file,data);}return {id:device.id,userId:device.userId||"owner"};
  }
- function devices(current){return data.devices.map(({id,name,origin,created,lastSeen,expires,idle,remember,revoked})=>({id,name,origin,created,lastSeen,expires:Math.min(expires,lastSeen+idle),absoluteExpires:expires,remember,revoked:!!revoked,expired:Math.min(expires,lastSeen+idle)<=clock(),current:id===current}));}
- function revoke(id){const d=data.devices.find(d=>d.id===id);if(!d)throw Error("Dispositivo ausente.");d.revoked=true;writePrivate(file,data);}
- return {cors,metadata,pair,precheck,authorize,devices,revoke,context,policy,serverId:data.serverId};
+ function devices(current,userId="owner"){sync();return data.devices.filter(d=>(d.userId||"owner")===userId).map(({id,name,origin,created,lastSeen,expires,idle,remember,revoked})=>({id,name,origin,created,lastSeen,expires:Math.min(expires,lastSeen+idle),absoluteExpires:expires,remember,revoked:!!revoked,expired:Math.min(expires,lastSeen+idle)<=clock(),current:id===current}));}
+ function revoke(id,userId="owner"){sync();const d=data.devices.find(d=>d.id===id&&(d.userId||"owner")===userId);if(!d)throw Error("Dispositivo ausente.");d.revoked=true;writePrivate(file,data);}
+ function revokeUser(userId,except){sync();for(const d of data.devices)if((d.userId||"owner")===userId&&d.id!==except)d.revoked=true;writePrivate(file,data);}
+ return {revokeUser,cors,metadata,pair,precheck,authorize,devices,revoke,context,policy,serverId:data.serverId};
 }
 module.exports={createSessions,canonical,identityMessage,remoteURL,readPrivate,writePrivate,SITE,PAGE};

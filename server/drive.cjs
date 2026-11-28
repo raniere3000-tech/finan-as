@@ -7,9 +7,12 @@ const folderId = process.env.FINAN_DRIVE_FOLDER || "";
 const localFolder = process.env.FINAN_SYNC_DIR || "";
 const serviceFile = process.env.FINAN_DRIVE_CREDENTIALS || "";
 let oauth = null;
-function configure(authorization) { oauth = authorization; }
+const authorizations=new WeakMap();
+function configure(authorization,store) { if(store)authorizations.set(store,authorization);else oauth = authorization; }
+function oauthFor(store){return authorizations.get(store)||(store.profileId&&store.profileId!=="owner"?null:oauth);}
 function providerFor(store) {
-  if (store.read().drive.oauth && oauth) return "google OAuth";
+  if (store.read().drive.oauth && oauthFor(store)) return "google OAuth";
+  if(store.profileId&&store.profileId!=="owner")return null;
   return serviceFile && /^[\w-]{8,140}$/.test(folderId) ? "google" : localFolder ? "pasta sincronizada" : null;
 }
 const driveHost = "https://www.googleapis.com/drive/v3";
@@ -55,7 +58,7 @@ async function* sourceFiles(signal, store) {
   if (provider === "google" || provider === "google OAuth") {
     const selectedFolder = provider === "google OAuth" ? store.read().drive.folder : folderId;
     if (!selectedFolder || !/^[\w-]{8,140}$/.test(selectedFolder)) throw Error("Selecione uma pasta acessível ao aplicativo.");
-    const headers = {Authorization:"Bearer "+(provider === "google OAuth" ? await oauth.accessToken() : await accessToken(signal))};
+    const headers = {Authorization:"Bearer "+(provider === "google OAuth" ? await oauthFor(store).accessToken() : await accessToken(signal))};
     const folder = await request(driveHost+"/files/"+selectedFolder+"?fields=id,mimeType,trashed", {headers}, signal).then(r=>r.json());
     if (folder.trashed || folder.mimeType !== "application/vnd.google-apps.folder") throw Error("A pasta do Drive está indisponível.");
     let page;
@@ -159,8 +162,8 @@ async function sync(store, signal) {
 function disconnect() { token = null; }
 async function selectFolder(store, value) {
   if (typeof value !== "string" || !/^[\w-]{8,140}$/.test(value)) throw Error("Informe o identificador da pasta do Drive.");
-  if (!oauth) throw Error("OAuth indisponível.");
-  const headers = { Authorization: "Bearer " + await oauth.accessToken() };
+  if (!oauthFor(store)) throw Error("OAuth indisponível.");
+  const headers = { Authorization: "Bearer " + await oauthFor(store).accessToken() };
   const response = await request(driveHost + "/files/" + value + "?fields=id,name,mimeType,trashed", {headers});
   const folder = await response.json();
   if (folder.trashed || folder.mimeType !== "application/vnd.google-apps.folder") throw Error("O identificador precisa apontar para uma pasta.");

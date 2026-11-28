@@ -1,5 +1,6 @@
 const fs=require("node:fs"),path=require("node:path"),crypto=require("node:crypto"),{spawn}=require("node:child_process");
 const vault=require("./store.cjs"),{readPrivate,writePrivate,remoteURL,canonical,identityMessage,SITE,PAGE}=require("./session.cjs");
+const retry=require("./tunnel-retry.cjs");
 const stateFile=path.join(vault.home,"tunnel-state.json"),policyFile=path.join(vault.home,"remote.json"),script=__filename,port=Number(process.env.FINAN_PORT||8793),local="http://127.0.0.1:"+port;
 function alive(state){
  if(!Number.isInteger(state?.pid)||!state.instance)return false;
@@ -12,7 +13,7 @@ function childAlive(state){
 let activeAbort=null;
 async function get(base,target,options={}){const timeout=AbortSignal.timeout(15000);return fetch(base+target,{...options,redirect:"error",signal:activeAbort?AbortSignal.any([timeout,activeAbort.signal]):timeout});}
 async function identity(base,remote=false){
- const challenge=crypto.randomBytes(16).toString("hex"),r=await get(base,"/api/connection?challenge="+challenge,{headers:remote?{Origin:SITE}:{}});if(!r.ok)throw Error("Servidor indisponível para a validação.");
+ const challenge=crypto.randomBytes(16).toString("hex"),r=await get(base,"/api/connection?challenge="+challenge,{headers:remote?{Origin:SITE}:{}});retry.response(r);if(!r.ok)throw Error("Servidor indisponível para a validação (HTTP "+r.status+").");
  const meta=await r.json();if(meta.protocol!==1||meta.audience!==base||!crypto.verify("sha256",Buffer.from(identityMessage(meta,challenge)),{key:crypto.createPublicKey({key:meta.publicKey,format:"jwk"}),dsaEncoding:"ieee-p1363"},Buffer.from(meta.proof,"base64url")))throw Error("O servidor não confirmou sua identidade.");return meta;
 }
 async function preflight(){
@@ -27,17 +28,17 @@ async function preflight(){
 }
 async function publicCheck(url,expected){
  const meta=await identity(url,true);if(meta.serverId!==expected.serverId||JSON.stringify(meta.publicKey)!==JSON.stringify(expected.publicKey))throw Error("O túnel aponta para outro servidor.");
- const anonymous=await get(url,"/api/security/check",{headers:{Origin:SITE}});if(anonymous.status!==401||anonymous.headers.get("access-control-allow-origin")!==SITE)throw Error("O túnel não protegeu a API anônima.");
- const denied=await get(url,"/api/status",{headers:{Origin:"https://origem-invalida.example"}});if(denied.status!==403)throw Error("O túnel aceitou origem indevida.");
+ const anonymous=retry.response(await get(url,"/api/security/check",{headers:{Origin:SITE}}));if(anonymous.status!==401||anonymous.headers.get("access-control-allow-origin")!==SITE)throw Error("O túnel não protegeu a API anônima.");
+ const denied=retry.response(await get(url,"/api/status",{headers:{Origin:"https://origem-invalida.example"}}));if(denied.status!==403)throw Error("O túnel aceitou origem indevida.");
  const keys=crypto.generateKeyPairSync("ec",{namedCurve:"prime256v1"});
  // A chave original passa somente pelo loopback. A sessão temporária fica vinculada à origem da interface.
- const pairR=await get(local,"/api/session",{method:"POST",headers:{Origin:SITE,"X-Forwarded-Proto":"https",Authorization:"Bearer "+vault.secret(vault.authPath),"Content-Type":"application/json"},body:JSON.stringify({name:"Validação temporária do túnel",remember:false,publicKey:keys.publicKey.export({format:"jwk"})})});
+ const pairR=await get(local,"/api/session",{method:"POST",headers:{Origin:SITE,"X-Forwarded-Proto":"https",Authorization:"Bearer "+vault.secret(vault.authPath),"Content-Type":"application/json"},body:JSON.stringify({name:"Validação temporária do túnel",remember:false,validationToken:readPrivate(policyFile,{}).validationToken,publicKey:keys.publicKey.export({format:"jwk"})})});
  if(!pairR.ok)throw Error("Não foi possível criar a sessão de validação.");const paired=await pairR.json();
  async function signed(base,target,method="GET",body){const bytes=body?Buffer.from(JSON.stringify(body)):Buffer.alloc(0),time=String(Date.now()),nonce=crypto.randomBytes(16).toString("hex"),headers={Origin:SITE,"X-Forwarded-Proto":"https",Authorization:"FinanSession "+paired.session,"X-Finan-Time":time,"X-Finan-Nonce":nonce,"X-Finan-Epoch":meta.epoch,"X-Finan-Audience":url,"X-Finan-Proof":crypto.sign("sha256",Buffer.from(canonical(method,target,url,meta.epoch,time,nonce,bytes)),{key:keys.privateKey,dsaEncoding:"ieee-p1363"}).toString("base64url"),"Content-Type":"application/json"};return get(base,target,{method,headers,body:body?bytes:undefined});}
- try{const valid=await signed(url,"/api/security/check");if(!valid.ok||(await valid.json()).serverId!==expected.serverId)throw Error("A autenticação remota não passou na validação.");}
+ try{const valid=retry.response(await signed(url,"/api/security/check"));if(!valid.ok||(await valid.json()).serverId!==expected.serverId)throw Error("A autenticação remota não passou na validação.");}
  finally{const revoked=await signed(local,"/api/devices/revoke","POST",{id:paired.id,confirm:true});if(!revoked.ok)throw Error("A sessão temporária não foi revogada.");}
 }
-function policy(enabled,publicOrigin=null){writePrivate(policyFile,{enabled,publicOrigin});}
+function policy(enabled,publicOrigin=null,extra={}){writePrivate(policyFile,{enabled,publicOrigin,...extra});}
 async function worker(instance){
  activeAbort=new AbortController();
  let child,finishing=false;
@@ -55,11 +56,15 @@ async function worker(instance){
    child.stdout.on("data",read);child.stderr.on("data",read);child.once("error",e=>{clearTimeout(timer);reject(e);});child.once("exit",()=>{clearTimeout(timer);reject(Error("Cloudflared encerrou antes de validar."));});
   });
   if(finishing)return;
+  policy(true,candidate,{validating:true,validationToken:crypto.randomBytes(32).toString("hex")});
+  await retry.validate(()=>publicCheck(candidate,expected),{signal:activeAbort.signal,record:event=>{
+   const current=readPrivate(stateFile,{});if(current.instance!==instance)throw Error("Instância de túnel substituída.");
+   writePrivate(stateFile,{...current,attempt:event.attempt,validation:event,history:[...(current.history||[]),event].slice(-24)});
+   console.error(JSON.stringify({event:"tunnel-validation",...event}));
+  }});
   policy(true,candidate);
-  let success=false;for(let n=0;n<3&&!finishing;n++){try{await publicCheck(candidate,expected);success=true;break;}catch{if(n<2)await new Promise(r=>setTimeout(r,1000));}}
-  if(!success)throw Error("A validação HTTPS, CORS ou autenticação do túnel falhou.");
   if(finishing)return;
-  writePrivate(stateFile,{pid:process.pid,instance,childPid:child.pid,status:"validado",url:candidate,serverId:expected.serverId,validatedAt:new Date().toISOString()});
+  writePrivate(stateFile,{pid:process.pid,instance,childPid:child.pid,status:"validado",url:candidate,serverId:expected.serverId,validatedAt:new Date().toISOString(),history:readPrivate(stateFile,{}).history||[]});
   child.once("exit",()=>stop("túnel encerrado"));
   if(child.exitCode!==null||child.signalCode!==null)stop("túnel encerrado");
  }catch(e){stop("falha: "+(e.code==="ENOENT"?"Instale cloudflared no Termux.":e.message));process.exitCode=1;}
@@ -69,7 +74,7 @@ async function main(){
  if(command==="worker"){await worker(process.argv[3]);return;}
  if(command==="check"){await preflight();console.log("Autenticação local, identidade, bloqueio anônimo e CORS aprovados. O túnel ainda não foi iniciado.");return;}
  let state=readPrivate(stateFile,{});
- if(command==="status"){console.log(alive(state)?JSON.stringify({status:state.status,url:state.url||null,interface:PAGE,validatedAt:state.validatedAt||null}):childAlive(state)?"Processo órfão do Finan-as detectado. Execute stop.":state.status&&state.status.startsWith("falha:")?JSON.stringify({status:state.status,url:null}):"Túnel Finan-as parado.");return;}
+ if(command==="status"){console.log(alive(state)?JSON.stringify({status:state.status,url:state.url||null,interface:PAGE,validatedAt:state.validatedAt||null,attempt:state.attempt||null,lastValidation:state.validation||null}):childAlive(state)?"Processo órfão do Finan-as detectado. Execute stop.":state.status&&state.status.startsWith("falha:")?JSON.stringify({status:state.status,url:null}):"Túnel Finan-as parado.");return;}
  if(command==="stop"){
   if(alive(state)){process.kill(state.pid,"SIGTERM");for(let n=0;n<50&&alive(state);n++)await new Promise(r=>setTimeout(r,100));if(alive(state))throw Error("O túnel ainda está encerrando. Consulte o estado novamente.");}
   if(childAlive(state)){process.kill(state.childPid,"SIGTERM");for(let n=0;n<50&&childAlive(state);n++)await new Promise(r=>setTimeout(r,100));if(childAlive(state))throw Error("Cloudflared ainda está encerrando.");}

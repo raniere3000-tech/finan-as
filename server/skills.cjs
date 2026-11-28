@@ -38,10 +38,11 @@ Object.assign(bindings,{
  "net-worth":["engine","analyze"],"financial-goals":["insights","goals"],"emergency-fund":["insights","goals"],"agent-browser":["prices","research"],
  "monthly-digest":["reports","report"],"custom-report":["reports","report"],"year-end-summary":["reports","report"],"invoice-aging":["calendar","alerts"]
 });
-function pathFor(agent,name){return agent===11&&["pdf","xlsx"].includes(name)?["reports","report"]:bindings[name];}
+function pathFor(agent,name){if(Object.hasOwn(require("../src/journey.js").skillAgents,name))return ["journey",name];return agent===11&&["pdf","xlsx"].includes(name)?["reports","report"]:bindings[name];}
 function assigned(agent){return [...(agents[agent-1]||[]),...(equivalents[agent-1]||[])].map(name=>{const [module,fn]=pathFor(agent,name);return {name,implementation:"local",entryPoint:"server/"+module+".cjs#"+fn};});}
 function resolve(name,agent){const path=pathFor(agent,name);if(!path)throw Error("Skill desconhecida.");const fn=require("./"+path[0]+".cjs")[path[1]];if(typeof fn!=="function")throw Error("Implementação da skill ausente.");return fn;}
 async function execute(agent,name,{vault:v,month,input={},bytes,fileName,store,signal,format="html"}={}){
+ if(Object.hasOwn(require("../src/journey.js").skillAgents,name))return require("./journey.cjs").execute(v,name,input,agent);
  if(!assigned(agent).some(s=>s.name===name))throw Error("Atribuição não permitida.");
  const core=require("./core.cjs"),snapshot=()=>core.snapshot(v.state,month);
  if(name==="financial-orchestrator")return require("./coordinator.cjs").answer(v,input.text,month,false);
