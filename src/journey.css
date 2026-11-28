@@ -17,3 +17,30 @@ html.finan-journey-active #finanAssistant{visibility:hidden;pointer-events:none}
 
 /* Limites de exibição revisados; os PNGs fornecidos permanecem intactos. */
 img[src$="/capibella/explicacao.png"],img[src$="/capibella/calendario.png"],img[src$="/capi/investigacao.png"]{clip-path:inset(0 9% 0 0)}
+
+/* Finan-as 6 — journey surfaces share the global theme. */
+.journey-scene{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:24px;min-height:0}
+.journey-brand,.journey-scene h1,.journey-scene h2,.journey-scene h3{color:var(--ink)}
+.journey-lead,.journey-note,.journey-source,.journey-statusline,.journey-bubble small,.journey-scene label{color:var(--muted)}
+.journey-bubble{background:var(--surface);color:var(--ink);border:2px solid var(--accent);box-shadow:var(--shadow)}
+.journey-bubble:after{border-width:2px;border-color:var(--accent)}
+.journey-actor[data-character=capibella] .journey-bubble{background:var(--out-soft);border-color:#CE8B9C;color:var(--ink)}
+.journey-actor[data-character=capibella] .journey-bubble:after{border-color:#CE8B9C}
+.journey-mode{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:20px}
+.journey-mode .fx-icon{color:var(--accent)}
+.journey-mode[aria-pressed=true]{border:2px solid var(--accent);background:var(--accent-soft);box-shadow:var(--shadow)}
+.journey-mode:hover{background:var(--soft)}
+.journey-primary,.journey-stage-welcome .journey-primary{background:linear-gradient(125deg,#123D35,#21765F);color:white;border:0;border-radius:20px;box-shadow:var(--shadow)}
+.journey-primary:hover{background:#123D35}
+.journey-scene button:not(.journey-mode):not(.journey-primary){background:var(--surface);color:var(--ink);border-color:var(--line)}
+.journey-scene input,.journey-scene textarea,.journey-scene select{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.journey-scene input::placeholder,.journey-scene textarea::placeholder{color:var(--muted)}
+.journey-card{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.journey-answer{border-color:var(--line)!important}
+.journey-answer:has(input:checked){background:var(--accent-soft)!important;border-color:var(--accent)!important}
+.journey-progress{background:var(--soft)}.journey-progress i{background:var(--accent)}
+.journey-summary p{color:var(--ink);border-color:var(--line)}
+.journey-scene .fx-sectionnote{background:var(--soft);color:var(--muted)}
+.journey-pillars button{background:var(--accent-soft)!important;color:var(--ink)!important;box-shadow:none}
+#journeyStatus{color:var(--muted)}
+@media(max-width:600px){.journey-scene{padding:20px 12px}.journey-stage-welcome .journey-mode{min-height:118px;font-size:.86rem}.journey-stage-welcome .journey-mode .fx-icon{width:32px;height:32px}.journey-primary{font-size:1.1rem}}
