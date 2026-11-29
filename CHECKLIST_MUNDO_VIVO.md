@@ -12,6 +12,6 @@
 - [ ] Persistir snapshot de continuidade no cofre.
 - [ ] Revisar rotinas por horário, cena interna e polimento visual.
 - [x] Executar verificações lógicas pontuais no runtime JavaScript disponível.
-- [ ] Confirmar Node/build no GitHub Actions.
+- [x] Confirmar Node/build no GitHub Actions (checkpoint 2bb6448).
 - [ ] Conferir comportamento real no navegador e no Android.
 - [ ] Entrega final. Não publicar na main nesta etapa.

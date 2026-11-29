@@ -64,7 +64,11 @@ function openStore(initial, {profileId="owner",restoreValidator=null,databasePat
     try {
       const value = read();
       const result = fn(value);
-      if(value.state?.journey?.world?.enabled)require('./capi-world.cjs').observe(value);
+      if(value.state?.journey?.world?.enabled){
+        const previousProgress=JSON.parse(JSON.stringify(value.state.journey.world.progress||null));
+        try{require('./capi-world.cjs').observe(value);}
+        catch{if(previousProgress)value.state.journey.world.progress=previousProgress;else delete value.state.journey.world.progress;value.worldProgressWarning='A ação financeira foi salva. O progresso do mundo precisa de conferência.';}
+      }
       put.run(seal(value));
       db.exec("COMMIT");
       return result;

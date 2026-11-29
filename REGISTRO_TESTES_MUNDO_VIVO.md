@@ -16,3 +16,5 @@ Execução nesta conversa: runtime JavaScript de orquestração (V8), sem shell/
 Adicional: quatro verificações do domínio com dependências mínimas: check-in/lição idempotentes, preferências válidas, preservação do XP confiável após upload adulterado e exclusão de cofres não financeiros. Sintaxe de nove arquivos JS/CJS conferida por compilação Function. Não foi executada suíte completa de regressão.
 
 Workflow da PR executa Node 24, somente tests/world-live.cjs, sintaxe e build com comparação de index.html. O resultado deverá ser registrado após retorno do GitHub Actions. Browser, importação de assets, SQLite real e Android ainda pendentes.
+
+GitHub Actions — execução real concluída: run 46318216362, job 141519982189. Node 24: dez testes focados aprovados; sintaxe aprovada; python3 build.py aprovado e index.html idêntico ao resultado gerado. Nenhuma suíte completa de regressão foi executada. Isso valida o checkpoint 2bb6448791acb48520d0aec55f823393d0ee74bc; o próximo checkpoint acrescenta correção de fuso na primeira ativação e impede falhas de XP de bloquear gravações financeiras, com nova execução focada a conferir.
