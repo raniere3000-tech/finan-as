@@ -896,6 +896,45 @@ nav.tabs .tab.add{background:var(--accent);color:var(--accent-ink)}
 @media(max-width:700px){.srv-more>summary:after{right:14px}}
 .srv-more section>h2:first-child,.srv-more section>header{display:none}.srv-more form button{align-self:end;min-height:46px;height:auto}
 
+/* Capilux 6.3 — introdução, volta rápida e menos ruído visual. */
+#cvIntro{display:none}
+#cover.intro #cvIntro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+#cover.intro .glass>.mark,#cover.intro .glass>div:has(#cvTitle),#cover.intro #cvSummary,#cover.intro #cvFoot,#cover.intro .cvconnect>*:not(#cvSkip){display:none!important}
+#cover.intro .cvconnect{margin-top:4px;align-items:center}
+#cover.intro #cvSkip{min-height:44px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;background:none;border:0}
+.ci-actors{display:flex;justify-content:center;align-items:flex-end;gap:4px;min-height:136px;padding-top:6px;background:radial-gradient(circle at 50% 70%,var(--sun-soft) 0,transparent 62%);width:100%}
+.ci-actors img{width:132px;height:132px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 5px 0 #5A4A2A1F)}
+#cvIntro h2{margin:4px 0 0;font-size:1.45rem;line-height:1.2;max-width:22ch}#cvIntro h2:focus{outline:none}
+.ci-text{margin:0;color:var(--muted);font-size:1rem;line-height:1.55;max-width:42ch}
+.ci-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;text-align:left;width:100%;max-width:400px}
+.ci-list li{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:.95rem}.ci-list strong{color:var(--accent)}
+.ci-choices{display:grid;gap:10px;width:100%;max-width:420px}
+.ci-choice{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;min-height:64px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.ci-choice:first-child{border:2px solid var(--accent);background:var(--accent-soft)}
+.ci-choice .fx-icon{width:26px;height:26px;color:var(--accent);flex:none}
+.ci-choice span{display:flex;flex-direction:column;gap:2px}.ci-choice small{color:var(--muted);font-size:.8rem}
+.ci-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;width:100%;max-width:420px;margin-top:6px}
+.ci-nav .ci-back{justify-self:start;border:0;background:none;color:var(--muted)}.ci-nav .ci-next{justify-self:end;min-width:128px;min-height:48px;font-weight:700}
+.ci-dots{display:flex;gap:6px}.ci-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.ci-dots i.on{width:22px;border-radius:8px;background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){#cvIntro>*{animation:ci-in .28s ease-out both}}
+@keyframes ci-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* Quem volta: Entrar é o botão principal. */
+#cover.volta .cvconnect{display:flex}#cover.volta #cvSkip{order:-1;background:var(--accent);color:var(--accent-ink);border:0;min-height:52px;font-size:1.05rem;font-weight:700;border-radius:16px;text-decoration:none}
+#cover.volta .cvsteps{display:none}#cover.volta #cvConn{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:none;min-height:46px;font-size:.95rem}
+/* Menos ruído: a frase repetida no topo de cada tela e o "Mais" duplicado. */
+.fx-pagehead .fx-eyebrow{display:none}
+#morePanel>header:not(.fx-pagehead),#morePanel>.fx-legacy-more{display:none}
+.more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+/* Botão dos Capis menor no celular para não cobrir o conteúdo. */
+@media(max-width:899px){#finanAssistant{font-size:0;padding:6px;width:56px;height:56px;min-height:0;border-radius:50%;display:grid;place-items:center;right:14px!important;bottom:96px!important}#finanAssistant img{width:40px;height:33px;margin:0}}
+#cover.volta #cvSkip{align-self:stretch;width:100%}
+#cover.volta #cvConnect>img,#cover.volta #hideCapi{display:none}
+#cover.volta #journeyStart{background:var(--surface);color:var(--ink);border:1px solid var(--line);min-height:46px}
+#cover.volta #cvSkip{justify-content:center;text-align:center}
+.more-grid>.fx-linkcard{display:flex;flex-direction:row;align-items:center;gap:14px;padding:14px 16px;margin:0;min-height:72px}
+.more-grid>.fx-linkcard .fx-icon{width:24px;height:24px;flex:none;margin:0}
+.more-grid>.fx-linkcard span{display:flex;flex-direction:column;gap:2px;text-align:left}
+
 </style>
 </head>
 <body>
@@ -1922,7 +1961,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.2.2";
+const VERSAO="6.3.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -2317,7 +2356,11 @@ function updateCover(){
   const connected=!!dirHandle; $("cvConnect").hidden=connected; $("cvSummary").hidden=!connected;
   $("cvLead").textContent= connected? "Cartões, Pix e boletos num lugar só. Veja para onde foi o dinheiro e onde dá para economizar." : (FS_OK? "Para começar, conecte a pasta das suas faturas." : "Para começar, escolha os arquivos das suas faturas.");
   $("cvConnTxt").textContent= !FS_OK? "Escolher arquivos" : (savedName? `Reconectar a pasta ${savedName}` : "Conectar pasta");
-  $("cvSkip").textContent= state.seed? "Ver com os dados de exemplo" : "Entrar sem conectar";
+  if(connected && $("cover").classList.contains("intro")){ $("cover").classList.remove("intro"); try{localStorage.setItem("capilux-intro-vista","1");}catch{} }
+  const intro=$("cover").classList.contains("intro"), volta=!connected && !intro && (()=>{try{return localStorage.getItem("capilux-intro-vista")==="1";}catch{return false;}})();
+  $("cover").classList.toggle("volta",volta);
+  $("cvSkip").textContent= intro? "Pular introdução" : volta? "Entrar" : state.seed? "Ver com os dados de exemplo" : "Entrar sem conectar";
+  if(volta) $("cvLead").textContent="Que bom te ver de novo! Toque em Entrar para ver suas finanças.";
   const m=selMonth, cur=ITEMS.filter(i=>inM(i,m)); const ins=cur.filter(i=>!isOut(i)).reduce((s,i)=>s+i.val,0), outs=cur.filter(isOut).reduce((s,i)=>s+i.val,0);
   $("cvMes").textContent="Saídas · "+MLONG[m%12].toLowerCase(); $("cvOut").textContent=BRL.format(outs); $("cvOut").className="val out";
   coverMetas(m);
@@ -3843,7 +3886,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   }
   el("monthbar").after(sub);
   const more=document.createElement("section");more.id="morePanel";more.className="panel";more.hidden=true;
-  more.innerHTML='<header><h2>Mais</h2></header><div class="row"><button id="moreData">Dados e cadastros</button><button id="moreServer">Drive e servidor Termux</button><button id="moreReports">Relatórios</button></div><p>Open Finance desativado. Voz e foto indisponíveis nesta versão.</p>';
+  more.innerHTML='<header><h2>Mais</h2></header><div class="row"><button id="moreData">Dados e cadastros</button><button id="moreServer">Drive e servidor Termux</button><button id="moreReports">Relatórios</button></div>';
   document.querySelector("main").append(more);
   el("moreData").onclick=()=>navigate("dados");
   el("moreServer").onclick=()=>navigate("inteligencia");
@@ -4533,7 +4576,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  for(const [id,[title,detail]]of Object.entries(pageNames))el('v-'+id).prepend(U.heading(title,detail));
  const hub=body('financas');hub.append(n('div',{class:'fx-grid'},navGroups[1][1].map(([key,label,ico])=>U.link(label,({transacoes:'Filtre, consulte e corrija movimentos',contas:'Arquivos e movimentos bancários',cartoes:'Faturas, estornos e limites',orcamento:'50/30/20 e limites por categoria',invest:'Saldos, liquidez e rendimentos',metas:'Prioridades, prazos e contribuições',assinaturas:'Recorrências, reajustes e economia',compartilhamentos:'Divisões e conciliação de recebimentos',family:'Casal e família, com autorização e decisões conjuntas',parcelas:'Compromissos que entram e terminam',previsoes:'Cenários com os dados disponíveis',simuladores:'Compare possibilidades sem alterar dados',analise:'Categorias e tendências'})[key],ico,()=>navigate(key)))));
  const more=el('morePanel');more.querySelector('.row').className='row fx-legacy-more';more.prepend(U.heading('Mais','Ajustes, serviços e segurança sob seu controle.'));const groups=n('div',{class:'fx-settings'});
- for(const [title,keys] of [['Integrações',['integracoes']],['Servidor',['servidor']],['Segurança',['seguranca']],['Personalização',['personalizacao']],['Sistema',['sistema']]])groups.append(U.card(title,keys.map(k=>U.link(specs[k][0],specs[k][1],specs[k][2],()=>navigate(k)))));more.append(groups);el('moreServer').onclick=()=>navigate('servidor');el('moreReports').onclick=()=>navigate('relatorios');
+ groups.className='fx-settings fx-grid more-grid';for(const k of ['personalizacao','relatorios','servidor','integracoes','seguranca','sistema'])groups.append(U.link(specs[k][0],specs[k][1],specs[k][2],()=>navigate(k)));groups.append(U.link('Dados e cadastros','Cartões, categorias, regras aprendidas e arquivos.','file',()=>navigate('dados')),U.link('Rever a introdução','Veja de novo como o Capilux funciona.','heart',()=>window.capiluxIntro?.open()));more.append(groups);el('moreServer').onclick=()=>navigate('servidor');el('moreReports').onclick=()=>navigate('relatorios');
  function intel(key){if(key==='learning'){navigate('aprendizagem');return;}navigate('inteligencia');window.finanSelectIntel(key);route=key==='learning'?'aprendizagem':'inteligencia';}
  const quick=n('div',{class:'fx-grid',id:'fxQuickActions'});el('v-lancamentos').querySelector('.fx-pagehead').after(quick);
  function focusForm(type){el('lForm').hidden=false;el(type==='Entrada'?'lIn':'lOut').click();el('lDate').value=isoD(new Date());el('lDesc').focus();el('lForm').scrollIntoView({block:'start'});}
@@ -4766,6 +4809,48 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
  const lock=finanOffline.lock;finanOffline.lock=function(){reset();return lock();};
  window.capiluxUI={update,reset,get activeIcon(){return active;}};
  if(finanExperience.route==='personalizacao')settings(target);finanConnection.ready.then(update);
+})();
+
+// Introdução curta e pulável (primeira visita). Uma ideia por tela, com os Capis, e no fim a escolha de como começar.
+(function(){
+ const U=FinanUI,n=U.node,el=id=>document.getElementById(id),KEY='capilux-intro-vista';
+ const seen=()=>{try{return localStorage.getItem(KEY)==='1';}catch{return true;}};
+ const mark=()=>{try{localStorage.setItem(KEY,'1');}catch{}};
+ const nm=id=>state.journey?.characters?.[id]||(id==='capi'?'Capi':'Capibella');
+ const sprite=(id,e)=>FinanCharacters.sprite(id,e,state.journey?.characters?.spriteStyle||'revised');
+ const cover=el('cover'),glass=cover?.querySelector('.glass');if(!glass)return;
+ const box=n('section',{id:'cvIntro','aria-roledescription':'introdução','aria-live':'polite'});glass.insertBefore(box,el('cvConnect'));
+ let step=0;
+ const slides=[
+  ()=>({who:[['capi','saudacao'],['capibella','alegria']],title:'Suas finanças, sem complicação',text:`Oi! Nós somos ${nm('capi')} e ${nm('capibella')}. O Capilux mostra para onde vai o seu dinheiro, quanto sobra no mês e onde dá para economizar.`}),
+  ()=>({who:[['capibella','explicacao']],title:'Seus dados ficam com você',text:'Tudo fica guardado neste aparelho. Nada vai para a internet, a não ser que você ligue o seu próprio servidor. Dá até para pôr um PIN.'}),
+  ()=>({who:[['capi','grafico']],title:'Como funciona',list:[['Anote','gastos e receitas no botão + Lançar.'],['Traga','as faturas do cartão (PDF, Excel ou CSV), se quiser.'],['Veja','no Início o resumo do mês e o método 50/30/20.']]}),
+  ()=>({who:[['capi','ideia'],['capibella','ideia']],title:'Como você quer começar?',choices:true})
+ ];
+ const choices=[
+  ['add','Anotar um gasto agora','Leva menos de um minuto.',()=>{finish();finanNavigate('lancamentos');}],
+  ['file','Trazer minhas faturas','PDF, Excel ou CSV do cartão.',()=>{finish();el('cvConn')?.click();}],
+  ['heart','Conhecer os Capis','Algumas perguntas para montar seu plano.',()=>{finish();el('journeyStart')?.click();}],
+  ['home','Só dar uma olhada','Você pode voltar aqui em Mais.',()=>finish()]
+ ];
+ function paint(){
+  const s=slides[step](),last=step===slides.length-1;box.replaceChildren();
+  const actors=n('div',{class:'ci-actors'});for(const [id,e] of s.who)actors.append(n('img',{src:sprite(id,e),alt:nm(id),width:132,height:132,decoding:'async'}));
+  const title=n('h2',{id:'ciTitle',tabindex:'-1',text:s.title});box.append(actors,title);
+  if(s.text)box.append(n('p',{class:'ci-text',text:s.text}));
+  if(s.list)box.append(n('ul',{class:'ci-list'},s.list.map(([b,t])=>n('li',{},[n('strong',{text:b+' '}),t]))));
+  if(s.choices)box.append(n('div',{class:'ci-choices'},choices.map(([ico,t,d,run])=>n('button',{type:'button',class:'ci-choice',onclick:run},[U.icon(ico),n('span',{},[n('strong',{text:t}),n('small',{text:d})])]))));
+  const dots=n('div',{class:'ci-dots','aria-label':'Tela '+(step+1)+' de '+slides.length});slides.forEach((_,i)=>dots.append(n('i',{class:i===step?'on':''})));
+  const nav=n('div',{class:'ci-nav'},[step?U.button('Voltar',()=>{step--;paint();focus();},'ghost ci-back'):n('span'),dots,last?n('span'):U.button('Próximo',()=>{step++;paint();focus();},'primary ci-next')]);
+  box.append(nav);
+ }
+ function focus(){el('ciTitle')?.focus({preventScroll:true});}
+ function finish(){mark();cover.classList.remove('intro');closeCover();window.updateCover?.();}
+ function open(){step=0;cover.classList.add('intro');cover.classList.remove('out');cover.hidden=false;paint();updateCover();focus();}
+ el('cvSkip')?.addEventListener('click',mark);el('cvGo')?.addEventListener('click',mark);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cover.classList.contains('intro'))mark();});
+ window.capiluxIntro={open,seen};
+ if(!seen()&&!cover.hidden){cover.classList.add('intro');paint();updateCover();}
 })();
 
 </script>

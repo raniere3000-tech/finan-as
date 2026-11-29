@@ -1,0 +1,38 @@
+/* Capilux 6.3 — introdução, volta rápida e menos ruído visual. */
+#cvIntro{display:none}
+#cover.intro #cvIntro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+#cover.intro .glass>.mark,#cover.intro .glass>div:has(#cvTitle),#cover.intro #cvSummary,#cover.intro #cvFoot,#cover.intro .cvconnect>*:not(#cvSkip){display:none!important}
+#cover.intro .cvconnect{margin-top:4px;align-items:center}
+#cover.intro #cvSkip{min-height:44px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;background:none;border:0}
+.ci-actors{display:flex;justify-content:center;align-items:flex-end;gap:4px;min-height:136px;padding-top:6px;background:radial-gradient(circle at 50% 70%,var(--sun-soft) 0,transparent 62%);width:100%}
+.ci-actors img{width:132px;height:132px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 5px 0 #5A4A2A1F)}
+#cvIntro h2{margin:4px 0 0;font-size:1.45rem;line-height:1.2;max-width:22ch}#cvIntro h2:focus{outline:none}
+.ci-text{margin:0;color:var(--muted);font-size:1rem;line-height:1.55;max-width:42ch}
+.ci-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;text-align:left;width:100%;max-width:400px}
+.ci-list li{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:.95rem}.ci-list strong{color:var(--accent)}
+.ci-choices{display:grid;gap:10px;width:100%;max-width:420px}
+.ci-choice{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;min-height:64px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.ci-choice:first-child{border:2px solid var(--accent);background:var(--accent-soft)}
+.ci-choice .fx-icon{width:26px;height:26px;color:var(--accent);flex:none}
+.ci-choice span{display:flex;flex-direction:column;gap:2px}.ci-choice small{color:var(--muted);font-size:.8rem}
+.ci-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;width:100%;max-width:420px;margin-top:6px}
+.ci-nav .ci-back{justify-self:start;border:0;background:none;color:var(--muted)}.ci-nav .ci-next{justify-self:end;min-width:128px;min-height:48px;font-weight:700}
+.ci-dots{display:flex;gap:6px}.ci-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.ci-dots i.on{width:22px;border-radius:8px;background:var(--accent)}
+@media(prefers-reduced-motion:no-preference){#cvIntro>*{animation:ci-in .28s ease-out both}}
+@keyframes ci-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* Quem volta: Entrar é o botão principal. */
+#cover.volta .cvconnect{display:flex}#cover.volta #cvSkip{order:-1;background:var(--accent);color:var(--accent-ink);border:0;min-height:52px;font-size:1.05rem;font-weight:700;border-radius:16px;text-decoration:none}
+#cover.volta .cvsteps{display:none}#cover.volta #cvConn{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:none;min-height:46px;font-size:.95rem}
+/* Menos ruído: a frase repetida no topo de cada tela e o "Mais" duplicado. */
+.fx-pagehead .fx-eyebrow{display:none}
+#morePanel>header:not(.fx-pagehead),#morePanel>.fx-legacy-more{display:none}
+.more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+/* Botão dos Capis menor no celular para não cobrir o conteúdo. */
+@media(max-width:899px){#finanAssistant{font-size:0;padding:6px;width:56px;height:56px;min-height:0;border-radius:50%;display:grid;place-items:center;right:14px!important;bottom:96px!important}#finanAssistant img{width:40px;height:33px;margin:0}}
+#cover.volta #cvSkip{align-self:stretch;width:100%}
+#cover.volta #cvConnect>img,#cover.volta #hideCapi{display:none}
+#cover.volta #journeyStart{background:var(--surface);color:var(--ink);border:1px solid var(--line);min-height:46px}
+#cover.volta #cvSkip{justify-content:center;text-align:center}
+.more-grid>.fx-linkcard{display:flex;flex-direction:row;align-items:center;gap:14px;padding:14px 16px;margin:0;min-height:72px}
+.more-grid>.fx-linkcard .fx-icon{width:24px;height:24px;flex:none;margin:0}
+.more-grid>.fx-linkcard span{display:flex;flex-direction:column;gap:2px;text-align:left}

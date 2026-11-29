@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.2.2";
+const VERSAO="6.3.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -413,7 +413,11 @@ function updateCover(){
   const connected=!!dirHandle; $("cvConnect").hidden=connected; $("cvSummary").hidden=!connected;
   $("cvLead").textContent= connected? "Cartões, Pix e boletos num lugar só. Veja para onde foi o dinheiro e onde dá para economizar." : (FS_OK? "Para começar, conecte a pasta das suas faturas." : "Para começar, escolha os arquivos das suas faturas.");
   $("cvConnTxt").textContent= !FS_OK? "Escolher arquivos" : (savedName? `Reconectar a pasta ${savedName}` : "Conectar pasta");
-  $("cvSkip").textContent= state.seed? "Ver com os dados de exemplo" : "Entrar sem conectar";
+  if(connected && $("cover").classList.contains("intro")){ $("cover").classList.remove("intro"); try{localStorage.setItem("capilux-intro-vista","1");}catch{} }
+  const intro=$("cover").classList.contains("intro"), volta=!connected && !intro && (()=>{try{return localStorage.getItem("capilux-intro-vista")==="1";}catch{return false;}})();
+  $("cover").classList.toggle("volta",volta);
+  $("cvSkip").textContent= intro? "Pular introdução" : volta? "Entrar" : state.seed? "Ver com os dados de exemplo" : "Entrar sem conectar";
+  if(volta) $("cvLead").textContent="Que bom te ver de novo! Toque em Entrar para ver suas finanças.";
   const m=selMonth, cur=ITEMS.filter(i=>inM(i,m)); const ins=cur.filter(i=>!isOut(i)).reduce((s,i)=>s+i.val,0), outs=cur.filter(isOut).reduce((s,i)=>s+i.val,0);
   $("cvMes").textContent="Saídas · "+MLONG[m%12].toLowerCase(); $("cvOut").textContent=BRL.format(outs); $("cvOut").className="val out";
   coverMetas(m);

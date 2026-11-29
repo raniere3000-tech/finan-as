@@ -19,7 +19,7 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     const erros = []; page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", r => { const u = r.request().url(); for (const k in local) if (u.endsWith("/" + k)) return r.fulfill({ path: local[k], contentType: "application/javascript" }); return r.continue(); });
     await page.goto("file://" + HTML); await page.waitForTimeout(800);
-    ok(await page.isVisible("#cvConn"), `${nome}: primeira tela pede para conectar a pasta`);
+    ok(await page.isVisible("#cvIntro") && await page.isVisible("#cvSkip"), `${nome}: primeira visita mostra a introdução, com opção de pular`);
     const fx = {}; for (const f of fs.readdirSync(path.join(__dirname, "fixtures"))) fx[f] = fs.readFileSync(path.join(__dirname, "fixtures", f), "utf8");
     const r = await page.evaluate(async (fx) => {
       const written = {};

@@ -32,7 +32,7 @@
   }
   el("monthbar").after(sub);
   const more=document.createElement("section");more.id="morePanel";more.className="panel";more.hidden=true;
-  more.innerHTML='<header><h2>Mais</h2></header><div class="row"><button id="moreData">Dados e cadastros</button><button id="moreServer">Drive e servidor Termux</button><button id="moreReports">Relatórios</button></div><p>Open Finance desativado. Voz e foto indisponíveis nesta versão.</p>';
+  more.innerHTML='<header><h2>Mais</h2></header><div class="row"><button id="moreData">Dados e cadastros</button><button id="moreServer">Drive e servidor Termux</button><button id="moreReports">Relatórios</button></div>';
   document.querySelector("main").append(more);
   el("moreData").onclick=()=>navigate("dados");
   el("moreServer").onclick=()=>navigate("inteligencia");

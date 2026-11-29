@@ -84,3 +84,7 @@ Fundo do aplicativo branco (#FFFFFF) no tema claro, a pedido do usuário. Barra 
 ## 6.2.2 — 2026-11-29
 
 O app abre no tema claro (fundo branco) mesmo quando o celular está no modo escuro. Antes o padrão era "Automático" e seguia o aparelho. Quem quiser pode escolher Escuro ou Automático em Personalização; o seletor agora mostra a escolha atual.
+
+## 6.3.0 — 2026-11-29
+
+Introdução de 4 telas na primeira visita (o que é, privacidade, como funciona, como quer começar), curta e pulável, com os Capis. Quem volta vê "Entrar" como botão principal. "Mais" virou uma lista única com "Rever a introdução". Tirada a frase repetida no topo das telas e o aviso técnico do "Mais"; botão dos Capis menor no celular. Análise completa em `docs/ANALISE_UX.md`. O teste principal agora espera a introdução na primeira visita.
