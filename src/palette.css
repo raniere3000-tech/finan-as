@@ -71,3 +71,37 @@ nav.tabs .tab.add{background:var(--accent);color:var(--accent-ink)}
 .journey-pillars button{background:var(--sun-soft)!important;color:var(--ink)!important;border:1px solid #F0DFA4!important}
 :root[data-theme=dark] .journey-pillars button{border-color:#5A4A1A!important}
 .journey-logomark{background:var(--accent);border-color:#5FA562}
+
+/* Tela Servidor e conexão: situação no topo, passo a passo e opções avançadas recolhidas. */
+.srv-status{--tone:var(--muted);--tone-soft:var(--soft);border-left:6px solid var(--tone)}
+.srv-status[data-tone=ok]{--tone:var(--accent);--tone-soft:var(--accent-soft)}
+.srv-status[data-tone=wait]{--tone:var(--gold);--tone-soft:var(--sun-soft)}
+.srv-status[data-tone=warn]{--tone:var(--out);--tone-soft:var(--pink-soft)}
+.srv-head{display:flex;align-items:center;gap:14px}.srv-head h2{margin:2px 0 0;font-size:1.5rem}.srv-head small{color:var(--muted);font-weight:600}
+.srv-dot{width:18px;height:18px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 7px var(--tone-soft);flex:none;margin-left:4px}
+.srv-status>p{margin:14px 0 18px;max-width:62ch}
+.srv-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.srv-fact{background:var(--soft);border-radius:14px;padding:12px 14px;min-width:0}.srv-fact small{display:block;color:var(--muted);font-size:.74rem;font-weight:600}.srv-fact strong{display:block;margin-top:3px;font-size:.9rem;overflow-wrap:anywhere}
+.srv-steps{margin:6px 0 20px;padding:0;list-style:none;counter-reset:srv;display:grid;gap:12px}
+.srv-steps li{counter-increment:srv;position:relative;padding:2px 0 0 44px;max-width:70ch}
+.srv-steps li:before{content:counter(srv);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--sun-soft);border:2px solid var(--gold);color:var(--ink);font-weight:750;display:grid;place-items:center;font-size:.85rem}
+.srv-steps code{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.85em;overflow-wrap:anywhere}
+.srv-connect #finanConnect{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:var(--soft);border-radius:16px;padding:18px}
+.srv-connect #finanConnect>label:has(#profileLoginMode),.srv-connect #finanConnect>fieldset,.srv-connect #finanConnect>label:has([type=checkbox]),.srv-connect #finanConnect .srv-main{grid-column:1/-1}
+.srv-connect #finanConnect fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.srv-connect #finanConnect fieldset[hidden]{display:none}
+.srv-connect #finanConnect button{min-height:46px}
+.srv-connect #finanConnect .srv-main{font-weight:700;font-size:1rem;min-height:52px}
+.srv-connect #finanConnect .srv-danger{grid-column:1/-1;color:var(--out);border-color:var(--out-soft);background:var(--surface)}
+.srv-hint{font-weight:400;font-size:.76rem;color:var(--muted)}
+#finanStatus{margin:12px 2px 0;font-weight:600}
+.srv-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.srv-compare>div{background:var(--soft);border-radius:14px;padding:14px 16px}.srv-compare>div+div{background:var(--accent-soft)}.srv-compare h3{margin:0 0 6px}.srv-compare ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.srv-more{padding:0}.srv-more>summary{list-style:none;padding:18px 22px;display:flex;flex-direction:column;gap:3px;position:relative;padding-right:52px}.srv-more>summary::-webkit-details-marker{display:none}
+.srv-more>summary:after{content:'+';position:absolute;right:22px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700}
+.srv-more[open]>summary:after{content:'−'}.srv-more>summary small{color:var(--muted)}
+.srv-more[open]{padding-bottom:6px}.srv-more>*:not(summary){margin:0 22px 16px}.srv-more section.panel{border:0;box-shadow:none;padding:0;background:transparent}.srv-more section.panel>header{display:none}
+.srv-faq{border-top:1px solid var(--line);padding:12px 0}.srv-faq summary{font-weight:650}.srv-faq p{margin:8px 0 0;color:var(--muted)}
+@media(max-width:700px){.srv-facts{grid-template-columns:1fr 1fr}.srv-connect #finanConnect,.srv-connect #finanConnect fieldset,.srv-compare{grid-template-columns:1fr}.srv-connect #finanConnect{padding:14px}.srv-head h2{font-size:1.25rem}.srv-more>summary{padding:16px 52px 16px 16px}.srv-more>*:not(summary){margin:0 16px 14px}}
+.srv-page>*{margin-bottom:16px}
+@media(max-width:700px){.srv-more>summary:after{right:14px}}
+.srv-more section>h2:first-child,.srv-more section>header{display:none}.srv-more form button{align-self:end;min-height:46px;height:auto}

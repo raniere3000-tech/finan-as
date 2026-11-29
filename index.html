@@ -862,6 +862,40 @@ nav.tabs .tab.add{background:var(--accent);color:var(--accent-ink)}
 :root[data-theme=dark] .journey-pillars button{border-color:#5A4A1A!important}
 .journey-logomark{background:var(--accent);border-color:#5FA562}
 
+/* Tela Servidor e conexão: situação no topo, passo a passo e opções avançadas recolhidas. */
+.srv-status{--tone:var(--muted);--tone-soft:var(--soft);border-left:6px solid var(--tone)}
+.srv-status[data-tone=ok]{--tone:var(--accent);--tone-soft:var(--accent-soft)}
+.srv-status[data-tone=wait]{--tone:var(--gold);--tone-soft:var(--sun-soft)}
+.srv-status[data-tone=warn]{--tone:var(--out);--tone-soft:var(--pink-soft)}
+.srv-head{display:flex;align-items:center;gap:14px}.srv-head h2{margin:2px 0 0;font-size:1.5rem}.srv-head small{color:var(--muted);font-weight:600}
+.srv-dot{width:18px;height:18px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 7px var(--tone-soft);flex:none;margin-left:4px}
+.srv-status>p{margin:14px 0 18px;max-width:62ch}
+.srv-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.srv-fact{background:var(--soft);border-radius:14px;padding:12px 14px;min-width:0}.srv-fact small{display:block;color:var(--muted);font-size:.74rem;font-weight:600}.srv-fact strong{display:block;margin-top:3px;font-size:.9rem;overflow-wrap:anywhere}
+.srv-steps{margin:6px 0 20px;padding:0;list-style:none;counter-reset:srv;display:grid;gap:12px}
+.srv-steps li{counter-increment:srv;position:relative;padding:2px 0 0 44px;max-width:70ch}
+.srv-steps li:before{content:counter(srv);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--sun-soft);border:2px solid var(--gold);color:var(--ink);font-weight:750;display:grid;place-items:center;font-size:.85rem}
+.srv-steps code{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:.85em;overflow-wrap:anywhere}
+.srv-connect #finanConnect{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:var(--soft);border-radius:16px;padding:18px}
+.srv-connect #finanConnect>label:has(#profileLoginMode),.srv-connect #finanConnect>fieldset,.srv-connect #finanConnect>label:has([type=checkbox]),.srv-connect #finanConnect .srv-main{grid-column:1/-1}
+.srv-connect #finanConnect fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.srv-connect #finanConnect fieldset[hidden]{display:none}
+.srv-connect #finanConnect button{min-height:46px}
+.srv-connect #finanConnect .srv-main{font-weight:700;font-size:1rem;min-height:52px}
+.srv-connect #finanConnect .srv-danger{grid-column:1/-1;color:var(--out);border-color:var(--out-soft);background:var(--surface)}
+.srv-hint{font-weight:400;font-size:.76rem;color:var(--muted)}
+#finanStatus{margin:12px 2px 0;font-weight:600}
+.srv-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.srv-compare>div{background:var(--soft);border-radius:14px;padding:14px 16px}.srv-compare>div+div{background:var(--accent-soft)}.srv-compare h3{margin:0 0 6px}.srv-compare ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.srv-more{padding:0}.srv-more>summary{list-style:none;padding:18px 22px;display:flex;flex-direction:column;gap:3px;position:relative;padding-right:52px}.srv-more>summary::-webkit-details-marker{display:none}
+.srv-more>summary:after{content:'+';position:absolute;right:22px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700}
+.srv-more[open]>summary:after{content:'−'}.srv-more>summary small{color:var(--muted)}
+.srv-more[open]{padding-bottom:6px}.srv-more>*:not(summary){margin:0 22px 16px}.srv-more section.panel{border:0;box-shadow:none;padding:0;background:transparent}.srv-more section.panel>header{display:none}
+.srv-faq{border-top:1px solid var(--line);padding:12px 0}.srv-faq summary{font-weight:650}.srv-faq p{margin:8px 0 0;color:var(--muted)}
+@media(max-width:700px){.srv-facts{grid-template-columns:1fr 1fr}.srv-connect #finanConnect,.srv-connect #finanConnect fieldset,.srv-compare{grid-template-columns:1fr}.srv-connect #finanConnect{padding:14px}.srv-head h2{font-size:1.25rem}.srv-more>summary{padding:16px 52px 16px 16px}.srv-more>*:not(summary){margin:0 16px 14px}}
+.srv-page>*{margin-bottom:16px}
+@media(max-width:700px){.srv-more>summary:after{right:14px}}
+.srv-more section>h2:first-child,.srv-more section>header{display:none}.srv-more form button{align-self:end;min-height:46px;height:auto}
+
 </style>
 </head>
 <body>
@@ -1888,7 +1922,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.1.0";
+const VERSAO="6.2.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -4391,11 +4425,87 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  return {ids,sprite};
 });
 
+// Tela "Servidor e conexão" com linguagem simples: situação atual, passo a passo e opções avançadas recolhidas.
+(function(){
+ const U=FinanUI,n=U.node,el=id=>document.getElementById(id);
+ let last={state:'off',message:''};
+ const looks={
+  connected:['ok','Conectado','Seus dados estão sendo guardados também no servidor do seu celular (Termux).'],
+  connecting:['wait','Conectando…','Tentando falar com o servidor. Isso pode levar alguns segundos.'],
+  configured:['wait','Endereço salvo','Falta conectar: toque em Conectar servidor ou em Reconectar.'],
+  limited:['warn','Muitas tentativas','O servidor pediu uma pausa. Espere um minuto e tente de novo.'],
+  offline:['warn','Sem resposta do servidor','Confira se o Termux está aberto, se o túnel está ligado e se há internet.'],
+  expired:['warn','Acesso expirado','Por segurança, o acesso deste aparelho venceu. Conecte de novo com a chave inicial ou sua senha.'],
+  off:['off','Desconectado','Tudo continua funcionando neste aparelho. O servidor é opcional: serve para guardar cópias, usar o Drive e a inteligência.']
+ };
+ function stateNow(){if(!navigator.onLine)return 'offline';if(window.finanConnection?.hasSession)return last.state==='connecting'?'connecting':'connected';return looks[last.state]&&last.state!=='connected'?last.state:'off';}
+ function fact(label,value,id){return n('div',{class:'srv-fact'},[n('small',{text:label}),n('strong',{id,text:value})]);}
+ function paintStatus(){
+  const box=el('srvStatus');if(!box)return;const key=stateNow(),[tone,title,text]=looks[key],c=window.finanConnection||{};
+  box.dataset.tone=tone;el('srvTitle').textContent=title;el('srvText').textContent=text;
+  el('srvURL').textContent=c.url||el('finanServerURL')?.value||'Nenhum endereço salvo';
+  el('srvDevice').textContent=el('finanDeviceName')?.value||'Meu dispositivo';
+  el('srvKeep').textContent=c.hasSession?(el('finanRemember')?.checked?'Até 30 dias neste aparelho':'Até 8 horas ou até fechar a aba'):'—';
+  el('srvData').textContent=c.hasSession?'Neste aparelho e no servidor':'Só neste aparelho';
+ }
+ window.addEventListener('finan:connection',e=>{last=e.detail;paintStatus();});
+ for(const ev of ['online','offline'])window.addEventListener(ev,paintStatus);
+
+ function relabel(){
+  const form=el('finanConnect');if(!form||form.dataset.srv)return;form.dataset.srv='1';
+  const label=(input,text,hint)=>{const l=el(input)?.closest('label');if(!l)return;const t=[...l.childNodes].find(x=>x.nodeType===3);if(t)t.textContent=text;if(hint&&!l.querySelector('.srv-hint'))l.append(n('span',{class:'srv-hint',text:hint}));};
+  label('finanServerURL','Endereço do túnel','Aparece no Termux depois de "npm run tunnel:start". Começa com https://');
+  label('finanDeviceName','Nome deste aparelho','Ajuda a reconhecer o aparelho na lista de acessos. Ex.: Meu celular');
+  label('finanKey','Chave inicial','Só na primeira vez. Está no arquivo access.key do Termux. Não fica guardada.');
+  label('finanRemember','Manter este aparelho conectado (até 30 dias)');
+  const submit=form.querySelector('button:not([type])');if(submit){submit.textContent='Conectar servidor';submit.classList.add('primary','srv-main');}
+  const set=(id,text,cls)=>{const x=el(id);if(x){x.textContent=text;if(cls)x.classList.add(cls);}};
+  set('finanSaveURL','Só salvar o endereço');set('finanReconnect','Reconectar');set('finanLogout','Desconectar e tirar o acesso deste aparelho','srv-danger');
+  const mode=el('profileLoginMode');if(mode){const o=[...mode.options];const names={key:'Primeira vez (dono do servidor, com a chave inicial)',login:'Já tenho usuário e senha',invite:'Recebi um convite'};for(const x of o)if(names[x.value])x.textContent=names[x.value];}
+  for(const id of ['finanServerURL','finanDeviceName','finanRemember'])el(id)?.addEventListener('input',paintStatus);
+ }
+
+ window.finanServerPage=function(target,move,movePanel){
+  relabel();target.classList.add('srv-page');
+  const status=n('section',{class:'fx-card srv-status',id:'srvStatus','aria-live':'polite'},[
+   n('div',{class:'srv-head'},[n('span',{class:'srv-dot','aria-hidden':'true'}),n('div',{},[n('small',{text:'Situação agora'}),n('h2',{id:'srvTitle',text:'Desconectado'})])]),
+   n('p',{id:'srvText'}),
+   n('div',{class:'srv-facts'},[fact('Endereço do túnel','—','srvURL'),fact('Este aparelho','—','srvDevice'),fact('Fica conectado','—','srvKeep'),fact('Seus dados estão','—','srvData')])]);
+
+  const compare=U.card('Para que serve o servidor',[n('div',{class:'srv-compare'},[
+   n('div',{},[n('h3',{text:'Sem servidor'}),n('ul',{},['Lançar, ver resumo, orçamento e metas','Ler faturas da pasta ou de arquivos','Tudo fica salvo só neste aparelho'].map(t=>n('li',{text:t})))]),
+   n('div',{},[n('h3',{text:'Com servidor (Termux)'}),n('ul',{},['Cópia dos dados no seu celular, com backup','Google Drive e relatórios','Inteligência, Capi e Capibella respondendo','Usar no computador e no celular ao mesmo tempo'].map(t=>n('li',{text:t})))])])]);
+
+  const connect=n('section',{class:'fx-card srv-connect'},[n('h2',{text:'Como conectar'}),
+   n('ol',{class:'srv-steps'},[
+    n('li',{},[n('strong',{text:'Ligue o servidor no Termux. '}),'Abra o Termux no celular, entre na pasta do Capilux e rode ',n('code',{text:'bash scripts/termux.sh start'}),'.']),
+    n('li',{},[n('strong',{text:'Ligue o túnel. '}),'Em outra aba do Termux, rode ',n('code',{text:'npm run tunnel:start'}),' e depois ',n('code',{text:'npm run tunnel:status'}),' para ver o endereço.']),
+    n('li',{},[n('strong',{text:'Copie o endereço e preencha abaixo. '}),'O endereço muda sempre que o túnel reinicia; quando mudar, cole o novo e toque em Só salvar o endereço.']),
+    n('li',{},[n('strong',{text:'Toque em Conectar servidor. '}),'Na primeira vez use a chave inicial; depois, seu usuário e senha.'])])]);
+  target.append(status,connect);
+  move(el('finanConnect'),connect);move(el('finanStatus'),connect);
+  target.append(compare);
+
+  const more=(title,detail,fill)=>{const d=n('details',{class:'fx-card srv-more'},[n('summary',{},[n('strong',{text:title}),n('small',{text:detail})])]);target.append(d);fill(d);return d;};
+  more('Aparelhos com acesso','Veja quais aparelhos entram no servidor e tire o acesso de algum.',d=>movePanel('devicesRefresh',d));
+  more('Desempenho do servidor','Quantas tarefas ao mesmo tempo e de quanto em quanto tempo ler o Drive. Modo econômico poupa bateria.',d=>{movePanel('runtimeSettings',d);move(el('finanInfo'),d);move(el('completionStatus'),d);});
+  more('Leitura de planilhas (avançado)','Para bancos com colunas diferentes: diga em qual coluna estão data, descrição e valor.',d=>movePanel('mappingForm',d));
+  target.append(U.card('Dúvidas comuns',[
+   ...[['Aparece "Sem resposta do servidor"','O Termux pode ter sido fechado pelo Android, ou o túnel parou. Abra o Termux e rode de novo bash scripts/termux.sh start e npm run tunnel:start e confira o endereço.'],
+    ['O endereço mudou','É normal: o túnel gratuito troca de endereço quando reinicia. Cole o novo endereço e toque em Só salvar o endereço, depois em Reconectar.'],
+    ['Perdi o celular ou troquei de aparelho','Em outro aparelho conectado, abra Aparelhos com acesso e tire o acesso do aparelho perdido.'],
+    ['Meus dados saem do meu celular?','Não. O servidor roda no seu próprio celular. O túnel só cria um caminho seguro até ele; ninguém mais tem a chave.'],
+    ['Endereço fixo do aplicativo','https://raniere3000-tech.github.io/finan-as/ (no Termux, a porta local padrão é 8793).']]
+    .map(([q,a])=>n('details',{class:'srv-faq'},[n('summary',{text:q}),n('p',{text:a})]))]));
+  paintStatus();
+ };
+})();
+
 (function(){
  'use strict';
  const U=window.FinanUI,C=window.FinanCompanies,el=id=>document.getElementById(id),n=U.node,b=U.button,main=document.querySelector('main'),money=cents=>BRL.format(cents/100),cent=v=>Math.round((v||0)*100),session=()=>window.finanConnection.hasSession;
  const pages={},moves=[],originalGo=window.go,originalRender=window.render,oldNavigate=window.finanNavigate;let route=tab,latest=null,rendering=false;
- const specs={family:['Nossa Vida Financeira','Finanças individuais preservadas e decisões conjuntas autorizadas.','share'],world:['Mundo dos Capis','Seu cantinho para acompanhar uma jornada financeira tranquila.','home'],journey:['Sua jornada financeira','Conheça os Capis e personalize seu planejamento.','target'],financas:['Finanças','Tudo que movimenta sua vida, em um só lugar.','wallet'],transacoes:['Lançamentos','Cada movimento com sua origem e classificação.','repeat'],contas:['Contas e extratos','Acompanhe os movimentos importados das suas contas.','wallet'],metas:['Metas financeiras','Seus planos com prioridades e prazos claros.','target'],assinaturas:['Assinaturas e economia','Entenda o custo dos serviços que fazem parte da sua vida.','repeat'],parcelas:['Parcelas futuras','Compromissos conhecidos, mês a mês.','calendar'],previsoes:['Previsões financeiras','Separe compromissos confirmados de estimativas.','chart'],simuladores:['Simuladores','Explore cenários antes de tomar decisões.','chart'],pesquisa:['Pesquisa de preços','Ofertas observadas, fontes e datas de consulta.','search'],relatorios:['Relatórios','Transforme seus dados em informações para decidir.','file'],integracoes:['Integrações','Conecte os serviços que você escolher.','cloud'],servidor:['Servidor e conexão','Seu Termux e os dispositivos autorizados.','cloud'],seguranca:['Segurança e privacidade','Controle de acesso, cópias e recuperação.','shield'],personalizacao:['Do seu jeito','Aparência, Capi, empresas e preferências.','sun'],sistema:['Sobre o Capilux','Versão, atualizações e funcionamento offline.','settings']};
+ const specs={family:['Nossa Vida Financeira','Finanças individuais preservadas e decisões conjuntas autorizadas.','share'],world:['Mundo dos Capis','Seu cantinho para acompanhar uma jornada financeira tranquila.','home'],journey:['Sua jornada financeira','Conheça os Capis e personalize seu planejamento.','target'],financas:['Finanças','Tudo que movimenta sua vida, em um só lugar.','wallet'],transacoes:['Lançamentos','Cada movimento com sua origem e classificação.','repeat'],contas:['Contas e extratos','Acompanhe os movimentos importados das suas contas.','wallet'],metas:['Metas financeiras','Seus planos com prioridades e prazos claros.','target'],assinaturas:['Assinaturas e economia','Entenda o custo dos serviços que fazem parte da sua vida.','repeat'],parcelas:['Parcelas futuras','Compromissos conhecidos, mês a mês.','calendar'],previsoes:['Previsões financeiras','Separe compromissos confirmados de estimativas.','chart'],simuladores:['Simuladores','Explore cenários antes de tomar decisões.','chart'],pesquisa:['Pesquisa de preços','Ofertas observadas, fontes e datas de consulta.','search'],relatorios:['Relatórios','Transforme seus dados em informações para decidir.','file'],integracoes:['Integrações','Conecte os serviços que você escolher.','cloud'],servidor:['Servidor e conexão','Guarde uma cópia no seu celular (Termux) e use o Capilux em qualquer aparelho.','cloud'],seguranca:['Segurança e privacidade','Controle de acesso, cópias e recuperação.','shield'],personalizacao:['Do seu jeito','Aparência, Capi, empresas e preferências.','sun'],sistema:['Sobre o Capilux','Versão, atualizações e funcionamento offline.','settings']};
  for(const [id,[title,detail]]of Object.entries(specs)){const page=n('section',{id:'fx-'+id,class:'view fx-page',hidden:true});page.append(U.heading(title,detail),n('div',{id:'fx-body-'+id}));pages[id]=page;main.append(page);}
  const body=id=>el('fx-body-'+id);
  function move(node,target){if(!node||moves.some(m=>m.node===node))return;const marker=document.createComment('original position');node.before(marker);moves.push({node,marker});target.append(node);}
@@ -4493,7 +4603,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  async function downloadAnalysis(agent){if(!session()){navigate('servidor');return;}try{await window.finanDownload('analysis-report?agent='+agent+'&month='+selMonth+'&format='+(el('fxAnalysisFormat')?.value||'html'),'analise-'+agent+'.'+(el('fxAnalysisFormat')?.value||'html'));}catch(e){toast(e.message);}}
  function research(){const target=body('pesquisa');target.replaceChildren();target.append(U.card('Consultar ofertas públicas',[n('p',{text:'Somente o nome público do produto é enviado à pesquisa. Preços sempre exibem fonte e data.'}),b('Pesquisar produto',()=>runAgent(10),'primary')]));const marketAnalysis=latest?.jobs.filter(j=>j.agent===10&&j.status==='concluído').at(-1)?.output;if(marketAnalysis?.affordability)target.append(U.card('Capacidade financeira com os registros disponíveis',[n('p',{class:'fx-money',text:'Margem mensal histórica '+money(marketAnalysis.affordability.historicalMonthlyMargin)}),n('p',{text:marketAnalysis.affordability.coverage})]));const records=latest?.priceHistory||[],grid=n('div',{class:'fx-grid'});for(const p of records.slice(-30).reverse()){const offer=U.card(p.product,[U.brand(p.source,'Loja'),n('p',{class:'fx-money',text:money(p.cents)}),n('p',{text:p.source+' · consulta '+p.date})]);if(/^https:\/\/(?:[a-z0-9-]+\.)*mlstatic\.com\//i.test(p.image||'')){const image=n('img',{src:p.image,alt:p.product,loading:'lazy',referrerpolicy:'no-referrer',style:'width:100%;height:140px;object-fit:contain'});image.onerror=()=>image.remove();offer.prepend(image);}if(/^https:\/\//.test(p.url||''))offer.append(n('a',{href:p.url,target:'_blank',rel:'noopener noreferrer',text:'Consultar oferta na fonte'}));const history=records.filter(r=>r.product===p.product&&r.source===p.source).map(r=>({label:r.date.slice(0,10),value:r.cents}));if(history.length>1)offer.append(U.chart('Histórico de preços observados',history));offer.append(b('Comparar à vista e parcelado',()=>{navigate('simuladores');el('simulationKind').value='purchase';el('simulationKind').dispatchEvent(new Event('change'));}));grid.append(offer);}if(!records.length)grid.append(U.empty('Nenhuma oferta observada ainda','Pesquise ou registre um preço real, com fonte e data.'));target.append(grid);for(const id of ['priceWatchForm','manualOffer','priceCriteria','ownershipForm'])movePanel(id,target);connectionNote(target);}
  function settings(id){const target=body(id);target.replaceChildren();if(id==='integracoes'){target.append(n('div',{class:'fx-grid'},[['Google Drive','drive','Conecte os arquivos autorizados, com confirmação.'],['OpenAI','openai','IA opcional, desligada até sua autorização.'],['Google Gemini','gemini','Credenciais permanecem no cofre privado.'],['Cloudflare','cloudflare','Seu endereço de túnel, com autenticação por dispositivo.']].map(([name,key,detail])=>U.card(name,[U.brand(name),n('p',{text:detail}),b('Configurar '+name,()=>{if(key==='cloudflare'){navigate('servidor');return;}el(key==='drive'?'googleConnect':'aiProvider').scrollIntoView({block:'center'});})]))));const block=n('section',{class:'fx-card'});block.append(n('h2',{text:'Google Drive'}));move(el('googleConnect').parentElement,block);move(el('driveFiles'),block);target.append(block);movePanel('aiConfig',target);connectionNote(target);}
- if(id==='servidor'){target.append(U.card('Servidor privado · Termux',[n('p',{text:el('serverConnection').textContent}),n('p',{text:'Interface fixa: https://raniere3000-tech.github.io/finan-as/ · porta local padrão 8793.'}),n('p',{text:'Salvar o túnel não compartilha a chave original. As sessões são revogáveis e possuem expiração.'})]));move(el('finanConnect'),target);move(el('finanStatus'),target);move(el('completionStatus'),target);movePanel('runtimeSettings',target);movePanel('devicesRefresh',target);move(el('finanInfo'),target);movePanel('mappingForm',target);}
+ if(id==='servidor'){window.finanServerPage(target,move,movePanel);}
  if(id==='seguranca'){target.append(U.card('Seus dados sob controle',[n('p',{text:'Cofre criptografado existente preservado. Sessões de dispositivos usam chaves não exportáveis.'}),b('Gerenciar dispositivos',()=>navigate('servidor')),b('Configurar PIN local',()=>{navigate('dados');dAbrir(el('dPinPanel'));el('dPinPanel').scrollIntoView({block:'center'});}),b('Ocultar valores financeiros',()=>el('bEye').click()),b('Baixar backup criptografado',()=>session()?el('finanBackup').click():navigate('servidor'))]));movePanel('restoreForm',target);connectionNote(target);}
  if(id==='personalizacao'){const card=U.card('Aparência'),select=n('select',{id:'fxTheme','aria-label':'Tema do aplicativo'});for(const [value,label]of [['auto','Automático · seguir o aparelho'],['light','Claro'],['dark','Escuro']])select.append(n('option',{value,text:label}));select.onchange=()=>{localStorage.setItem('finan-theme',select.value);theme();};card.append(b('Personagens: nomes, recortes e presença',()=>window.finanJourneyUI.personalize(session()).catch(error=>toast(error.message))),n('label',{},['Tema',select]),b(localStorage.getItem('finan-hide-capi')==='1'?'Exibir Capi':'Ocultar Capi',()=>{localStorage.setItem('finan-hide-capi',localStorage.getItem('finan-hide-capi')==='1'?'0':'1');for(const img of document.querySelectorAll('#finanAssistant img,#cvConnect img,#fxChatAvatar'))img.hidden=localStorage.getItem('finan-hide-capi')==='1';settings(id);}),n('p',{text:'Personagens originais preservados. O Mundo dos Capis é opcional.'}));target.append(card);theme();companySettings(target);movePanel('notificationForm',target);}
  if(id==='sistema'){target.append(U.card('Capilux '+VERSAO,[n('p',{text:'Reformulação visual completa · componentes locais reutilizáveis.'}),n('p',{text:'As funções financeiras locais continuam disponíveis offline. Operações do cofre exigem conexão com o servidor.'}),n('p',{text:'Open Finance desativado · EstúdioClip preservado.'}),b('Verificar nova versão da interface',async()=>{if('serviceWorker'in navigator){const reg=await navigator.serviceWorker.getRegistration();await reg?.update();}if(confirm('Recarregar a interface? Seus dados salvos serão preservados.'))location.reload();}),b('Arquivos e recuperação JSON',()=>navigate('dados'))]));}}

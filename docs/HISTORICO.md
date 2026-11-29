@@ -72,3 +72,7 @@ Corrige EACCES em Android/Termux removendo hard links da trava de manutenção. 
 ## 6.1.0 — 2026-11-29
 
 Paleta revista a partir dos sprites ("tarde no capim"): verde-folha do moletom do Capi como cor principal, caramelo do pelo, amarelo da moeda e rosa da Capibella como cores de apoio. Os blocos verde-petróleo escuros (banner do Início, cartão de resultado, barra inferior do celular e botão do assistente) ficaram claros: banner como campo ensolarado, resultado em amarelo-moeda, receitas em verde-folha, despesas em rosa. Tema escuro aquecido no mesmo tom. Nova camada em `src/palette.css`, carregada por último no `build.py`. Contraste aprovado (`tests/contrast.cjs`) em 390px e 1280px nos dois temas.
+
+## 6.2.0 — 2026-11-29
+
+Tela **Servidor e conexão** refeita com linguagem simples (`src/server-ui.js`, estilos em `src/palette.css`): quadro "Situação agora" com cor (verde conectado, amarelo conectando, rosa com problema, cinza desconectado), endereço do túnel, nome do aparelho, por quanto tempo fica conectado e onde os dados estão; passo a passo numerado para ligar servidor e túnel no Termux; formulário de conexão com dicas em cada campo e botões em ordem de importância; comparação "sem servidor × com servidor"; aparelhos com acesso, desempenho e leitura de planilhas recolhidos; dúvidas comuns. Os IDs do formulário (`#finanConnect`, `#finanKey` etc.) foram mantidos.
