@@ -68,3 +68,7 @@ Em ordem de pedido:
 ## 5.0.1 — 2026-11-28
 
 Corrige EACCES em Android/Termux removendo hard links da trava de manutenção. Criação exclusiva wx, identificação PID/nascimento/token, recuperação conservadora e registro de servidor ativo impedem restauração simultânea. Backup online preservado. Túnel distingue servidor local indisponível. 227 testes backend aprovados, incluindo os 213 anteriores. Nenhuma migração de dados ou alteração de vault.key.
+
+## 6.1.0 — 2026-11-29
+
+Paleta revista a partir dos sprites ("tarde no capim"): verde-folha do moletom do Capi como cor principal, caramelo do pelo, amarelo da moeda e rosa da Capibella como cores de apoio. Os blocos verde-petróleo escuros (banner do Início, cartão de resultado, barra inferior do celular e botão do assistente) ficaram claros: banner como campo ensolarado, resultado em amarelo-moeda, receitas em verde-folha, despesas em rosa. Tema escuro aquecido no mesmo tom. Nova camada em `src/palette.css`, carregada por último no `build.py`. Contraste aprovado (`tests/contrast.cjs`) em 390px e 1280px nos dois temas.

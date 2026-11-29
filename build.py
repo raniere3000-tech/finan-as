@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 def build(data_path, out_path):
     rd = lambda p: open(os.path.join(ROOT, p), encoding="utf-8").read()
     tpl, app, pdf = rd("src/template.html"), rd("src/app.js"), rd("src/pdf-lines.js")
-    tpl = tpl.replace("</style>", rd("src/design.css") + "\n" + rd("src/journey.css") + "\n</style>", 1)
+    tpl = tpl.replace("</style>", rd("src/design.css") + "\n" + rd("src/journey.css") + "\n" + rd("src/palette.css") + "\n</style>", 1)
     data = json.load(open(data_path, encoding="utf-8"))
     data.setdefault("cards", {}); data.setdefault("seed", {"arquivos": [], "manuais": []})
     emb = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
