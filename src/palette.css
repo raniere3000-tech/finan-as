@@ -1,0 +1,73 @@
+/* Capilux 6.1 — paleta "tarde no capim", tirada dos próprios sprites:
+   moletom verde-folha (Capi), pelo caramelo, moeda amarela, laço rosa e mochila ameixa (Capibella).
+   Esta camada vem por último e substitui o verde-petróleo frio e os blocos escuros. */
+:root{color-scheme:light;
+ --bg:#F8F9F3;--surface:#FFFFFF;--ink:#26341F;--muted:#56634D;--line:#E2E7D6;--soft:#F0F4E6;
+ --accent:#2F7A3B;--accent-ink:#FFFFFF;--accent-soft:#E2F0D6;--emerald:#2F7A3B;--sage:#E2F0D6;
+ --in:#2A7136;--out:#B0345C;--out-soft:#FCE8EF;--info:#2B6497;--info-soft:#E6EFF8;
+ --caramel:#D9843A;--caramel-soft:#FCEEDC;--caramel-ink:#8A4A14;
+ --sun:#F4C430;--sun-soft:#FFF6D6;--gold:#E0A526;--gold-ink:#765210;
+ --pink:#EC7FA0;--pink-soft:#FDE8EF;--rose:#E58AA6;--rose-ink:#9A2F55;
+ --purple:#7A3A6A;--purple-soft:#F5E8F1;--warning:#7E4E07;--warning-soft:#FFF2D4;
+ --shadow:0 4px 18px #5A4A2A0D;
+ --nav:#FFFFFF;--nav-ink:#46533E;--nav-active:#E2F0D6;--nav-active-ink:#1F4F28;
+ --hero:radial-gradient(circle at 88% 22%,#FFF0B8 0,#FFF0B800 34%),linear-gradient(118deg,#E3F2D6 0%,#F4F7E6 48%,#FCEEDC 100%);
+ --hero-solid:#EEF5E1;--hero-ink:#26341F;--hero-sub:#4C5A43;--hero-line:#D5E5C4}
+:root[data-theme=dark]{color-scheme:dark;
+ --bg:#151912;--surface:#1E241A;--ink:#EEF2E4;--muted:#BAC3AC;--line:#39432F;--soft:#262E20;
+ --accent:#9BD487;--accent-ink:#14301A;--accent-soft:#2B4425;--emerald:#9BD487;--sage:#2B4425;
+ --in:#9BD487;--out:#FFAFC6;--out-soft:#4A2833;--info:#A9CFF4;--info-soft:#233A4E;
+ --caramel:#F0A867;--caramel-soft:#3E2D1C;--caramel-ink:#F6C08F;
+ --sun:#F4C430;--sun-soft:#3A3219;--gold:#F0C75E;--gold-ink:#F0C75E;
+ --pink:#F49BB6;--pink-soft:#4A2833;--rose:#F49BB6;--rose-ink:#F7B9CC;
+ --purple:#E3B5D6;--purple-soft:#3D2638;--warning:#FFDA85;--warning-soft:#3F341C;
+ --shadow:0 4px 18px #0003;
+ --nav:#1E241A;--nav-ink:#DDE5CF;--nav-active:#2B4425;--nav-active-ink:#F1FFE8;
+ --hero:radial-gradient(circle at 88% 22%,#5A4A1A 0,#5A4A1A00 36%),linear-gradient(118deg,#22361F 0%,#1E2A1A 50%,#3A2C1C 100%);
+ --hero-solid:#22301E;--hero-ink:#F2F6E8;--hero-sub:#CDD6BF;--hero-line:#3B4D33}
+
+/* Banner do início: campo ensolarado onde os personagens ficam, em vez do bloco verde-escuro. */
+.fx-hero,#fxDashboard>.fx-hero{background:var(--hero);background-color:var(--hero-solid);color:var(--hero-ink);border:1px solid var(--hero-line);box-shadow:none}
+.fx-hero h2{color:var(--hero-ink)}
+.fx-hero p,.fx-hero .fx-tag,.fx-hero .capilux-scope{color:var(--hero-sub)}
+.fx-hero .fx-tag{background:#FFFFFFB3;border:1px solid var(--hero-line)}
+:root[data-theme=dark] .fx-hero .fx-tag{background:#00000033}
+.fx-hero button{background:var(--accent);color:var(--accent-ink)}.fx-hero button:hover{background:var(--accent);filter:brightness(1.08)}
+.fx-hero .capilux-hero-actors img{filter:drop-shadow(0 5px 0 #5A4A2A1F)}
+
+/* Trio do mês com as cores dos personagens: moeda (resultado), folha (receitas), laço (despesas). */
+.capilux-balance{background:var(--sun-soft);color:var(--ink);border-color:#F0DFA4}
+.capilux-balance strong,.capilux-balance small,.capilux-balance span{color:var(--ink)}
+.capilux-balance small{color:var(--muted)}
+.capilux-balance:after{border-color:#F4C43033}
+:root[data-theme=dark] .capilux-balance{border-color:#5A4A1A}
+.capilux-summary>.fx-kpi:nth-child(2){background:var(--accent-soft);border-color:#CDE4BC}
+.capilux-summary>.fx-kpi:nth-child(3){background:var(--pink-soft);border-color:#F6CBDA}
+:root[data-theme=dark] .capilux-summary>.fx-kpi:nth-child(2){border-color:#3B5A32}
+:root[data-theme=dark] .capilux-summary>.fx-kpi:nth-child(3){border-color:#5E3443}
+
+/* Navegação clara no celular, com o botão + no verde do moletom do Capi. */
+#primaryNav{background:var(--nav);border-color:var(--line);box-shadow:0 -4px 18px #5A4A2A14}
+#primaryNav button,#primaryNav button.add{color:var(--nav-ink)}
+#primaryNav button[aria-current=page]{background:var(--nav-active);color:var(--nav-active-ink)}
+#primaryNav button.add .fx-icon{background:var(--accent);color:var(--accent-ink);box-shadow:0 4px 12px #2F7A3B40}
+nav.tabs .tab.add{background:var(--accent);color:var(--accent-ink)}
+
+/* Botão do assistente: cartão claro com borda caramelo, como o pelo dos personagens. */
+#finanAssistant{background:var(--surface);color:var(--ink);border:2px solid var(--caramel);box-shadow:0 5px 20px #8A4A1426}
+#finanAssistant:hover{background:var(--caramel-soft)}
+
+.fx-sidebrand{color:var(--accent)}
+.fx-bankcard{box-shadow:0 6px 15px #5A4A2A1A}
+.pinlock,.loading{background:#1E241AC4}
+#cover .glass{box-shadow:0 18px 70px #5A4A2A1A}
+
+/* Jornada e conversa: balões no verde do Capi e no rosa da Capibella. */
+.journey-primary,.journey-stage-welcome .journey-primary{background:var(--accent);background-image:none;color:var(--accent-ink);border:0}
+.journey-primary:hover{background:var(--accent);filter:brightness(1.08)}
+.journey-scene{background:radial-gradient(circle at 50% 0,var(--sun-soft) 0,transparent 55%),var(--bg)}
+.journey-actor[data-character=capibella] .journey-bubble{background:var(--pink-soft);border-color:var(--pink)}
+.journey-actor[data-character=capibella] .journey-bubble:after{border-color:var(--pink)}
+.journey-pillars button{background:var(--sun-soft)!important;color:var(--ink)!important;border:1px solid #F0DFA4!important}
+:root[data-theme=dark] .journey-pillars button{border-color:#5A4A1A!important}
+.journey-logomark{background:var(--accent);border-color:#5FA562}
