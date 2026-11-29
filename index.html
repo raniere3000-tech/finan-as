@@ -910,8 +910,13 @@ nav.tabs .tab.add{background:var(--accent);color:var(--accent-ink)}
 .ci-list li{background:var(--soft);border-radius:14px;padding:12px 14px;font-size:.95rem}.ci-list strong{color:var(--accent)}
 .ci-choices{display:grid;gap:10px;width:100%;max-width:420px}
 .ci-choice{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 16px;min-height:64px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
-.ci-choice:first-child{border:2px solid var(--accent);background:var(--accent-soft)}
+.ci-choice.on{border:2px solid var(--accent);background:var(--accent-soft)}
+.ci-art{display:flex;align-items:flex-end;justify-content:center;flex:none;min-width:58px}.ci-art img{width:52px;height:52px;object-fit:contain;image-rendering:pixelated;margin:0 -6px}.ci-art .fx-icon{width:30px;height:30px}
+.ci-main{width:100%;max-width:420px;min-height:54px;font-size:1.05rem;font-weight:700;border-radius:16px}
+.ci-later{display:grid;gap:8px;width:100%;max-width:420px;text-align:left}.ci-later>small{color:var(--muted);text-align:center}
+.ci-small{min-height:50px;padding:10px 14px}.ci-small .fx-icon{width:22px;height:22px}
 .ci-choice .fx-icon{width:26px;height:26px;color:var(--accent);flex:none}
+.ci-choice{transition:border-color .15s,background .15s}
 .ci-choice span{display:flex;flex-direction:column;gap:2px}.ci-choice small{color:var(--muted);font-size:.8rem}
 .ci-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;width:100%;max-width:420px;margin-top:6px}
 .ci-nav .ci-back{justify-self:start;border:0;background:none;color:var(--muted)}.ci-nav .ci-next{justify-self:end;min-width:128px;min-height:48px;font-weight:700}
@@ -934,6 +939,8 @@ nav.tabs .tab.add{background:var(--accent);color:var(--accent-ink)}
 .more-grid>.fx-linkcard{display:flex;flex-direction:row;align-items:center;gap:14px;padding:14px 16px;margin:0;min-height:72px}
 .more-grid>.fx-linkcard .fx-icon{width:24px;height:24px;flex:none;margin:0}
 .more-grid>.fx-linkcard span{display:flex;flex-direction:column;gap:2px;text-align:left}
+.ci-choice>.ci-art{flex-direction:row;align-items:flex-end;gap:0;min-width:96px}.ci-choice>.ci-art .fx-icon{margin-left:6px}
+.ci-choice>.ci-art{width:124px;min-width:124px;justify-content:center}
 
 </style>
 </head>
@@ -1961,7 +1968,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.3.0";
+const VERSAO="6.4.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -4708,7 +4715,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  const entry=b('Começar minha jornada com os Capis',()=>{stage='welcome';finanNavigate('journey');},'primary');entry.id='journeyStart';el('cvConnect').append(entry);const side=b('Minha jornada financeira',()=>finanNavigate('journey'));side.prepend(U.icon('target'));document.querySelector('nav.tabs .wrap').append(side);const mobile=b('Minha jornada e personagens',()=>finanNavigate('journey'));el('morePanel').append(mobile);
  const contextualMessages={resumo:'Vamos acompanhar seus registros no seu ritmo. Confira a cobertura dos extratos antes de decidir.',financas:'Escolha uma área para entender seus compromissos e planejar os próximos passos.',transacoes:'A descrição original é preservada. Você pode revisar a classificação sem perder o histórico.',contas:'Confira a data da última importação antes de avaliar saldos e pendências.',cartoes:'Compras parceladas comprometem os meses seguintes. Confira também as parcelas futuras.',orcamento:'O orçamento é um guia que você pode adaptar às suas necessidades.',invest:'Rentabilidade e risco exigem dados suficientes. Ausência de informação não significa retorno zero.',metas:'Cada objetivo tem seu próprio ritmo. Revise contribuições e prazos quando precisar.',assinaturas:'Vamos conferir o custo líquido e preservar os serviços que você considera importantes.',compartilhamentos:'Valores semelhantes não comprovam um pagamento. Confira o pagador e a destinação.',family:'Cada pessoa mantém seus dados privados. Aqui consultamos somente o que foi autorizado no grupo.',inteligencia:'Os agentes compartilham somente os conhecimentos autorizados e registram os resultados.',aprendizagem:'Você pode revisar, corrigir e revogar o que os agentes aprenderam.',pesquisa:'Compare preço total, fonte, data e capacidade de compra antes de escolher.',relatorios:'Confira o período e a cobertura dos dados antes de interpretar os resultados.',previsoes:'Valores previstos são estimativas. Compromissos e recebimentos confirmados aparecem separados.',parcelas:'Vamos acompanhar os compromissos que continuam e os que estão terminando.',analise:'Use os dados disponíveis para comparar períodos; confira se a cobertura é equivalente.'};
  window.finanCharacterPresence=function(route){for(const old of document.querySelectorAll('.capi-context'))old.remove();const prefs=names(),off=prefs.presence!=='contextual'||localStorage.getItem('finan-hide-capi')==='1',ids=['capi','capibella'].filter(id=>prefs.selected==='both'||prefs.selected===id),hero=document.querySelector('#fxDashboard .fx-hero');if(route==='resumo'&&hero){const host=hero.querySelector('.capilux-hero-actors')||hero;for(const old of hero.querySelectorAll('img'))old.remove();if(!off)for(const id of ids)host.append(n('img',{src:sprite(id,'saudacao'),alt:prefs[id],width:100,height:100,loading:'lazy'}));}if(off||!contextualMessages[route]||route==='resumo')return;const page=el('fx-body-'+route)?.closest('section')||el('v-'+route)||(['inteligencia','aprendizagem'].includes(route)?el('finanPanel'):null);if(!page||page.hidden)return;const card=n('aside',{class:'capi-context','aria-label':'Orientação de '+ids.map(id=>prefs[id]).join(' e ')}),chosen=ids[0];card.append(n('img',{src:sprite(chosen,'explicacao'),alt:prefs[chosen],width:56,height:56,loading:'lazy'}),n('div',{},[n('strong',{text:ids.map(id=>prefs[id]).join(' e ')}),n('p',{text:contextualMessages[route]})]),b('Conversar',()=>el('finanAssistant').click()));const head=page.querySelector('.fx-pagehead,header,h1,h2');if(head)head.after(card);else page.prepend(card);};
- window.finanRenderJourney=()=>{if(!state.journeyLocation&&finanOffline.privateMode&&finanConnection.hasSession&&!Object.keys(J.init(state).answers).length&&source==='local'){source='server';refresh().catch(error=>{source='local';paint();status(error.message);});}else if(source==='server'&&!remote&&finanConnection.hasSession){paint();refresh().catch(error=>{source='local';paint();status(error.message);});}else paint();};window.finanJourneyUI={refresh,command,get model(){return data();},async personalize(server=false){if(server){if(!finanConnection.hasSession)throw Error('Conecte seu perfil.');source='server';remote=await finanAPI('journey');}stage='characters';finanNavigate('journey');paint();},get source(){return source;}};window.addEventListener('finan:data-loaded',updateNames);window.addEventListener('finan:profile-loaded',()=>{source=state.journeyLocation||'local';remote=null;updateNames();if(location.hash==='#journey')window.finanRenderJourney();});updateNames();if(location.hash==='#journey')window.finanRenderJourney();window.finanCharacterPresence(location.hash.slice(1)||'resumo');
+ window.finanRenderJourney=()=>{if(!state.journeyLocation&&finanOffline.privateMode&&finanConnection.hasSession&&!Object.keys(J.init(state).answers).length&&source==='local'){source='server';refresh().catch(error=>{source='local';paint();status(error.message);});}else if(source==='server'&&!remote&&finanConnection.hasSession){paint();refresh().catch(error=>{source='local';paint();status(error.message);});}else paint();};window.finanJourneyUI={refresh,command,async begin(mode,{selected,ask}={}){const labels={individual:'Sou só eu',couple:'Somos um casal',family:'Família'};chosen=mode;let d=data();if(!d)return false;if(d.status==='not-started'){if(!await command({action:'start',mode}))return false;}else if(d.mode!==mode&&!await command({action:'answer',id:'perfil02',value:labels[mode]}))return false;if(selected&&data().characters.selected!==selected)await command({action:'characters',selected});if(ask){d=data();stage=d.status==='completed'?'summary':'questions';finanNavigate('journey');paint();}return true;},get model(){return data();},async personalize(server=false){if(server){if(!finanConnection.hasSession)throw Error('Conecte seu perfil.');source='server';remote=await finanAPI('journey');}stage='characters';finanNavigate('journey');paint();},get source(){return source;}};window.addEventListener('finan:data-loaded',updateNames);window.addEventListener('finan:profile-loaded',()=>{source=state.journeyLocation||'local';remote=null;updateNames();if(location.hash==='#journey')window.finanRenderJourney();});updateNames();if(location.hash==='#journey')window.finanRenderJourney();window.finanCharacterPresence(location.hash.slice(1)||'resumo');
 })();
 
 (function(){
@@ -4811,46 +4818,50 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
  if(finanExperience.route==='personalizacao')settings(target);finanConnection.ready.then(update);
 })();
 
-// Introdução curta e pulável (primeira visita). Uma ideia por tela, com os Capis, e no fim a escolha de como começar.
+// Introdução da primeira visita: para quem é (sozinho, casal, família), sexo para escolher os Capis,
+// saudação dos personagens escolhidos e convite para as perguntas da jornada. Curta e pulável.
 (function(){
- const U=FinanUI,n=U.node,el=id=>document.getElementById(id),KEY='capilux-intro-vista';
- const seen=()=>{try{return localStorage.getItem(KEY)==='1';}catch{return true;}};
- const mark=()=>{try{localStorage.setItem(KEY,'1');}catch{}};
+ const U=FinanUI,n=U.node,el=id=>document.getElementById(id),KEY='capilux-intro-vista',SEXO='capilux-sexo';
+ const get=k=>{try{return localStorage.getItem(k);}catch{return null;}},put=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
+ const seen=()=>get(KEY)==='1',mark=()=>put(KEY,'1');
  const nm=id=>state.journey?.characters?.[id]||(id==='capi'?'Capi':'Capibella');
  const sprite=(id,e)=>FinanCharacters.sprite(id,e,state.journey?.characters?.spriteStyle||'revised');
  const cover=el('cover'),glass=cover?.querySelector('.glass');if(!glass)return;
  const box=n('section',{id:'cvIntro','aria-roledescription':'introdução','aria-live':'polite'});glass.insertBefore(box,el('cvConnect'));
- let step=0;
- const slides=[
-  ()=>({who:[['capi','saudacao'],['capibella','alegria']],title:'Suas finanças, sem complicação',text:`Oi! Nós somos ${nm('capi')} e ${nm('capibella')}. O Capilux mostra para onde vai o seu dinheiro, quanto sobra no mês e onde dá para economizar.`}),
-  ()=>({who:[['capibella','explicacao']],title:'Seus dados ficam com você',text:'Tudo fica guardado neste aparelho. Nada vai para a internet, a não ser que você ligue o seu próprio servidor. Dá até para pôr um PIN.'}),
-  ()=>({who:[['capi','grafico']],title:'Como funciona',list:[['Anote','gastos e receitas no botão + Lançar.'],['Traga','as faturas do cartão (PDF, Excel ou CSV), se quiser.'],['Veja','no Início o resumo do mês e o método 50/30/20.']]}),
-  ()=>({who:[['capi','ideia'],['capibella','ideia']],title:'Como você quer começar?',choices:true})
+ let step=0,mode=state.journey?.mode||null,sexo=get(SEXO);
+ const MODES=[['individual','Só eu','Organizo minhas finanças sozinho ou sozinha.','person'],['couple','Nós dois','Somos um casal e dividimos as contas.','couple'],['family','Nossa família','Cuidamos das finanças da casa e dos filhos.','people']];
+ const SEXOS=[['m','Homem'],['f','Mulher'],['x','Prefiro não dizer']];
+ // Quem aparece: sozinho → o Capi do mesmo sexo (ou os dois); casal e família → os dois, quem fala primeiro é o do seu sexo.
+ function cast(){if(mode==='individual')return sexo==='m'?['capi']:sexo==='f'?['capibella']:['capi','capibella'];return sexo==='f'?['capibella','capi']:['capi','capibella'];}
+ const selected=()=>{const c=cast();return c.length===1?c[0]:'both';};
+ const pic=(id,e,size=120)=>n('img',{src:sprite(id,e),alt:nm(id),width:size,height:size,decoding:'async'});
+ function hello(){const c=cast();if(c.length===1){const id=c[0];return (id==='capi'?'Oi! Eu sou o ':'Oi! Eu sou a ')+nm(id)+' e vou acompanhar você.';}return mode==='individual'?`Oi! Nós somos ${nm('capi')} e ${nm('capibella')} e vamos acompanhar você.`:mode==='couple'?`Oi! Nós somos ${nm('capi')} e ${nm('capibella')}, um casal como vocês. Vamos organizar tudo juntos.`:`Oi! Nós somos ${nm('capi')} e ${nm('capibella')} e vamos ajudar a família inteira.`;}
+ const steps=[
+  ()=>({title:'Para quem é o Capilux?',text:'Assim a gente mostra os personagens certos para você.',options:MODES.map(([id,t,d,ico])=>({id,t,d,on:mode===id,art:id==='individual'?[U.icon(ico)]:[pic('capi','saudacao',52),pic('capibella','saudacao',52)].concat(id==='family'?[U.icon('people')]:[]),run:()=>{mode=id;go(1);}}))}),
+  ()=>({title:'Você é…',text:mode==='individual'?'Quem vai acompanhar você depende da sua resposta.':'Os dois personagens aparecem; quem fala primeiro com você depende da sua resposta.',options:SEXOS.map(([id,t])=>({id,t,on:sexo===id,art:[pic(id==='f'?'capibella':'capi',id==='x'?'neutro':'alegria',44)].concat(id==='x'?[pic('capibella','neutro',44)]:[]),run:()=>{sexo=id;put(SEXO,id);go(2);}}))}),
+  ()=>({who:cast().map((id,i)=>[id,i?'alegria':'saudacao']),title:hello(),text:'Seus dados ficam guardados neste aparelho. Nada vai para a internet, a não ser que você ligue o seu próprio servidor.',next:true}),
+  ()=>({who:cast().map(id=>[id,'pergunta']),title:'Vamos nos conhecer?',text:'São perguntas rápidas sobre você, sua renda e seus objetivos. Dá para pular qualquer uma e mudar depois.',final:true})
  ];
- const choices=[
-  ['add','Anotar um gasto agora','Leva menos de um minuto.',()=>{finish();finanNavigate('lancamentos');}],
-  ['file','Trazer minhas faturas','PDF, Excel ou CSV do cartão.',()=>{finish();el('cvConn')?.click();}],
-  ['heart','Conhecer os Capis','Algumas perguntas para montar seu plano.',()=>{finish();el('journeyStart')?.click();}],
-  ['home','Só dar uma olhada','Você pode voltar aqui em Mais.',()=>finish()]
- ];
+ const later=[['add','Anotar um gasto agora',()=>apply(false).then(()=>finanNavigate('lancamentos'))],['file','Trazer minhas faturas',()=>{const c=el('cvConn');apply(false);c?.click();}],['home','Responder depois e só olhar',()=>apply(false)]];
+ function go(i){step=i;paint();el('ciTitle')?.focus({preventScroll:true});}
  function paint(){
-  const s=slides[step](),last=step===slides.length-1;box.replaceChildren();
-  const actors=n('div',{class:'ci-actors'});for(const [id,e] of s.who)actors.append(n('img',{src:sprite(id,e),alt:nm(id),width:132,height:132,decoding:'async'}));
-  const title=n('h2',{id:'ciTitle',tabindex:'-1',text:s.title});box.append(actors,title);
-  if(s.text)box.append(n('p',{class:'ci-text',text:s.text}));
-  if(s.list)box.append(n('ul',{class:'ci-list'},s.list.map(([b,t])=>n('li',{},[n('strong',{text:b+' '}),t]))));
-  if(s.choices)box.append(n('div',{class:'ci-choices'},choices.map(([ico,t,d,run])=>n('button',{type:'button',class:'ci-choice',onclick:run},[U.icon(ico),n('span',{},[n('strong',{text:t}),n('small',{text:d})])]))));
-  const dots=n('div',{class:'ci-dots','aria-label':'Tela '+(step+1)+' de '+slides.length});slides.forEach((_,i)=>dots.append(n('i',{class:i===step?'on':''})));
-  const nav=n('div',{class:'ci-nav'},[step?U.button('Voltar',()=>{step--;paint();focus();},'ghost ci-back'):n('span'),dots,last?n('span'):U.button('Próximo',()=>{step++;paint();focus();},'primary ci-next')]);
-  box.append(nav);
+  const s=steps[step]();box.replaceChildren();
+  if(s.who)box.append(n('div',{class:'ci-actors'},s.who.map(([id,e])=>pic(id,e,s.who.length>1?118:140))));
+  box.append(n('h2',{id:'ciTitle',tabindex:'-1',text:s.title}));if(s.text)box.append(n('p',{class:'ci-text',text:s.text}));
+  if(s.options)box.append(n('div',{class:'ci-choices',role:'group','aria-label':s.title},s.options.map(o=>n('button',{type:'button',class:'ci-choice'+(o.on?' on':''),'aria-pressed':String(!!o.on),'data-value':o.id,onclick:o.run},[n('span',{class:'ci-art'},o.art),n('span',{},[n('strong',{text:o.t}),o.d?n('small',{text:o.d}):null])]))));
+  if(s.final){box.append(n('button',{type:'button',class:'primary ci-main',id:'ciAsk',text:'Responder as perguntas',onclick:()=>apply(true)}),n('div',{class:'ci-later'},[n('small',{text:'Ou, se preferir:'}),...later.map(([ico,t,run])=>n('button',{type:'button',class:'ci-choice ci-small',onclick:run},[U.icon(ico),n('span',{},[n('strong',{text:t})])]))]));}
+  const dots=n('div',{class:'ci-dots','aria-label':'Passo '+(step+1)+' de '+steps.length});steps.forEach((_,i)=>dots.append(n('i',{class:i===step?'on':''})));
+  box.append(n('div',{class:'ci-nav'},[step?U.button('Voltar',()=>go(step-1),'ghost ci-back'):n('span'),dots,s.next?U.button('Próximo',()=>go(step+1),'primary ci-next'):n('span')]));
  }
- function focus(){el('ciTitle')?.focus({preventScroll:true});}
- function finish(){mark();cover.classList.remove('intro');closeCover();window.updateCover?.();}
- function open(){step=0;cover.classList.add('intro');cover.classList.remove('out');cover.hidden=false;paint();updateCover();focus();}
+ async function apply(ask){
+  mark();cover.classList.remove('intro');closeCover();window.updateCover?.();
+  if(!mode)return;try{await window.finanJourneyUI?.begin(mode,{selected:selected(),ask});}catch(e){console.warn(e);}
+ }
+ function open(){step=0;mode=state.journey?.mode||mode;sexo=get(SEXO);cover.classList.add('intro');cover.classList.remove('out');cover.hidden=false;paint();updateCover();el('ciTitle')?.focus({preventScroll:true});}
  el('cvSkip')?.addEventListener('click',mark);el('cvGo')?.addEventListener('click',mark);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cover.classList.contains('intro'))mark();});
  window.capiluxIntro={open,seen};
- if(!seen()&&!cover.hidden){cover.classList.add('intro');paint();updateCover();}
+ if(!seen()&&!cover.hidden){mode=null;cover.classList.add('intro');paint();updateCover();}
 })();
 
 </script>

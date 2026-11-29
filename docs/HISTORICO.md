@@ -88,3 +88,7 @@ O app abre no tema claro (fundo branco) mesmo quando o celular está no modo esc
 ## 6.3.0 — 2026-11-29
 
 Introdução de 4 telas na primeira visita (o que é, privacidade, como funciona, como quer começar), curta e pulável, com os Capis. Quem volta vê "Entrar" como botão principal. "Mais" virou uma lista única com "Rever a introdução". Tirada a frase repetida no topo das telas e o aviso técnico do "Mais"; botão dos Capis menor no celular. Análise completa em `docs/ANALISE_UX.md`. O teste principal agora espera a introdução na primeira visita.
+
+## 6.4.0 — 2026-11-29
+
+A introdução começa pela pergunta "Para quem é o Capilux?" (Só eu, Nós dois, Nossa família) e depois "Você é…" (Homem, Mulher, Prefiro não dizer). Sozinho: homem vê o Capi, mulher vê a Capibella, "prefiro não dizer" vê os dois. Casal e família: os dois, e quem fala primeiro é o do mesmo sexo. Em seguida os personagens escolhidos se apresentam e "Vamos nos conhecer?" leva direto às perguntas da jornada (o modo já fica respondido). As escolhas vão para `state.journey` (modo e personagem); o sexo fica só no aparelho (`localStorage` `capilux-sexo`). `finanJourneyUI.begin(modo,{selected,ask})` liga a introdução à jornada.

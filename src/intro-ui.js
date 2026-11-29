@@ -1,41 +1,45 @@
-// Introdução curta e pulável (primeira visita). Uma ideia por tela, com os Capis, e no fim a escolha de como começar.
+// Introdução da primeira visita: para quem é (sozinho, casal, família), sexo para escolher os Capis,
+// saudação dos personagens escolhidos e convite para as perguntas da jornada. Curta e pulável.
 (function(){
- const U=FinanUI,n=U.node,el=id=>document.getElementById(id),KEY='capilux-intro-vista';
- const seen=()=>{try{return localStorage.getItem(KEY)==='1';}catch{return true;}};
- const mark=()=>{try{localStorage.setItem(KEY,'1');}catch{}};
+ const U=FinanUI,n=U.node,el=id=>document.getElementById(id),KEY='capilux-intro-vista',SEXO='capilux-sexo';
+ const get=k=>{try{return localStorage.getItem(k);}catch{return null;}},put=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};
+ const seen=()=>get(KEY)==='1',mark=()=>put(KEY,'1');
  const nm=id=>state.journey?.characters?.[id]||(id==='capi'?'Capi':'Capibella');
  const sprite=(id,e)=>FinanCharacters.sprite(id,e,state.journey?.characters?.spriteStyle||'revised');
  const cover=el('cover'),glass=cover?.querySelector('.glass');if(!glass)return;
  const box=n('section',{id:'cvIntro','aria-roledescription':'introdução','aria-live':'polite'});glass.insertBefore(box,el('cvConnect'));
- let step=0;
- const slides=[
-  ()=>({who:[['capi','saudacao'],['capibella','alegria']],title:'Suas finanças, sem complicação',text:`Oi! Nós somos ${nm('capi')} e ${nm('capibella')}. O Capilux mostra para onde vai o seu dinheiro, quanto sobra no mês e onde dá para economizar.`}),
-  ()=>({who:[['capibella','explicacao']],title:'Seus dados ficam com você',text:'Tudo fica guardado neste aparelho. Nada vai para a internet, a não ser que você ligue o seu próprio servidor. Dá até para pôr um PIN.'}),
-  ()=>({who:[['capi','grafico']],title:'Como funciona',list:[['Anote','gastos e receitas no botão + Lançar.'],['Traga','as faturas do cartão (PDF, Excel ou CSV), se quiser.'],['Veja','no Início o resumo do mês e o método 50/30/20.']]}),
-  ()=>({who:[['capi','ideia'],['capibella','ideia']],title:'Como você quer começar?',choices:true})
+ let step=0,mode=state.journey?.mode||null,sexo=get(SEXO);
+ const MODES=[['individual','Só eu','Organizo minhas finanças sozinho ou sozinha.','person'],['couple','Nós dois','Somos um casal e dividimos as contas.','couple'],['family','Nossa família','Cuidamos das finanças da casa e dos filhos.','people']];
+ const SEXOS=[['m','Homem'],['f','Mulher'],['x','Prefiro não dizer']];
+ // Quem aparece: sozinho → o Capi do mesmo sexo (ou os dois); casal e família → os dois, quem fala primeiro é o do seu sexo.
+ function cast(){if(mode==='individual')return sexo==='m'?['capi']:sexo==='f'?['capibella']:['capi','capibella'];return sexo==='f'?['capibella','capi']:['capi','capibella'];}
+ const selected=()=>{const c=cast();return c.length===1?c[0]:'both';};
+ const pic=(id,e,size=120)=>n('img',{src:sprite(id,e),alt:nm(id),width:size,height:size,decoding:'async'});
+ function hello(){const c=cast();if(c.length===1){const id=c[0];return (id==='capi'?'Oi! Eu sou o ':'Oi! Eu sou a ')+nm(id)+' e vou acompanhar você.';}return mode==='individual'?`Oi! Nós somos ${nm('capi')} e ${nm('capibella')} e vamos acompanhar você.`:mode==='couple'?`Oi! Nós somos ${nm('capi')} e ${nm('capibella')}, um casal como vocês. Vamos organizar tudo juntos.`:`Oi! Nós somos ${nm('capi')} e ${nm('capibella')} e vamos ajudar a família inteira.`;}
+ const steps=[
+  ()=>({title:'Para quem é o Capilux?',text:'Assim a gente mostra os personagens certos para você.',options:MODES.map(([id,t,d,ico])=>({id,t,d,on:mode===id,art:id==='individual'?[U.icon(ico)]:[pic('capi','saudacao',52),pic('capibella','saudacao',52)].concat(id==='family'?[U.icon('people')]:[]),run:()=>{mode=id;go(1);}}))}),
+  ()=>({title:'Você é…',text:mode==='individual'?'Quem vai acompanhar você depende da sua resposta.':'Os dois personagens aparecem; quem fala primeiro com você depende da sua resposta.',options:SEXOS.map(([id,t])=>({id,t,on:sexo===id,art:[pic(id==='f'?'capibella':'capi',id==='x'?'neutro':'alegria',44)].concat(id==='x'?[pic('capibella','neutro',44)]:[]),run:()=>{sexo=id;put(SEXO,id);go(2);}}))}),
+  ()=>({who:cast().map((id,i)=>[id,i?'alegria':'saudacao']),title:hello(),text:'Seus dados ficam guardados neste aparelho. Nada vai para a internet, a não ser que você ligue o seu próprio servidor.',next:true}),
+  ()=>({who:cast().map(id=>[id,'pergunta']),title:'Vamos nos conhecer?',text:'São perguntas rápidas sobre você, sua renda e seus objetivos. Dá para pular qualquer uma e mudar depois.',final:true})
  ];
- const choices=[
-  ['add','Anotar um gasto agora','Leva menos de um minuto.',()=>{finish();finanNavigate('lancamentos');}],
-  ['file','Trazer minhas faturas','PDF, Excel ou CSV do cartão.',()=>{finish();el('cvConn')?.click();}],
-  ['heart','Conhecer os Capis','Algumas perguntas para montar seu plano.',()=>{finish();el('journeyStart')?.click();}],
-  ['home','Só dar uma olhada','Você pode voltar aqui em Mais.',()=>finish()]
- ];
+ const later=[['add','Anotar um gasto agora',()=>apply(false).then(()=>finanNavigate('lancamentos'))],['file','Trazer minhas faturas',()=>{const c=el('cvConn');apply(false);c?.click();}],['home','Responder depois e só olhar',()=>apply(false)]];
+ function go(i){step=i;paint();el('ciTitle')?.focus({preventScroll:true});}
  function paint(){
-  const s=slides[step](),last=step===slides.length-1;box.replaceChildren();
-  const actors=n('div',{class:'ci-actors'});for(const [id,e] of s.who)actors.append(n('img',{src:sprite(id,e),alt:nm(id),width:132,height:132,decoding:'async'}));
-  const title=n('h2',{id:'ciTitle',tabindex:'-1',text:s.title});box.append(actors,title);
-  if(s.text)box.append(n('p',{class:'ci-text',text:s.text}));
-  if(s.list)box.append(n('ul',{class:'ci-list'},s.list.map(([b,t])=>n('li',{},[n('strong',{text:b+' '}),t]))));
-  if(s.choices)box.append(n('div',{class:'ci-choices'},choices.map(([ico,t,d,run])=>n('button',{type:'button',class:'ci-choice',onclick:run},[U.icon(ico),n('span',{},[n('strong',{text:t}),n('small',{text:d})])]))));
-  const dots=n('div',{class:'ci-dots','aria-label':'Tela '+(step+1)+' de '+slides.length});slides.forEach((_,i)=>dots.append(n('i',{class:i===step?'on':''})));
-  const nav=n('div',{class:'ci-nav'},[step?U.button('Voltar',()=>{step--;paint();focus();},'ghost ci-back'):n('span'),dots,last?n('span'):U.button('Próximo',()=>{step++;paint();focus();},'primary ci-next')]);
-  box.append(nav);
+  const s=steps[step]();box.replaceChildren();
+  if(s.who)box.append(n('div',{class:'ci-actors'},s.who.map(([id,e])=>pic(id,e,s.who.length>1?118:140))));
+  box.append(n('h2',{id:'ciTitle',tabindex:'-1',text:s.title}));if(s.text)box.append(n('p',{class:'ci-text',text:s.text}));
+  if(s.options)box.append(n('div',{class:'ci-choices',role:'group','aria-label':s.title},s.options.map(o=>n('button',{type:'button',class:'ci-choice'+(o.on?' on':''),'aria-pressed':String(!!o.on),'data-value':o.id,onclick:o.run},[n('span',{class:'ci-art'},o.art),n('span',{},[n('strong',{text:o.t}),o.d?n('small',{text:o.d}):null])]))));
+  if(s.final){box.append(n('button',{type:'button',class:'primary ci-main',id:'ciAsk',text:'Responder as perguntas',onclick:()=>apply(true)}),n('div',{class:'ci-later'},[n('small',{text:'Ou, se preferir:'}),...later.map(([ico,t,run])=>n('button',{type:'button',class:'ci-choice ci-small',onclick:run},[U.icon(ico),n('span',{},[n('strong',{text:t})])]))]));}
+  const dots=n('div',{class:'ci-dots','aria-label':'Passo '+(step+1)+' de '+steps.length});steps.forEach((_,i)=>dots.append(n('i',{class:i===step?'on':''})));
+  box.append(n('div',{class:'ci-nav'},[step?U.button('Voltar',()=>go(step-1),'ghost ci-back'):n('span'),dots,s.next?U.button('Próximo',()=>go(step+1),'primary ci-next'):n('span')]));
  }
- function focus(){el('ciTitle')?.focus({preventScroll:true});}
- function finish(){mark();cover.classList.remove('intro');closeCover();window.updateCover?.();}
- function open(){step=0;cover.classList.add('intro');cover.classList.remove('out');cover.hidden=false;paint();updateCover();focus();}
+ async function apply(ask){
+  mark();cover.classList.remove('intro');closeCover();window.updateCover?.();
+  if(!mode)return;try{await window.finanJourneyUI?.begin(mode,{selected:selected(),ask});}catch(e){console.warn(e);}
+ }
+ function open(){step=0;mode=state.journey?.mode||mode;sexo=get(SEXO);cover.classList.add('intro');cover.classList.remove('out');cover.hidden=false;paint();updateCover();el('ciTitle')?.focus({preventScroll:true});}
  el('cvSkip')?.addEventListener('click',mark);el('cvGo')?.addEventListener('click',mark);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cover.classList.contains('intro'))mark();});
  window.capiluxIntro={open,seen};
- if(!seen()&&!cover.hidden){cover.classList.add('intro');paint();updateCover();}
+ if(!seen()&&!cover.hidden){mode=null;cover.classList.add('intro');paint();updateCover();}
 })();

@@ -34,3 +34,7 @@ Data: 29/11/2026. Avaliação heurística (Nielsen), leis de UX e percurso de um
 2. **Volta rápida:** quem já viu a introdução encontra "Entrar" como botão principal.
 3. **Mais** reorganizado em uma lista só, com "Dados e cadastros" e "Rever a introdução".
 4. **Menos ruído** no topo das telas e no botão dos Capis.
+
+## Atualização 6.4
+
+A introdução passou a começar por **para quem é** (só eu, casal, família) e **você é…** (homem, mulher, prefiro não dizer), que definem quais Capis acompanham a pessoa. O último passo leva direto às perguntas da jornada, seguindo a recomendação de personalizar cedo e levar à primeira ação útil.
