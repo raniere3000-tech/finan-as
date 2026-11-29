@@ -1,34 +1,31 @@
-# Mundo Vivo dos Capis — implementação parcial, revisão em branch
+# Capilux 6.6.0 — Mundo Vivo implementado em branch
 
-Base: d94757452690fc53a2096b192a1c8a362032d2c8, Capilux 6.5.0. Branch: codex/capilux-mundo-vivo. Main preservada.
+Branch: codex/capilux-mundo-vivo. Base preservada: d94757452690fc53a2096b192a1c8a362032d2c8 (6.5.0). Main não foi alterada. PR #11 contém a implementação para revisão, sem publicação automática.
 
-## Implementado nesta etapa
-- Progresso versionado por cofre/estado, com XP inicial zero, histórico de concessões, fuso, limites e idempotência.
-- Check-in explícito (+5/dia), registro conferido (+2, até cinco/dia), conferência de pendências (+10/dia), educação inédita (+15, até uma/dia), revisão semanal em três confirmações (+25/semana).
-- Registro automático após transações do SQLite, mantendo gravação financeira e concessão de XP na mesma transação.
-- Upload financeiro não substitui progresso confiável do servidor.
-- Cliente local observa ações reais depois do build; dados de exemplo não geram XP.
-- Níveis e progresso visual, check-in na aba existente, revisão semanal e acesso aos lançamentos.
-- Motor de rotina, poses, caminhos em grade com obstáculos, escolha de personagem e interação por toque.
-- Renderizador preparado para os oito PNGs já produzidos, com desligamento, pausa ao sair, movimento reduzido e descarte de listeners.
-- Importador seguro do ZIP dos sprites ou do HTML interativo, sem modificar imagens.
-- index.html atualizado e montagem build.py ligada aos módulos novos.
-- Dez verificações focadas no domínio/rotina; workflow limitado a esses checks e ao build.
+## Entrega
 
-## Pendente — não declarar versão final
-O ambiente de execução/arquivos está indisponível. A implementação foi feita via integração GitHub.
-Node/build foram executados com sucesso no GitHub Actions (run 46318360193): onze testes focados, zero falhas, sintaxe e montagem aprovada. Código validado: 232abc786a2c498bef83b039e1628a65be686373. Falhas no processamento de XP preservam o progresso anterior e não bloqueiam a gravação financeira.
+- Oito PNGs aprovados importados do pacote deste chat: sete atlas, 112 quadros e um fundo diurno. Manifesto, hashes e pontos de apoio em assets/world-live/.
+- Capi, Capibella ou ambos, respeitando nomes e seleção existentes. Caminhada, olhar/piscar, sentar/levantar, regar, ler, descansar/cochilar, acenar e comemorar.
+- Árvores, arbustos, grama, flores, lagoa, folha e borboleta animados. Casa e interior com os assets aprovados e composição 2D leve.
+- Caminhos com obstáculos, reserva de destinos, travessia pela porta com fila e encontro dos personagens. Atividades variam por período do dia e pelas últimas escolhas.
+- Controles por toque e teclado; conversas locais por temas, carinho, convites para atividades, pausa e redução de movimento. Não há dependência de IA externa nem áudio automático.
+- Memória de posições por identidade/fonte, persistida no estado/cofre e guardada em checkpoints visuais. Troca de usuário descarta a sessão visual. A ausência não é simulada nem dá recompensas.
+- Temas de conversa são opcionais, desligados por padrão, limitados a 20 identificadores sem valores financeiros; revogação e exclusão efetivas. Reiniciar a rotina preserva XP, objetos e conquistas.
+- Check-in explícito +5 XP/dia; registros conferidos +2 (até cinco/dia); revisão de pendências +10/dia; lição inédita +15 (uma premiada/dia); revisão semanal em três confirmações +25/semana.
+- Ledger com limites e deduplicação, XP junto da transação SQLite, preservação do progresso contra upload adulterado. Falha de gamificação não bloqueia salvar dados financeiros.
+- Missão principal contextual com acesso às telas reais, barra de nível, celebração única e quatro recompensas de decoração liberadas nos níveis 2–5. Os níveis seguintes continuam acumulando XP; este catálogo inicial não promete novos itens indefinidamente.
+- Objetos, acessórios, metas individuais e metas conjuntas autorizadas anteriores preservados. Listas ficam recolhidas para destacar o cenário. Há modo de decoração por toque e alternativa de coluna/linha.
+- Cofre offline mantém interação temporária em cópia privada, sem enfileirar alterações persistentes. Progresso local e do cofre não se misturam automaticamente. Ações do navegador geram XP do cofre quando salvas nele pelo fluxo existente.
+- Build, HTML e PWA atualizados; recursos públicos dos sprites usam o cache existente após a primeira visita conectada ao mundo.
 
-Não foi possível transferir os PNGs privados do pacote para assets/world-live. O importador está pronto; o renderizador preserva o cenário anterior e informa a ausência dos sprites, sem fingir que o mundo animado está concluído.
+## Verificação
 
-A memória de posições da rotina é efêmera por identidade/fonte; não há ainda snapshot persistente no cofre. As recompensas de nível são apresentadas como marcos; o catálogo de decoração adicional por nível ainda precisa da integração final. Rotina não tem todas as variações por período nem animações de banco/vista traseira. A cena interna é preliminar. Não foi feita validação visual no aplicativo completo nem em Android/Termux.
+16 verificações focadas aprovadas em Node 24.22.3/Linux, incluindo API/SQLite com dados sintéticos, reinício, upload adulterado, revisão antiga, desligamento e preservação de memória. Sintaxe e build aprovados. Conferência manual no navegador do aplicativo completo, em largura de computador e iframe de 390 px: imagens carregadas, check-in, rega/leitura, navegação casa/jardim, conversas e escolha Capibella sozinha. Sem rolagem horizontal no quadro estreito. Nenhuma suíte completa de regressão foi executada.
 
-## Próxima ação exata
-1. Em ambiente com os arquivos disponíveis, importar CAPILUX_SPRITES_MUNDO_VIVO.zip (Library libfile_4cf1a9f337f48191a4df9b51a0aa368a):
-   python3 scripts/import-world-assets.py /caminho/CAPILUX_SPRITES_MUNDO_VIVO.zip
-2. Conferir os oito PNGs importados, registrar seu manifesto e commit na mesma branch.
-3. Executar node --test tests/world-live.cjs e python3 build.py. Conferir o workflow da PR.
-4. Concluir persistência de continuidade e catálogo de recompensas, e revisar visualmente caminhos, poses, cenário interno e interação no celular.
-5. Registrar resultados reais. Não executar suíte completa de regressão e não publicar na main sem autorização.
+## Limites reais
 
-AGENTS.md não foi encontrado na árvore auditada. Preservar demais módulos, tutorial 6.5.0, identidade e cofres.
+Não houve acesso ao aparelho Android/Termux do usuário: suspensão física, bateria e coexistência no telefone ainda precisam da conferência operacional após instalar a branch. O interior é uma composição 2D; não é um editor 3D. As poses de sentar são no chão; poses de banco, vista traseira e abraço não foram fornecidas e não são fingidas. As animações são estilizadas com poucos quadros, não interpolação de alta fluidez. Os troncos são registrados pela base, com pequenas variações ilustradas dos quadros.
+
+## Próximo passo
+
+Revisar a PR #11. Não executar git reset de dados nem recriar bancos/chaves. Publicar/mesclar na main somente quando o usuário autorizar. Seguir docs/MUNDO_VIVO_6_6.md para conferir a branch com dados de teste e depois realizar a validação operacional no aparelho. Os registros anteriores de bloqueio dos assets foram resolvidos: os PNGs agora fazem parte desta branch.

@@ -9,7 +9,8 @@ on:
       - 'server/capi-world.cjs'
       - 'server/store.cjs'
       - 'build.py'
-      - 'tests/world-live.cjs'
+      - 'tests/world-live*.cjs'
+      - 'assets/world-live/**'
       - '.github/workflows/world-live.yml'
 permissions:
   contents: read
@@ -23,7 +24,7 @@ jobs:
         with:
           node-version: '24'
       - name: Conferir apenas os comportamentos novos
-        run: node --test tests/world-live.cjs
+        run: node --test tests/world-live.cjs tests/world-live-api.cjs
       - name: Conferir a sintaxe dos arquivos alterados
         run: |
           node --check src/world-progress.js

@@ -20,3 +20,13 @@ Workflow da PR executa Node 24, somente tests/world-live.cjs, sintaxe e build co
 GitHub Actions — execução real concluída: run 46318216362, job 141519982189. Node 24: dez testes focados aprovados; sintaxe aprovada; python3 build.py aprovado e index.html idêntico ao resultado gerado. Nenhuma suíte completa de regressão foi executada. Isso valida o checkpoint 2bb6448791acb48520d0aec55f823393d0ee74bc; o próximo checkpoint acrescenta correção de fuso na primeira ativação e impede falhas de XP de bloquear gravações financeiras, com nova execução focada a conferir.
 
 Último código validado: 232abc786a2c498bef83b039e1628a65be686373. GitHub Actions run 46318360193 / job 141520442977: 11 testes, 11 aprovados, zero falhas; sintaxe aprovada; build produziu index.html de 903.781 bytes, sem divergência do arquivo versionado. Esta atualização de registro é documental e não pede repetição dos checks.
+
+## Conclusão da integração — 29/11/2026
+
+Ambiente de arquivos recuperado. Clone da branch existente; os oito PNGs foram importados do ZIP aprovado sem editar pixels, com hashes e metadados registrados. A integração dos assets deixou de ser pendência.
+
+Node 24.22.3/Linux: `node --test tests/world-live.cjs tests/world-live-api.cjs` — 16 testes aprovados, zero falhas (aproximadamente 0,5 s). O teste de API usa FINAN_HOME temporário e banco sintético: gravação financeira/XP, bloqueio de adulteração, deduplicação, snapshot, revisão antiga, upload preservando memória, reinício e desligamento. Nenhum dado real do usuário foi utilizado.
+
+Conferência no navegador pelo preview do aplicativo completo: imagens carregadas, check-in único de 5 XP, rega/leitura, conversa local, casa/jardim e seleção apenas da Capibella pelo fluxo existente de personalização. Conferência em computador e quadro com viewport de 390 px; largura útil e rolagem horizontal equivalentes (375/375 px com barra de rolagem). Pausa/retomada e descarte são cobertos pelo motor. A travessia de ambos pela porta é coberta por teste determinístico com fila de reserva.
+
+`python3 build.py`, compilação de sintaxe dos módulos e `git diff --check` aprovados. Não foi executada suíte completa de regressão. Não foi feita validação física de bateria, suspensão ou instalação no Android/Termux do usuário.

@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "assets": {
+    "capi_movimento": {
+      "file": "capi_movimento.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "acc5fcf49335c278c2e84142d14dc7898aa17d3bf598f4b3a30a9f32fe6b8a67"
+    },
+    "capibella_movimento": {
+      "file": "capibella_movimento.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "e32e337eb4c8667ffa2065da60ad5cde50bb8a3ef9c06bd0570d02575496cdc9"
+    },
+    "capi_atividades": {
+      "file": "capi_atividades.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "619803a27bd12769290b034dbca5b2000942484dc715d6b1816785982d436c65"
+    },
+    "capibella_atividades": {
+      "file": "capibella_atividades.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "67b77247498efa1d81278003909346ae42c0cdb64f4121c65b6434b90f3ab987"
+    },
+    "arvores_vento": {
+      "file": "arvores_vento.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "1ea75f7b6a293de632bbc55b7558605a13dc55b2a0240076a6c7b11262afe3ae"
+    },
+    "jardim_detalhes": {
+      "file": "jardim_detalhes.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "667786b98f2776768c666b20a5e361fdb15ff432549d5b5718b76613d1fb038e"
+    },
+    "agua_casa_luz": {
+      "file": "agua_casa_luz.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "0ed6ed2f3b0a601816af638f58b460676a8bb1ff0e1016e8dd04e97dc505047a"
+    },
+    "jardim_fundo_dia": {
+      "file": "jardim_fundo_dia.png",
+      "width": 1536,
+      "height": 1024,
+      "sha256": "59128323433104226bcecbe44bec373d4e8add245ac8c67482e7338aedc990bc"
+    }
+  }
+}
