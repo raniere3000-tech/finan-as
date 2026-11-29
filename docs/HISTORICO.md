@@ -80,3 +80,7 @@ Tela **Servidor e conexão** refeita com linguagem simples (`src/server-ui.js`, 
 ## 6.2.1 — 2026-11-29
 
 Fundo do aplicativo branco (#FFFFFF) no tema claro, a pedido do usuário. Barra do navegador e tela de abertura do app instalado também brancas. Tema escuro sem mudança.
+
+## 6.2.2 — 2026-11-29
+
+O app abre no tema claro (fundo branco) mesmo quando o celular está no modo escuro. Antes o padrão era "Automático" e seguia o aparelho. Quem quiser pode escolher Escuro ou Automático em Personalização; o seletor agora mostra a escolha atual.
