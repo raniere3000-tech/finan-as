@@ -1,13 +1,17 @@
 # Checklist Mundo Vivo
-
-- [x] Auditar main, versão, instruções e módulos existentes.
-- [x] Isolar implementação em branch a partir do HEAD auditado.
-- [ ] Modelo versionado de XP, eventos e prevenção de duplicações.
-- [ ] Integrar registros e conferências às ações financeiras reais.
-- [ ] Check-in, níveis, educação e revisão semanal.
-- [ ] Missões, recompensas e celebrações.
-- [ ] Mundo animado, caminhos e interações.
-- [ ] Integrar os 112 quadros e o fundo fornecidos.
-- [ ] Memória, desligamento, offline e identidades.
-- [ ] Build e verificações pontuais.
-- [ ] Documentar entrega e limites de validação.
+- [x] Auditoria do HEAD e preservação da versão 6.5.0.
+- [x] Branch e registros persistentes.
+- [x] Modelo de XP, eventos, limites e prevenção de duplicações.
+- [x] Integração às gravações financeiras e observação local.
+- [x] Check-in, níveis, educação e revisão semanal.
+- [x] Interface de progresso na aba existente.
+- [x] Motor de caminhos/rotina e comandos por toque.
+- [x] Renderizador e importador dos assets.
+- [ ] Transferir e integrar os PNGs aprovados no Git.
+- [ ] Finalizar recompensas de decoração por nível e missões contextuais completas.
+- [ ] Persistir snapshot de continuidade no cofre.
+- [ ] Revisar rotinas por horário, cena interna e polimento visual.
+- [x] Executar verificações lógicas pontuais no runtime JavaScript disponível.
+- [ ] Confirmar Node/build no GitHub Actions.
+- [ ] Conferir comportamento real no navegador e no Android.
+- [ ] Entrega final. Não publicar na main nesta etapa.

@@ -399,6 +399,7 @@ function howTag(i){
 
 function render(){
   applyTabs(); build();
+  window.finanWorldObserve?.();
   const ms=monthsAll();
   if(selMonth===null){ const real=ITEMS.filter(i=>!i.ign&&i.kind==="cartao").map(i=>i.m); const now=new Date(); selMonth= real.length? Math.max(...real) : now.getFullYear()*12+now.getMonth(); }
   $("mCur").textContent=fmtMLong(selMonth);

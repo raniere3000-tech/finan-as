@@ -64,6 +64,7 @@ function openStore(initial, {profileId="owner",restoreValidator=null,databasePat
     try {
       const value = read();
       const result = fn(value);
+      if(value.state?.journey?.world?.enabled)require('./capi-world.cjs').observe(value);
       put.run(seal(value));
       db.exec("COMMIT");
       return result;

@@ -1,0 +1,39 @@
+name: Mundo Vivo - verificações pontuais
+on:
+  pull_request:
+    paths:
+      - 'src/world-*.js'
+      - 'src/capi-world.js'
+      - 'src/world-live.css'
+      - 'src/app.js'
+      - 'server/capi-world.cjs'
+      - 'server/store.cjs'
+      - 'build.py'
+      - 'tests/world-live.cjs'
+      - '.github/workflows/world-live.yml'
+permissions:
+  contents: read
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Conferir apenas os comportamentos novos
+        run: node --test tests/world-live.cjs
+      - name: Conferir a sintaxe dos arquivos alterados
+        run: |
+          node --check src/world-progress.js
+          node --check src/world-routine.js
+          node --check src/world-live.js
+          node --check src/world-ui.js
+          node --check src/capi-world.js
+          node --check server/capi-world.cjs
+          node --check server/store.cjs
+      - name: Conferir montagem do HTML
+        run: |
+          python3 build.py
+          git diff --exit-code -- index.html

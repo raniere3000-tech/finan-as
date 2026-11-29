@@ -1,0 +1,38 @@
+(function(){
+ 'use strict';
+ const U=FinanUI,n=U.node,b=U.button,R=FinanWorldRoutine;
+ const assets={capi_movimento:'capi_movimento.png',capibella_movimento:'capibella_movimento.png',capi_atividades:'capi_atividades.png',capibella_atividades:'capibella_atividades.png',arvores_vento:'arvores_vento.png',jardim_detalhes:'jardim_detalhes.png',agua_casa_luz:'agua_casa_luz.png',background:'jardim_fundo_dia.png'};
+ let imagesPromise=null;const memories=new Map();
+ function images(){return imagesPromise??=Promise.all(Object.entries(assets).map(([key,file])=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve([key,im]);im.onerror=()=>reject(Error('Sprites do Mundo Vivo ainda não importados.'));im.src='assets/world-live/'+file;}))).then(rows=>Object.fromEntries(rows)).catch(e=>{imagesPromise=null;throw e;});}
+ function mount(fallback,{world,room='outside',source='local',onPreference=()=>{}}={}){
+  const wrap=n('section',{class:'wl-stage','aria-label':'Mundo Vivo dos Capis'}),canvas=n('canvas',{width:1000,height:800,role:'img','aria-label':'Cenário animado. Use os controles para selecionar e interagir com os personagens.'}),tools=n('div',{class:'wl-tools'}),status=n('p',{role:'status',class:'wl-status'}),speech=n('p',{class:'wl-speech'});fallback.before(wrap);wrap.append(canvas,speech,tools,status);
+  const engine=new R.Engine({onChange:a=>{if(a.id===selected)status.textContent=names[a.id]+' · '+a.action;}}),names={capi:world.characters.capi,capibella:world.characters.capibella},principal=window.finanConnection?.principal;
+  const memoryKey=source+':'+(principal?.serverId||'local')+':'+(principal?.userId||'local');const restored=memories.get(memoryKey);if(restored)for(const [id,a]of Object.entries(engine.characters))if(restored[id]){a.x=restored[id].x;a.y=restored[id].y;}
+  engine.room=room;engine.selected=world.characters.presence==='off'?'none':world.characters.selected;engine.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches||world.live?.motion===false;
+  engine.blocked=(world.placements||[]).filter(p=>p.room===room).map(p=>({x:p.x,y:p.y}));
+  let selected=engine.visible()[0]?.id||'capi',disposed=false,im=null,raf=null,last=null,bubbleUntil=0;
+  const label=n('span',{class:'wl-selected',text:names[selected]}),pause=b('Pausar',()=>{engine.paused=!engine.paused;pause.textContent=engine.paused?'Retomar':'Pausar';last=null;if(!engine.paused)queue();}),select=n('select',{'aria-label':'Personagem para interagir'});
+  for(const a of engine.visible())select.append(n('option',{value:a.id,text:names[a.id]}));select.value=selected;select.onchange=()=>{selected=select.value;label.textContent=names[selected];};tools.append(select,pause,label);
+  const controls=n('div',{class:'wl-actions'});for(const [kind,text]of [['wave','Cumprimentar'],['idle','Fazer carinho'],['water','Regar'],['read','Ler'],['rest','Descansar'],['walk','Passear'],['together','Encontro']]){
+   const button=b(text,()=>{const ok=engine.command(selected,kind);speech.textContent=ok?({wave:'Que bom te ver por aqui!',idle:'Um carinho e um momento de calma.',water:'Vou cuidar das flores.',read:'Uma boa leitura combina com este cantinho.',rest:'Vou descansar um pouquinho.',walk:'Vamos passear!',together:'Vamos nos encontrar no jardim.'}[kind]):'Escolha um lugar livre ou deixe os dois personagens visíveis.';bubbleUntil=engine.time+6000;if(engine.paused){engine.paused=false;pause.textContent='Pausar';}queue();});controls.append(button);
+  }wrap.append(controls);
+  const motion=n('input',{type:'checkbox',checked:!engine.reduced,onchange:()=>onPreference({motion:motion.checked})});wrap.append(n('label',{},[motion,' Movimentos dos personagens']));
+  function frame(key,index,x,y,size){const image=im[key];if(!image)return;const c=index%4,r=Math.floor(index/4),x0=Math.round(c*image.width/4),y0=Math.round(r*image.height/4),x1=Math.round((c+1)*image.width/4),y1=Math.round((r+1)*image.height/4);ctx.drawImage(image,x0,y0,x1-x0,y1-y0,x-size/2,y-size,size,size);}
+  const ctx=canvas.getContext('2d');function env(name,row,x,y,size,phase=0){const windy=world.live?.wind!==false&&!engine.reduced,index=windy?[0,1,2,3,2,1][Math.floor((engine.time+phase)/600)%6]:0;frame(name,row*4+index,x,y,size);}
+  function render(){if(!im||disposed)return;ctx.clearRect(0,0,1000,800);if(room==='outside'){ctx.drawImage(im.background,0,0,1000,800);env('arvores_vento',1,90,330,280);env('arvores_vento',2,870,410,370,900);frame('agua_casa_luz',8,300,360,290);env('arvores_vento',3,440,390,140,500);env('jardim_detalhes',1,620,700,150);env('jardim_detalhes',0,55,790,130,400);frame('agua_casa_luz',Math.floor(engine.time/350)%8,825,790,270);}else{ctx.fillStyle='#eadbc0';ctx.fillRect(0,0,1000,800);ctx.fillStyle='#b8885a';ctx.fillRect(0,360,1000,440);frame('agua_casa_luz',12+Math.floor(engine.time/1000)%4,500,290,180);}
+   for(const p of world.placements||[]){if(p.room!==room)continue;const item=world.catalog.find(i=>i.id===p.id),x=60+p.x*95,y=420+p.y*65;if(item?.shape==='plant')frame('arvores_vento',0,x,y,110);else if(item?.shape==='pond')frame('agua_casa_luz',Math.floor(engine.time/350)%8,x,y,130);else{ctx.font='46px system-ui';ctx.textAlign='center';ctx.fillText(({chair:'🪑',table:'🪵',books:'📚',lamp:'💡',bench:'🪑',kite:'🪁'})[item?.shape]||'🌿',x,y);}}
+   const list=engine.visible().sort((a,b)=>a.y-b.y);for(const a of list){const f=engine.frame(a),x=60+a.x*95,y=420+a.y*65;ctx.save();ctx.translate(x,y);if(a.left)ctx.scale(-1,1);frame(a.id+'_'+f.atlas,f.index,0,0,180);ctx.restore();ctx.fillStyle='#134e4a';ctx.font='600 21px system-ui';ctx.textAlign='center';ctx.fillText(names[a.id],x,y+22);}
+   if(world.style!=='meadow'){ctx.fillStyle=world.style==='night'?'#09234977':'#d5803429';ctx.fillRect(0,0,1000,800);}
+   if(engine.time>bubbleUntil)speech.textContent='';
+  }
+  function visible(){return !disposed&&!document.hidden&&location.hash==='#world'&&wrap.isConnected;}
+  function queue(){if(raf===null&&visible()&&!engine.paused)raf=requestAnimationFrame(tick);}
+  function tick(now){raf=null;if(!visible()){last=null;return;}if(last!==null)engine.tick(now-last);last=now;render();queue();}
+  canvas.onclick=event=>{if(!im)return;const rect=canvas.getBoundingClientRect(),px=(event.clientX-rect.left)*1000/rect.width,py=(event.clientY-rect.top)*800/rect.height;const hit=engine.visible().find(a=>Math.abs(px-(60+a.x*95))<75&&py<420+a.y*65&&py>250+a.y*65);if(hit){selected=hit.id;select.value=selected;label.textContent=names[selected];engine.command(selected,'wave');speech.textContent='Olá! Escolha uma atividade para '+names[selected]+'.';bubbleUntil=engine.time+6000;}else if(py>=390)engine.command(selected,'call',{x:Math.max(0,Math.min(9,Math.round((px-60)/95))),y:Math.max(0,Math.min(5,Math.round((py-420)/65)))});};
+  function visibility(){last=null;if(!visible()&&raf!==null){cancelAnimationFrame(raf);raf=null;}else queue();}
+  document.addEventListener('visibilitychange',visibility);window.addEventListener('hashchange',visibility);
+  images().then(value=>{if(disposed)return;im=value;fallback.hidden=true;wrap.classList.add('ready');status.textContent='Toque no personagem ou em um espaço livre para interagir.';render();queue();}).catch(e=>{if(disposed)return;canvas.hidden=true;controls.hidden=true;status.textContent=e.message+' O cenário anterior foi preservado.';});
+  return ()=>{disposed=true;if(raf!==null)cancelAnimationFrame(raf);memories.set(memoryKey,Object.fromEntries(Object.entries(engine.characters).map(([id,a])=>[id,{x:a.x,y:a.y}])));engine.dispose();document.removeEventListener('visibilitychange',visibility);window.removeEventListener('hashchange',visibility);};
+ }
+ window.FinanWorldLive={mount,clear:()=>memories.clear()};
+})();
