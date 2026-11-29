@@ -2,7 +2,7 @@
    moletom verde-folha (Capi), pelo caramelo, moeda amarela, laço rosa e mochila ameixa (Capibella).
    Esta camada vem por último e substitui o verde-petróleo frio e os blocos escuros. */
 :root{color-scheme:light;
- --bg:#F8F9F3;--surface:#FFFFFF;--ink:#26341F;--muted:#56634D;--line:#E2E7D6;--soft:#F0F4E6;
+ --bg:#FFFFFF;--surface:#FFFFFF;--ink:#26341F;--muted:#56634D;--line:#E2E7D6;--soft:#F0F4E6;
  --accent:#2F7A3B;--accent-ink:#FFFFFF;--accent-soft:#E2F0D6;--emerald:#2F7A3B;--sage:#E2F0D6;
  --in:#2A7136;--out:#B0345C;--out-soft:#FCE8EF;--info:#2B6497;--info-soft:#E6EFF8;
  --caramel:#D9843A;--caramel-soft:#FCEEDC;--caramel-ink:#8A4A14;

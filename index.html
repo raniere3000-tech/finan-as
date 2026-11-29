@@ -6,7 +6,7 @@
 <meta name="description" content="Capilux: inteligência que ilumina seu futuro. Finanças, metas e investimentos com privacidade.">
 <title>Capilux</title>
 <link rel="manifest" href="app/manifest.webmanifest">
-<meta name="theme-color" content="#F8F9F3">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="app/icons/couple-32.png" type="image/png">
 <link rel="apple-touch-icon" href="app/icons/couple-180.png">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -792,7 +792,7 @@ img[src$="/capibella/explicacao.png"],img[src$="/capibella/calendario.png"],img[
    moletom verde-folha (Capi), pelo caramelo, moeda amarela, laço rosa e mochila ameixa (Capibella).
    Esta camada vem por último e substitui o verde-petróleo frio e os blocos escuros. */
 :root{color-scheme:light;
- --bg:#F8F9F3;--surface:#FFFFFF;--ink:#26341F;--muted:#56634D;--line:#E2E7D6;--soft:#F0F4E6;
+ --bg:#FFFFFF;--surface:#FFFFFF;--ink:#26341F;--muted:#56634D;--line:#E2E7D6;--soft:#F0F4E6;
  --accent:#2F7A3B;--accent-ink:#FFFFFF;--accent-soft:#E2F0D6;--emerald:#2F7A3B;--sage:#E2F0D6;
  --in:#2A7136;--out:#B0345C;--out-soft:#FCE8EF;--info:#2B6497;--info-soft:#E6EFF8;
  --caramel:#D9843A;--caramel-soft:#FCEEDC;--caramel-ink:#8A4A14;
@@ -1922,7 +1922,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.2.0";
+const VERSAO="6.2.1";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;

@@ -76,3 +76,7 @@ Paleta revista a partir dos sprites ("tarde no capim"): verde-folha do moletom d
 ## 6.2.0 — 2026-11-29
 
 Tela **Servidor e conexão** refeita com linguagem simples (`src/server-ui.js`, estilos em `src/palette.css`): quadro "Situação agora" com cor (verde conectado, amarelo conectando, rosa com problema, cinza desconectado), endereço do túnel, nome do aparelho, por quanto tempo fica conectado e onde os dados estão; passo a passo numerado para ligar servidor e túnel no Termux; formulário de conexão com dicas em cada campo e botões em ordem de importância; comparação "sem servidor × com servidor"; aparelhos com acesso, desempenho e leitura de planilhas recolhidos; dúvidas comuns. Os IDs do formulário (`#finanConnect`, `#finanKey` etc.) foram mantidos.
+
+## 6.2.1 — 2026-11-29
+
+Fundo do aplicativo branco (#FFFFFF) no tema claro, a pedido do usuário. Barra do navegador e tela de abertura do app instalado também brancas. Tema escuro sem mudança.
