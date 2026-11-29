@@ -17,7 +17,7 @@ Base: d94757452690fc53a2096b192a1c8a362032d2c8, Capilux 6.5.0. Branch: codex/cap
 
 ## Pendente — não declarar versão final
 O ambiente de execução/arquivos está indisponível. A implementação foi feita via integração GitHub.
-Node/build foram executados com sucesso no GitHub Actions (run 46318216362): dez testes focados, sintaxe e montagem aprovada. Falhas no processamento de XP preservam o progresso anterior e não bloqueiam a gravação financeira.
+Node/build foram executados com sucesso no GitHub Actions (run 46318360193): onze testes focados, zero falhas, sintaxe e montagem aprovada. Código validado: 232abc786a2c498bef83b039e1628a65be686373. Falhas no processamento de XP preservam o progresso anterior e não bloqueiam a gravação financeira.
 
 Não foi possível transferir os PNGs privados do pacote para assets/world-live. O importador está pronto; o renderizador preserva o cenário anterior e informa a ausência dos sprites, sem fingir que o mundo animado está concluído.
 
