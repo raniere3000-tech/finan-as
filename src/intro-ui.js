@@ -22,7 +22,7 @@
   ()=>({who:cast().map((id,i)=>[id,i?'alegria':'saudacao']),title:hello(),text:'Seus dados ficam guardados neste aparelho. Nada vai para a internet, a não ser que você ligue o seu próprio servidor.',next:true}),
   ()=>({who:cast().map(id=>[id,'pergunta']),title:'Vamos nos conhecer?',text:'São perguntas rápidas sobre você, sua renda e seus objetivos. Dá para pular qualquer uma e mudar depois.',final:true})
  ];
- const later=[['add','Anotar um gasto agora',()=>apply(false).then(()=>finanNavigate('lancamentos'))],['file','Trazer minhas faturas',()=>{const c=el('cvConn');apply(false);c?.click();}],['home','Responder depois e só olhar',()=>apply(false)]];
+ const later=[['grid','Ver o tutorial: como usar cada ferramenta',()=>apply(false).then(()=>window.capiluxTutorial?.start('geral'))],['add','Anotar um gasto agora',()=>apply(false).then(()=>finanNavigate('lancamentos'))],['file','Trazer minhas faturas',()=>{const c=el('cvConn');apply(false);c?.click();}],['home','Responder depois e só olhar',()=>apply(false)]];
  function go(i){step=i;paint();el('ciTitle')?.focus({preventScroll:true});}
  function paint(){
   const s=steps[step]();box.replaceChildren();

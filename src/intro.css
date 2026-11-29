@@ -43,3 +43,23 @@
 .more-grid>.fx-linkcard span{display:flex;flex-direction:column;gap:2px;text-align:left}
 .ci-choice>.ci-art{flex-direction:row;align-items:flex-end;gap:0;min-width:96px}.ci-choice>.ci-art .fx-icon{margin-left:6px}
 .ci-choice>.ci-art{width:124px;min-width:124px;justify-content:center}
+/* Tutoriais guiados (holofote + balão com o Capi). */
+#ttLayer{position:fixed;inset:0;z-index:200}
+.tt-spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px #141a10a6,0 0 0 3px var(--sun);transition:left .25s,top .25s,width .25s,height .25s,opacity .2s;pointer-events:none}
+.tt-card{position:fixed;background:var(--surface);color:var(--ink);border-radius:20px;padding:16px 18px;box-shadow:0 12px 40px #0004;border:2px solid var(--sun);max-height:calc(100dvh - 24px);overflow:auto}
+.tt-card:focus{outline:none}
+.tt-head{display:flex;gap:12px;align-items:center}.tt-head img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;flex:none}
+.tt-head small{color:var(--muted);font-weight:600;font-size:.75rem}.tt-head h2{margin:2px 0 0;font-size:1.12rem;line-height:1.25}
+.tt-text{margin:10px 0 12px;font-size:.98rem;line-height:1.5}
+.tt-bar{height:6px;border-radius:6px;background:var(--soft);overflow:hidden;margin-bottom:12px}.tt-bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.tt-nav{display:flex;align-items:center;gap:8px}.tt-sp{flex:1}.tt-nav .tt-exit{border:0;background:none;color:var(--muted);padding-inline:4px}.tt-nav .tt-next{min-width:112px;min-height:46px;font-weight:700}.tt-nav .tt-back{min-height:46px}
+.tt-menu{display:grid;gap:8px;margin:12px 0}
+.tt-item{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);min-height:58px}
+.tt-item .fx-icon{width:24px;height:24px;color:var(--accent);flex:none}.tt-item span{display:flex;flex-direction:column;gap:2px}.tt-item small{color:var(--muted);font-size:.78rem}
+.tt-item.done{background:var(--accent-soft)}
+.tt-help{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:40px;border-radius:999px;background:var(--sun-soft);border:1px solid #F0DFA4;color:var(--ink);font-weight:600;font-size:.85rem;padding:6px 14px 6px 8px}
+.tt-help>span{width:24px;height:24px;border-radius:50%;background:var(--gold);color:#3A2A00;display:grid;place-items:center;font-weight:800}
+:root[data-theme=dark] .tt-help{border-color:#5A4A1A}
+.fx-pagehead:has(.tt-help){flex-wrap:wrap}
+body.tt-on #finanAssistant{z-index:201}
+@media(prefers-reduced-motion:reduce){.tt-spot{transition:none}}

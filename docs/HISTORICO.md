@@ -92,3 +92,7 @@ Introdução de 4 telas na primeira visita (o que é, privacidade, como funciona
 ## 6.4.0 — 2026-11-29
 
 A introdução começa pela pergunta "Para quem é o Capilux?" (Só eu, Nós dois, Nossa família) e depois "Você é…" (Homem, Mulher, Prefiro não dizer). Sozinho: homem vê o Capi, mulher vê a Capibella, "prefiro não dizer" vê os dois. Casal e família: os dois, e quem fala primeiro é o do mesmo sexo. Em seguida os personagens escolhidos se apresentam e "Vamos nos conhecer?" leva direto às perguntas da jornada (o modo já fica respondido). As escolhas vão para `state.journey` (modo e personagem); o sexo fica só no aparelho (`localStorage` `capilux-sexo`). `finanJourneyUI.begin(modo,{selected,ask})` liga a introdução à jornada.
+
+## 6.5.0 — 2026-11-29
+
+Tutoriais guiados (`src/tutorial.js`): um holofote escurece a tela e destaca o botão real, e o personagem escolhido explica como usar. Sete tutoriais: Primeiros passos (10 passos), Anotar gastos e receitas, Cartões e faturas, Orçamento, Investimentos e metas, Conversar com os Capis, Privacidade e segurança. Abrem pela introdução ("Ver o tutorial"), por Mais → Aprender a usar e pelo botão "Como usar esta tela" no Início, + Lançar, Cartões, Orçamento, Investimentos e Metas. Têm Voltar, Próximo, Sair, barra de progresso, setas do teclado e Esc; ao concluir, oferecem o próximo tutorial e marcam os feitos (`localStorage` `capilux-tutoriais`). Novo teste `tests/tutorial-ui.cjs` confere que todos os passos destacam um elemento visível em 390px e 1280px.
