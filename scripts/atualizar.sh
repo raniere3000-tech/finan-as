@@ -23,7 +23,23 @@ echo "Backup salvo em $arquivo"
 passo "3/8 Parando o servidor e o túnel"
 command -v cloudflared >/dev/null && { npm run -s tunnel:stop || true; }
 bash scripts/termux.sh stop
-node -e 'require("./server/global-backup.cjs").assertStopped()'
+# O "stop" só desliga o servidor ligado pelo termux.sh. Se ele foi ligado de outro jeito (npm start,
+# outra pasta), a trava server-active.lock guarda o PID do próprio servidor do Capilux: desligamos esse.
+trava="${FINAN_HOME:-$HOME/.finan-as}/server-active.lock"
+esperar(){ for _ in $(seq 1 "$1"); do [ -e "$trava" ] || return 0; sleep 0.5; done; return 1; }
+if ! esperar 20; then
+  alvo=$(node -e 'try{const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));if(Number.isInteger(r.pid)&&r.pid>1)console.log(r.pid)}catch{}' "$trava")
+  if [ -n "$alvo" ] && kill -0 "$alvo" 2>/dev/null; then
+    echo "O servidor do Capilux (processo $alvo) ainda estava ligado; desligando com segurança…"
+    kill -TERM "$alvo" 2>/dev/null || true
+    esperar 40 || { echo "Ainda encerrando; aguardando mais um pouco…"; kill -INT "$alvo" 2>/dev/null || true; esperar 40 || true; }
+  fi
+  if [ -e "$trava" ] && { [ -z "${alvo:-}" ] || ! kill -0 "$alvo" 2>/dev/null; }; then
+    echo "O servidor já tinha parado, mas deixou a trava. Liberando com a recuperação segura…"
+    node server/global-backup.cjs unlock --confirm
+  fi
+fi
+node -e 'require("./server/global-backup.cjs").assertStopped()' || falha "O servidor do Capilux continua ligado. Feche a aba do Termux onde ele roda (ou reinicie o Termux) e rode a linha de atualização de novo."
 
 passo "4/8 Baixando a versão nova"
 git pull --ff-only origin main
