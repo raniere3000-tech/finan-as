@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.6.0";
+const VERSAO="6.7.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -399,6 +399,7 @@ function howTag(i){
 
 function render(){
   applyTabs(); build();
+  window.finanWorldObserve?.();
   const ms=monthsAll();
   if(selMonth===null){ const real=ITEMS.filter(i=>!i.ign&&i.kind==="cartao").map(i=>i.m); const now=new Date(); selMonth= real.length? Math.max(...real) : now.getFullYear()*12+now.getMonth(); }
   $("mCur").textContent=fmtMLong(selMonth);

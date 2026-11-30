@@ -100,3 +100,7 @@ Tutoriais guiados (`src/tutorial.js`): um holofote escurece a tela e destaca o b
 ## 6.6.0 — 2026-11-30
 
 "Usar em outro aparelho" (`src/share-link.js`), em Mais e em Servidor e conexão: link do app para copiar ou enviar (menu de compartilhar do celular), link com o endereço do servidor (`?servidor=`, sem senha, chave ou dados) e como instalar como aplicativo. Ao abrir um link com `?servidor=`, o endereço é validado pelas mesmas regras da conexão, salvo e retirado da barra de endereço; não substitui um servidor já conectado. Guia em `docs/PUBLICAR.md`. Novo teste `tests/share-link-ui.cjs`.
+
+## 6.7.0 — 2026-11-30
+
+Junção do Mundo Vivo (ramo `codex/capilux-mundo-vivo`: sprites animados, rotina, XP, check-in e recompensas) com as versões 6.1–6.6. Correção: a navegação agora avisa a troca de tela (`finan:route`); antes, depois de visitar o mundo, o botão dos Capis sumia das outras telas e a animação continuava rodando escondida. Testes do mundo e de perfis atualizados para a tela nova do Mundo Vivo (seções recolhidas, botão "Posicionar", cenário bloqueado na cópia somente leitura). Testes do Mundo Vivo entram no `test:termux`. Atualização em uma linha no Termux: `scripts/atualizar.sh`.

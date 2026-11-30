@@ -1,4 +1,14 @@
-# Atualização do Capilux no Termux (vale para 6.0 até 6.6)
+# Atualização do Capilux no Termux
+
+## Em uma linha só (recomendado)
+
+```bash
+cd ~/finan-as && git fetch origin main && bash -c "$(git show origin/main:scripts/atualizar.sh)"
+```
+
+Faz backup de todos os cofres, para o servidor e o túnel, baixa a versão nova, instala, testa, liga tudo de novo e mostra o endereço do túnel. Para em qualquer falha sem apagar nada. O script fica em `scripts/atualizar.sh`.
+
+## Passo a passo (o mesmo que a linha acima faz)
 
 Depois que a versão nova estiver publicada na main, execute o bloco abaixo no Termux. Ele serve para qualquer atualização da série 6: faz backup, para o servidor, baixa a versão nova, instala, testa e liga de novo. O repositório continua sendo `finan-as`, a interface fixa continua em https://raniere3000-tech.github.io/finan-as/ e a porta local padrão continua 8793. Não renomeie pastas, bancos, chaves ou variáveis FINAN_*.
 

@@ -9,7 +9,7 @@
  function restore(){while(moves.length){const {node,marker}=moves.pop();marker.replaceWith(node);}}
  function movePanel(id,target){move(el(id)?.closest('section.panel,div.panel'),target);}
  function connectionNote(target){if(!session())target.append(U.empty('Conecte seu servidor','Esta função usa o cofre privado do Termux. Os dados locais continuam disponíveis.',b('Configurar conexão',()=>navigate('servidor'),'primary')));}
- function navigate(next,push=true){restore();if(next==='aprendizagem'){route=next;tab='resumo';closeCoverNow();history[push?'pushState':'replaceState'](null,'','#aprendizagem');render();window.finanSelectIntel('learning');}else if(specs[next]){route=next;closeCoverNow();tab='resumo';if(push)history.pushState(null,'','#'+next);render();}else{route=next;oldNavigate(next);render();}window.scrollTo({top:0,behavior:'instant'});}
+ function navigate(next,push=true){restore();if(next==='aprendizagem'){route=next;tab='resumo';closeCoverNow();history[push?'pushState':'replaceState'](null,'','#aprendizagem');render();window.finanSelectIntel('learning');}else if(specs[next]){route=next;closeCoverNow();tab='resumo';if(push)history.pushState(null,'','#'+next);render();}else{route=next;oldNavigate(next);render();}window.scrollTo({top:0,behavior:'instant'});window.dispatchEvent(new CustomEvent('finan:route',{detail:next}));}
  window.finanNavigate=navigate;
  window.go=function(next,push){route=next==='pasta'?'dados':next;restore();return originalGo(next,push);};
  window.addEventListener('hashchange',()=>{const hash=location.hash.slice(1);if(specs[hash]||hash==='aprendizagem')navigate(hash,false);else if(hash){route=hash;render();}});
