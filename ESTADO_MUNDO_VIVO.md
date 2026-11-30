@@ -34,6 +34,10 @@ Não houve acesso ao aparelho Android/Termux do usuário: suspensão física, ba
 
 Pedidos deste chat rastreados em AUDITORIA_PEDIDOS_MUNDO_VIVO.md. Cinco lacunas resolvidas e um convite de porta pendente cancelado ao receber outro comando. Build e 21 testes focados aprovados; CI anterior de 16 testes passou no GitHub. Android físico permanece pendente.
 
+## Revisão de experiência — 30/11/2026
+
+Cenário na primeira tela móvel, três ações principais, ajustes/missões recolhidos, feedback educativo contextual, histórico de XP e preservação de foco/pausa/painéis. Objetos disponíveis primeiro e orientação entre ambientes. Conferidos 320/390/430/768 px; controles laterais em tablet. AVALIACAO_UX_MUNDO_VIVO.md registra problemas e evidências, sem alegar pesquisa com usuários ou Android físico.
+
 ## Próximo passo
 
 Revisar a PR #11. Não executar git reset de dados nem recriar bancos/chaves. Publicar/mesclar na main somente quando o usuário autorizar. Seguir docs/MUNDO_VIVO_6_6.md para conferir a branch com dados de teste e depois realizar a validação operacional no aparelho. Os registros anteriores de bloqueio dos assets foram resolvidos: os PNGs agora fazem parte desta branch.

@@ -21,5 +21,6 @@
 - [x] Cenário automático, fuso da rotina e retomada com horário real.
 - [x] Guardar toda a decoração sem perder itens ou XP.
 - [x] Auditoria dos pedidos deste chat e complementos documentados.
+- [x] Revisão da experiência móvel: hierarquia, controles, feedback, foco e decoração.
 - [ ] Conferência operacional no Android/Termux real do usuário.
 - [ ] Publicação na main, dependente de autorização do usuário.

@@ -39,3 +39,7 @@ Conferência no navegador pelo preview do aplicativo completo: imagens carregada
 `python3 build.py`: index.html 934364 bytes. `node --check` nos cinco módulos alterados e `git diff --check`: aprovados. Cache PWA atualizado para v30; expectativas dos testes antigos alinhadas sem executar regressão completa.
 
 Conferência pelo navegador no aplicativo completo: XP 5→7 ao confirmar compra adiada, botão desabilitado após prêmio; seleção Automático; fuso Asia/Tokyo persistido sem mudar America/Sao_Paulo do XP; personagem observado junto à lagoa com reflexo e descrição de atividade; guardar decoração preservou XP. Não houve acesso a finanças reais. Não equivale à validação no Android físico.
+
+## Revisão UX — 30/11/2026
+
+Fluxos manuais e medidas de DOM em AVALIACAO_UX_MUNDO_VIVO.md. Conferidos 320/390/430/768 px, check-in, atividades, aprendizagem, ajustes, pausa, acompanhamento e decoração. Build final 945996 bytes, sintaxe dos módulos UI e diff aprovados. Cache PWA v31, expectativas antigas alinhadas; regressão completa não executada. Os 21 testes focados passaram durante a revisão (sem alterações em regras de XP). Android físico continua pendente.
