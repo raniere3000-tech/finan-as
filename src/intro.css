@@ -63,3 +63,16 @@
 .fx-pagehead:has(.tt-help){flex-wrap:wrap}
 body.tt-on #finanAssistant{z-index:201}
 @media(prefers-reduced-motion:reduce){.tt-spot{transition:none}}
+/* Usar em outro aparelho */
+#slDialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--surface);color:var(--ink);box-shadow:0 20px 70px #0005}
+#slDialog::backdrop{background:#141a10a6}
+.sl-body{padding:18px 20px 20px;display:grid;gap:16px}
+.sl-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.sl-head h2{margin:0;font-size:1.3rem}.sl-head button{min-width:44px;min-height:44px}
+.sl-body section{background:var(--soft);border-radius:16px;padding:14px 16px}.sl-body h3{margin:0 0 4px;font-size:1rem}.sl-body p{margin:0 0 10px;color:var(--muted)}
+.sl-link{display:grid;gap:8px}.sl-link input{width:100%;font-size:.9rem;background:var(--surface)!important}
+.sl-actions{display:flex;flex-wrap:wrap;gap:8px}.sl-actions button{min-height:46px;flex:1 1 150px}
+.sl-note{font-size:.82rem;margin-top:8px!important}
+.sl-install{margin:0;padding-left:18px;display:grid;gap:6px}
+.srv-share{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--sun-soft);border-color:#F0DFA4}.srv-share h2{margin:0 0 4px}.srv-share p{margin:0;color:var(--muted)}
+:root[data-theme=dark] .srv-share{border-color:#5A4A1A}
+.sl-actions button{justify-content:center;text-align:center}

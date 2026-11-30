@@ -96,3 +96,7 @@ A introdução começa pela pergunta "Para quem é o Capilux?" (Só eu, Nós doi
 ## 6.5.0 — 2026-11-29
 
 Tutoriais guiados (`src/tutorial.js`): um holofote escurece a tela e destaca o botão real, e o personagem escolhido explica como usar. Sete tutoriais: Primeiros passos (10 passos), Anotar gastos e receitas, Cartões e faturas, Orçamento, Investimentos e metas, Conversar com os Capis, Privacidade e segurança. Abrem pela introdução ("Ver o tutorial"), por Mais → Aprender a usar e pelo botão "Como usar esta tela" no Início, + Lançar, Cartões, Orçamento, Investimentos e Metas. Têm Voltar, Próximo, Sair, barra de progresso, setas do teclado e Esc; ao concluir, oferecem o próximo tutorial e marcam os feitos (`localStorage` `capilux-tutoriais`). Novo teste `tests/tutorial-ui.cjs` confere que todos os passos destacam um elemento visível em 390px e 1280px.
+
+## 6.6.0 — 2026-11-30
+
+"Usar em outro aparelho" (`src/share-link.js`), em Mais e em Servidor e conexão: link do app para copiar ou enviar (menu de compartilhar do celular), link com o endereço do servidor (`?servidor=`, sem senha, chave ou dados) e como instalar como aplicativo. Ao abrir um link com `?servidor=`, o endereço é validado pelas mesmas regras da conexão, salvo e retirado da barra de endereço; não substitui um servidor já conectado. Guia em `docs/PUBLICAR.md`. Novo teste `tests/share-link-ui.cjs`.

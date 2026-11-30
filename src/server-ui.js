@@ -57,6 +57,7 @@
     n('li',{},[n('strong',{text:'Toque em Conectar servidor. '}),'Na primeira vez use a chave inicial; depois, seu usuário e senha.'])])]);
   target.append(status,connect);
   move(el('finanConnect'),connect);move(el('finanStatus'),connect);
+  target.append(n('section',{class:'fx-card srv-share'},[n('div',{},[n('h2',{text:'Usar em outro aparelho'}),n('p',{text:'Gere o link do Capilux, já com o endereço do seu servidor, para abrir no celular ou no computador.'})]),U.button('Pegar o link',()=>window.capiluxShareLink?.open(),'primary')]));
   target.append(compare);
 
   const more=(title,detail,fill)=>{const d=n('details',{class:'fx-card srv-more'},[n('summary',{},[n('strong',{text:title}),n('small',{text:detail})])]);target.append(d);fill(d);return d;};

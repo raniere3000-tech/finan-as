@@ -961,6 +961,19 @@ nav.tabs .tab.add{background:var(--accent);color:var(--accent-ink)}
 .fx-pagehead:has(.tt-help){flex-wrap:wrap}
 body.tt-on #finanAssistant{z-index:201}
 @media(prefers-reduced-motion:reduce){.tt-spot{transition:none}}
+/* Usar em outro aparelho */
+#slDialog{border:0;border-radius:22px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--surface);color:var(--ink);box-shadow:0 20px 70px #0005}
+#slDialog::backdrop{background:#141a10a6}
+.sl-body{padding:18px 20px 20px;display:grid;gap:16px}
+.sl-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.sl-head h2{margin:0;font-size:1.3rem}.sl-head button{min-width:44px;min-height:44px}
+.sl-body section{background:var(--soft);border-radius:16px;padding:14px 16px}.sl-body h3{margin:0 0 4px;font-size:1rem}.sl-body p{margin:0 0 10px;color:var(--muted)}
+.sl-link{display:grid;gap:8px}.sl-link input{width:100%;font-size:.9rem;background:var(--surface)!important}
+.sl-actions{display:flex;flex-wrap:wrap;gap:8px}.sl-actions button{min-height:46px;flex:1 1 150px}
+.sl-note{font-size:.82rem;margin-top:8px!important}
+.sl-install{margin:0;padding-left:18px;display:grid;gap:6px}
+.srv-share{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--sun-soft);border-color:#F0DFA4}.srv-share h2{margin:0 0 4px}.srv-share p{margin:0;color:var(--muted)}
+:root[data-theme=dark] .srv-share{border-color:#5A4A1A}
+.sl-actions button{justify-content:center;text-align:center}
 
 </style>
 </head>
@@ -1988,7 +2001,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.5.0";
+const VERSAO="6.6.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -4554,6 +4567,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     n('li',{},[n('strong',{text:'Toque em Conectar servidor. '}),'Na primeira vez use a chave inicial; depois, seu usuário e senha.'])])]);
   target.append(status,connect);
   move(el('finanConnect'),connect);move(el('finanStatus'),connect);
+  target.append(n('section',{class:'fx-card srv-share'},[n('div',{},[n('h2',{text:'Usar em outro aparelho'}),n('p',{text:'Gere o link do Capilux, já com o endereço do seu servidor, para abrir no celular ou no computador.'})]),U.button('Pegar o link',()=>window.capiluxShareLink?.open(),'primary')]));
   target.append(compare);
 
   const more=(title,detail,fill)=>{const d=n('details',{class:'fx-card srv-more'},[n('summary',{},[n('strong',{text:title}),n('small',{text:detail})])]);target.append(d);fill(d);return d;};
@@ -4603,7 +4617,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  for(const [id,[title,detail]]of Object.entries(pageNames))el('v-'+id).prepend(U.heading(title,detail));
  const hub=body('financas');hub.append(n('div',{class:'fx-grid'},navGroups[1][1].map(([key,label,ico])=>U.link(label,({transacoes:'Filtre, consulte e corrija movimentos',contas:'Arquivos e movimentos bancários',cartoes:'Faturas, estornos e limites',orcamento:'50/30/20 e limites por categoria',invest:'Saldos, liquidez e rendimentos',metas:'Prioridades, prazos e contribuições',assinaturas:'Recorrências, reajustes e economia',compartilhamentos:'Divisões e conciliação de recebimentos',family:'Casal e família, com autorização e decisões conjuntas',parcelas:'Compromissos que entram e terminam',previsoes:'Cenários com os dados disponíveis',simuladores:'Compare possibilidades sem alterar dados',analise:'Categorias e tendências'})[key],ico,()=>navigate(key)))));
  const more=el('morePanel');more.querySelector('.row').className='row fx-legacy-more';more.prepend(U.heading('Mais','Ajustes, serviços e segurança sob seu controle.'));const groups=n('div',{class:'fx-settings'});
- groups.className='fx-settings fx-grid more-grid';for(const k of ['personalizacao','relatorios','servidor','integracoes','seguranca','sistema'])groups.append(U.link(specs[k][0],specs[k][1],specs[k][2],()=>navigate(k)));groups.prepend(U.link('Aprender a usar','Tutoriais que mostram cada ferramenta na tela.','target',()=>window.capiluxTutorial?.menu()));groups.append(U.link('Dados e cadastros','Cartões, categorias, regras aprendidas e arquivos.','file',()=>navigate('dados')),U.link('Rever a introdução','Veja de novo como o Capilux funciona.','heart',()=>window.capiluxIntro?.open()));more.append(groups);el('moreServer').onclick=()=>navigate('servidor');el('moreReports').onclick=()=>navigate('relatorios');
+ groups.className='fx-settings fx-grid more-grid';for(const k of ['personalizacao','relatorios','servidor','integracoes','seguranca','sistema'])groups.append(U.link(specs[k][0],specs[k][1],specs[k][2],()=>navigate(k)));groups.prepend(U.link('Usar em outro aparelho','Pegue o link do Capilux para abrir no celular ou no computador.','share',()=>window.capiluxShareLink?.open()));groups.prepend(U.link('Aprender a usar','Tutoriais que mostram cada ferramenta na tela.','target',()=>window.capiluxTutorial?.menu()));groups.append(U.link('Dados e cadastros','Cartões, categorias, regras aprendidas e arquivos.','file',()=>navigate('dados')),U.link('Rever a introdução','Veja de novo como o Capilux funciona.','heart',()=>window.capiluxIntro?.open()));more.append(groups);el('moreServer').onclick=()=>navigate('servidor');el('moreReports').onclick=()=>navigate('relatorios');
  function intel(key){if(key==='learning'){navigate('aprendizagem');return;}navigate('inteligencia');window.finanSelectIntel(key);route=key==='learning'?'aprendizagem':'inteligencia';}
  const quick=n('div',{class:'fx-grid',id:'fxQuickActions'});el('v-lancamentos').querySelector('.fx-pagehead').after(quick);
  function focusForm(type){el('lForm').hidden=false;el(type==='Entrada'?'lIn':'lOut').click();el('lDate').value=isoD(new Date());el('lDesc').focus();el('lForm').scrollIntoView({block:'start'});}
@@ -4963,6 +4977,47 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
  function helpButtons(){for(const [route,id] of Object.entries(ROUTE_TUTORIAL)){const head=el('v-'+route)?.querySelector('.fx-pagehead');if(head&&!head.querySelector('.tt-help'))head.append(n('button',{type:'button',class:'tt-help',onclick:()=>start(id)},[n('span',{'aria-hidden':'true',text:'?'}),'Como usar esta tela']));}}
  helpButtons();window.addEventListener('hashchange',()=>setTimeout(helpButtons,50));
  window.capiluxTutorial={start,menu,list:()=>ORDER.slice()};
+})();
+
+// "Usar em outro aparelho": link do app para copiar/enviar, link que já leva o endereço do servidor
+// (nunca senha, chave ou dados) e como instalar como aplicativo. Também recebe ?servidor= ao abrir.
+(function(){
+ const U=FinanUI,n=U.node,el=id=>document.getElementById(id),PUBLIC='https://raniere3000-tech.github.io/finan-as/';
+ const appURL=()=>location.protocol==='https:'?location.origin+location.pathname.replace(/index\.html$/,''):PUBLIC;
+ const serverURL=()=>window.finanConnection?.url||'';
+ const linkWithServer=()=>appURL()+'?servidor='+encodeURIComponent(serverURL());
+ async function copy(text,btn){try{await navigator.clipboard.writeText(text);}catch{const t=n('textarea',{readonly:true});t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');}catch{}t.remove();}const old=btn.textContent;btn.textContent='Link copiado ✓';setTimeout(()=>{btn.textContent=old;},1800);}
+ function linkRow(id,value,title,text){
+  const input=n('input',{id,readonly:true,'aria-label':title,value});input.value=value;input.onclick=()=>input.select();
+  const actions=n('div',{class:'sl-actions'});const c=n('button',{type:'button',class:'primary',text:'Copiar link'});c.onclick=()=>copy(value,c);actions.append(c);
+  if(navigator.share)actions.append(U.button('Enviar (WhatsApp, e-mail…)',()=>navigator.share({title:'Capilux',text,url:value}).catch(()=>{})));
+  return n('div',{class:'sl-link'},[input,actions]);
+ }
+ function open(){
+  el('slDialog')?.remove();const has=!!serverURL(),connected=!!window.finanConnection?.hasSession;
+  const d=n('dialog',{id:'slDialog','aria-labelledby':'slTitle'});
+  const body=n('div',{class:'sl-body'},[
+   n('header',{class:'sl-head'},[n('h2',{id:'slTitle',text:'Usar em outro aparelho'}),n('button',{type:'button',class:'ghost',id:'slClose','aria-label':'Fechar',text:'✕',onclick:()=>d.close()})]),
+   n('section',{},[n('h3',{text:'1. Abra o Capilux no outro aparelho'}),n('p',{text:'Este é o endereço do aplicativo. Envie para o outro celular ou computador e abra no navegador (Chrome, Edge ou Safari).'}),linkRow('slApp',appURL(),'Link do Capilux','Capilux: minhas finanças')]),
+   n('section',{},has?[n('h3',{text:'2. Veja os mesmos dados'}),n('p',{text:connected?'Use este link para o outro aparelho já abrir com o endereço do seu servidor. O link não leva senha, chave nem dados.':'Seu endereço de servidor está salvo. Este link leva só o endereço; no outro aparelho você ainda entra com usuário e senha.'}),linkRow('slServer',linkWithServer(),'Link com o endereço do servidor','Capilux com o endereço do meu servidor'),n('p',{class:'sl-note',text:'No outro aparelho: Mais → Servidor e conexão → "Já tenho usuário e senha". Para outra pessoa, crie um convite em Pessoas e privacidade. O túnel gratuito muda de endereço quando reinicia; aí gere o link de novo.'})]
+    :[n('h3',{text:'2. Quer ver os mesmos dados?'}),n('p',{text:'Sem servidor, cada aparelho guarda os próprios dados. Para ver tudo igual no celular e no computador, ligue o servidor no seu celular (Termux) e conecte os dois aparelhos.'}),U.button('Ver como ligar o servidor',()=>{d.close();finanNavigate('servidor');})]),
+   n('section',{},[n('h3',{text:'3. Instale como aplicativo (opcional)'}),n('ul',{class:'sl-install'},[
+    n('li',{},[n('strong',{text:'Android (Chrome): '}),'toque em ⋮ e depois em "Instalar app" ou "Adicionar à tela inicial".']),
+    n('li',{},[n('strong',{text:'iPhone (Safari): '}),'toque em Compartilhar e depois em "Adicionar à Tela de Início".']),
+    n('li',{},[n('strong',{text:'Computador (Chrome ou Edge): '}),'clique no ícone de instalar no fim da barra de endereço.'])])])
+  ]);
+  d.append(body);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+ }
+ // Recebe o endereço do servidor pelo link (?servidor=https://...). Só o endereço; a entrada continua exigindo autenticação.
+ function receive(){
+  const params=new URLSearchParams(location.search),value=params.get('servidor');if(!value)return;
+  params.delete('servidor');history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);
+  const c=window.finanConnection;if(!c)return;
+  if(c.hasSession&&c.url&&c.url!==value){window.showBanner?.('Este aparelho já está conectado a outro servidor. O endereço recebido pelo link não foi usado.','info');return;}
+  c.setURL(value).then(()=>{const i=el('finanServerURL');if(i)i.value=c.url;window.showBanner?.('Recebemos o endereço do seu servidor. Para ver seus dados, abra <b>Mais → Servidor e conexão</b> e entre com seu usuário e senha.','info');}).catch(e=>window.showBanner?.('O endereço do servidor no link não é válido: '+e.message,'info'));
+ }
+ setTimeout(receive,0);
+ window.capiluxShareLink={open,appURL};
 })();
 
 </script>
