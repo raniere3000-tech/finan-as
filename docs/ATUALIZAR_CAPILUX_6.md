@@ -1,6 +1,6 @@
-# Atualização Capilux 6.0.0 no Termux
+# Atualização do Capilux no Termux (vale para 6.0 até 6.6)
 
-Após a versão 6.0.0 estar publicada na main, execute o bloco abaixo. O repositório continua sendo `finan-as`, a interface fixa continua em https://raniere3000-tech.github.io/finan-as/ e a porta local padrão continua 8793. Não renomeie pastas, bancos, chaves ou variáveis FINAN_*.
+Depois que a versão nova estiver publicada na main, execute o bloco abaixo no Termux. Ele serve para qualquer atualização da série 6: faz backup, para o servidor, baixa a versão nova, instala, testa e liga de novo. O repositório continua sendo `finan-as`, a interface fixa continua em https://raniere3000-tech.github.io/finan-as/ e a porta local padrão continua 8793. Não renomeie pastas, bancos, chaves ou variáveis FINAN_*.
 
 O backup global inclui todos os cofres e grupos cifrados; preserve `vault.key` no diretório privado existente. O bloco interrompe em falha, preserva alterações locais e exige encerramento do servidor antes de atualizar. Se você inicia o servidor manualmente, encerre esse processo primeiro. Não remova travas apenas por existirem: consulte a recuperação segura 5.0.1.
 
@@ -20,7 +20,7 @@ O backup global inclui todos os cofres e grupos cifrados; preserve `vault.key` n
   capilux_backup_dir="${FINAN_HOME:-$HOME/.finan-as}/backups"
   mkdir -p "$capilux_backup_dir"
   chmod 700 "$capilux_backup_dir"
-  capilux_backup_file="$capilux_backup_dir/pre-capilux-6-$(date +%Y%m%d-%H%M%S).sqlite"
+  capilux_backup_file="$capilux_backup_dir/pre-atualizacao-$(date +%Y%m%d-%H%M%S).sqlite"
   node server/global-backup.cjs backup "$capilux_backup_file" --confirm
   bash scripts/termux.sh stop
   node -e 'require("./server/global-backup.cjs").assertStopped()'
@@ -32,6 +32,14 @@ O backup global inclui todos os cofres e grupos cifrados; preserve `vault.key` n
   node -e 'fetch("http://127.0.0.1:"+(process.env.FINAN_PORT||8793)+"/").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);console.log("Capilux respondeu HTTP "+r.status)}).catch(e=>{console.error(e.message);process.exitCode=1})'
 )
 ```
+
+Depois do bloco, ligue o túnel e pegue o link para os outros aparelhos:
+
+```bash
+cd "$HOME/finan-as" && npm run tunnel:start && npm run tunnel:status
+```
+
+No Capilux do celular: **Mais → Servidor e conexão** → cole o endereço `https://…trycloudflare.com` → **Conectar servidor**. Depois **Mais → Usar em outro aparelho** → copie o link com o endereço do servidor.
 
 Se OpenSSL CLI estiver ausente, use `pkg install openssl-tool` antes de repetir. Depois de confirmar o HTTP local, os comandos existentes `npm run tunnel:check`, `npm run tunnel:start` e `npm run tunnel:status` continuam disponíveis. O túnel não é alterado automaticamente por este bloco.
 
