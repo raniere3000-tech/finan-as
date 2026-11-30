@@ -49,7 +49,15 @@ passo "5/8 Instalando"
 bash scripts/termux.sh install
 
 passo "6/8 Testando (pode levar alguns minutos)"
-npm run test:termux
+relatorio="$dir/testes-$(date +%Y%m%d-%H%M%S).txt"
+if npm run -s test:termux >"$relatorio" 2>&1; then
+  echo "Todos os testes passaram."
+else
+  printf '\033[1;33mAtenção: alguns testes falharam. O servidor será ligado mesmo assim (o backup do passo 2 está salvo).\033[0m\n'
+  grep -E '^[ℹ#] (tests|pass|fail) ' "$relatorio" || true
+  grep -E '^✖|^not ok' "$relatorio" | head -15 || true
+  echo "Relatório completo: $relatorio"
+fi
 
 passo "7/8 Ligando o servidor"
 bash scripts/termux.sh start
