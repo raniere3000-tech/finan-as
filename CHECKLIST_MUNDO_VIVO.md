@@ -16,5 +16,10 @@
 - [x] Pausa fora da aba e redução de movimento.
 - [x] Verificações focadas, API/SQLite, build e conferência visual.
 - [x] Documentação da entrega e limites conhecidos.
+- [x] Resistir a compra por impulso: declaração explícita, +2 XP/dia e deduplicação.
+- [x] Observar reflexo na lagoa, com caminho e atividade autônoma.
+- [x] Cenário automático, fuso da rotina e retomada com horário real.
+- [x] Guardar toda a decoração sem perder itens ou XP.
+- [x] Auditoria dos pedidos deste chat e complementos documentados.
 - [ ] Conferência operacional no Android/Termux real do usuário.
 - [ ] Publicação na main, dependente de autorização do usuário.

@@ -1,11 +1,13 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.FinanWorldRoutine=api;})(globalThis,function(){
  'use strict';
  const actions={
-  idle:{atlas:'movimento',frames:[0,0,1,2,3],fps:2,loop:true},walk:{atlas:'movimento',frames:[4,5,6,7],fps:6,loop:true},
+  reflect:{atlas:'movimento',frames:[0,1,2,3],fps:2,loop:true},idle:{atlas:'movimento',frames:[0,0,1,2,3],fps:2,loop:true},walk:{atlas:'movimento',frames:[4,5,6,7],fps:6,loop:true},
   sit:{atlas:'movimento',frames:[8,9,10,11],fps:5},seated:{atlas:'movimento',frames:[11],fps:1,loop:true},stand:{atlas:'movimento',frames:[11,10,9,8],fps:5},
   wave:{atlas:'movimento',frames:[12,13,14,15,14,13,12],fps:5},water:{atlas:'atividades',frames:[0,1,2,2,1,3],fps:3,loop:true},
   read:{atlas:'atividades',frames:[4,4,5,6,5,7],fps:2,loop:true},sleep:{atlas:'atividades',frames:[8,8,9,10,11],fps:2,loop:true},celebrate:{atlas:'atividades',frames:[12,13,14,13,12],fps:5}
  };
+ function hourAt(now,zone){return zone?Number(new Intl.DateTimeFormat('en',{timeZone:zone,hour:'numeric',hourCycle:'h23'}).format(new Date(now))):new Date(now).getHours();}
+ function sceneAt(hour){return hour<6||hour>=22?'night':hour>=18?'sunset':'meadow';}
  const same=(a,b)=>Math.round(a.x)===Math.round(b.x)&&Math.round(a.y)===Math.round(b.y);
  const key=p=>p.x+','+p.y;
  function path(from,to,blocked=[]){
@@ -20,11 +22,12 @@
   return null;
  }
  class Engine{
-  constructor({random=Math.random,onChange=()=>{},now=Date.now(),snapshot=null}={}){
-   this.random=random;this.onChange=onChange;this.wallNow=now;this.time=0;this.room='outside';this.auto=true;this.reduced=false;this.paused=false;this.disposed=false;this.blocked=[];this.obstacles={outside:[],inside:[]};this.selected='both';this.lastMeeting=-60000;
+  constructor({random=Math.random,onChange=()=>{},now=Date.now(),clock=null,timeZone=null,snapshot=null}={}){
+   this.clock=clock;this.timeZone=timeZone;this.random=random;this.onChange=onChange;this.wallNow=now;this.time=0;this.room='outside';this.auto=true;this.reduced=false;this.paused=false;this.disposed=false;this.blocked=[];this.obstacles={outside:[],inside:[]};this.selected='both';this.lastMeeting=-60000;
    this.characters={capi:{id:'capi',x:3,y:3,room:'outside',action:'idle',since:0,until:4500,path:[],recent:[]},capibella:{id:'capibella',x:6,y:3,room:'outside',action:'read',since:0,until:11000,path:[],recent:[]}};
    this.restore(snapshot);
   }
+  hour(){return hourAt(this.clock?this.clock():this.wallNow+this.time,this.timeZone);}
   active(){return Object.values(this.characters).filter(a=>this.selected==='both'||this.selected===a.id);}
   visible(){return this.active().filter(a=>a.room===this.room);}
   restore(snapshot){
@@ -54,9 +57,11 @@
   }
   command(id,kind,target){
    const a=this.characters[id];if(!a||this.disposed||!this.active().includes(a))return false;
+   delete a.pendingRoom;
    if(kind==='enter')return ['outside','inside'].includes(target)&&this.enter(a,target);
    if(a.room!==this.room)return false;
    if(kind==='call')return this.go(a,target,'wave');
+   if(kind==='reflect')return a.room==='outside'&&this.go(a,{x:7,y:4},'reflect');
    if(kind==='water')return a.room==='outside'&&this.go(a,{x:5,y:4},'water');
    if(kind==='read')return this.go(a,{x:id==='capi'?3:6,y:3},'read');
    if(kind==='rest')return this.go(a,{x:id==='capi'?2:7,y:3},'sit');
@@ -69,11 +74,11 @@
    if(['wave','idle','celebrate'].includes(kind)){this.set(a,kind,5000);return true;}return false;
   }
   choose(a){
-   const hour=new Date(this.wallNow+this.time).getHours();
+   const hour=this.hour();
    if(this.time-this.lastMeeting>60000&&this.visible().length===2&&this.random()<.15&&this.command(a.id,'together'))return;
-   let pool=hour<6||hour>=22?['rest','rest','read']:hour<10?['water','water','walk','read']:hour<18?['walk','read','water','rest']:['rest','read','walk'];
-   if(a.room==='inside')pool=pool.filter(k=>k!=='water');
-   const map={water:'water',read:'read',rest:'seated',walk:'walk'},fresh=pool.filter(k=>!a.recent.includes(map[k]));const options=fresh.length?fresh:pool;
+   let pool=hour<6||hour>=22?['rest','rest','read']:hour<10?['water','water','walk','read']:hour<18?['walk','read','water','reflect','rest']:['rest','read','walk'];
+   if(a.room==='inside')pool=pool.filter(k=>!['water','reflect'].includes(k));
+   const map={reflect:'reflect',water:'water',read:'read',rest:'seated',walk:'walk'},fresh=pool.filter(k=>!a.recent.includes(map[k]));const options=fresh.length?fresh:pool;
    // Hidden-room actors settle without spawning a background animation loop.
    if(a.room!==this.room){this.set(a,'idle',12000);return;}
    if(!this.command(a.id,options[Math.floor(this.random()*options.length)]))this.set(a,'idle',4000);
@@ -90,7 +95,7 @@
      if(d<=step){a.x=p.x;a.y=p.y;a.path.shift();}else{a.x+=dx/d*step;a.y+=dy/d*step;}
      if(!a.path.length){const nextRoom=a.nextRoom,next=a.next||'idle';if(nextRoom){a.room=nextRoom;a.x=a.id==='capi'?3:6;a.y=0;}this.set(a,nextRoom?'idle':next,10000);}
     }else if(this.time>=a.until){
-     if(a.action==='sit'){const hour=new Date(this.wallNow+this.time).getHours();this.set(a,hour<6||hour>=22?'sleep':'seated',16000);continue;}
+     if(a.action==='sit'){const hour=this.hour();this.set(a,hour<6||hour>=22?'sleep':'seated',16000);continue;}
      if(this.auto)this.choose(a);else this.set(a,'idle');
     }
    }
@@ -98,5 +103,5 @@
   frame(a){const s=actions[a.action]||actions.idle,i=this.reduced?0:Math.floor(Math.max(0,this.time-a.since)*s.fps/1000);return{atlas:s.atlas,index:s.frames[s.loop?i%s.frames.length:Math.min(i,s.frames.length-1)]};}
   dispose(){this.disposed=true;this.paused=true;for(const a of Object.values(this.characters))a.path=[];}
  }
- return{actions,path,Engine};
+ return{actions,path,hourAt,sceneAt,Engine};
 });

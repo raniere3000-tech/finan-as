@@ -30,3 +30,12 @@ Node 24.22.3/Linux: `node --test tests/world-live.cjs tests/world-live-api.cjs` 
 Conferência no navegador pelo preview do aplicativo completo: imagens carregadas, check-in único de 5 XP, rega/leitura, conversa local, casa/jardim e seleção apenas da Capibella pelo fluxo existente de personalização. Conferência em computador e quadro com viewport de 390 px; largura útil e rolagem horizontal equivalentes (375/375 px com barra de rolagem). Pausa/retomada e descarte são cobertos pelo motor. A travessia de ambos pela porta é coberta por teste determinístico com fila de reserva.
 
 `python3 build.py`, compilação de sintaxe dos módulos e `git diff --check` aprovados. Não foi executada suíte completa de regressão. Não foi feita validação física de bateria, suspensão ou instalação no Android/Termux do usuário.
+
+
+## Auditoria dos pedidos e complementos — 30/11/2026
+
+`node --test tests/world-live.cjs tests/world-live-api.cjs`: 21 aprovados, zero falhas, Node 24.22.3/Linux (~0,7 s). Inclui declaração de compra adiada com teto diário, API real/SQLite e persistência após reinício, fuso IANA independente do XP, relógio real durante pausa, cenário automático, reflexo com destino alcançável, redefinição de decoração sem perda de dados e cancelamento de convite de porta.
+
+`python3 build.py`: index.html 934364 bytes. `node --check` nos cinco módulos alterados e `git diff --check`: aprovados. Cache PWA atualizado para v30; expectativas dos testes antigos alinhadas sem executar regressão completa.
+
+Conferência pelo navegador no aplicativo completo: XP 5→7 ao confirmar compra adiada, botão desabilitado após prêmio; seleção Automático; fuso Asia/Tokyo persistido sem mudar America/Sao_Paulo do XP; personagem observado junto à lagoa com reflexo e descrição de atividade; guardar decoração preservou XP. Não houve acesso a finanças reais. Não equivale à validação no Android físico.

@@ -12,6 +12,10 @@ A implementação está na branch codex/capilux-mundo-vivo e na PR #11. A main p
 6. Abra Rotina e memória para ajustar movimentos/vento. Temas de conversa ficam desligados inicialmente. Apagar temas ou reiniciar rotina não apaga finanças ou XP.
 7. Volte depois: a rotina começa em um ponto seguro salvo, sem reproduzir o tempo ausente. Não há penalidade por faltar um dia.
 
+8. Se você realmente adiou uma compra por impulso, use “Adiei uma compra por impulso”: +2 XP, uma vez ao dia. É uma declaração pessoal, sem lançamento ou saldo estimado.
+9. Use “Olhar o reflexo” no jardim para ir até a lagoa. Em Cenário, escolha Automático ou mantenha a opção manual; em Rotina e memória, configure um fuso IANA, como America/Sao_Paulo. O fuso das recompensas não muda.
+10. “Guardar toda a decoração” libera as posições e mantém os objetos no inventário.
+
 Os itens de nível são flores (2), arbusto (3), árvore (4) e lagoa (5). As conquistas antigas continuam válidas. Não há compras, ranking de renda ou gasto de XP.
 
 ## Desenvolvimento e validação pontual

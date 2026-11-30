@@ -11,6 +11,10 @@ Branch: codex/capilux-mundo-vivo. Base preservada: d94757452690fc53a2096b192a1c8
 - Controles por toque e teclado; conversas locais por temas, carinho, convites para atividades, pausa e redução de movimento. Não há dependência de IA externa nem áudio automático.
 - Memória de posições por identidade/fonte, persistida no estado/cofre e guardada em checkpoints visuais. Troca de usuário descarta a sessão visual. A ausência não é simulada nem dá recompensas.
 - Temas de conversa são opcionais, desligados por padrão, limitados a 20 identificadores sem valores financeiros; revogação e exclusão efetivas. Reiniciar a rotina preserva XP, objetos e conquistas.
+- Compra por impulso adiada: declaração explícita, +2 XP uma vez/dia, sem alterar lançamentos ou supor dinheiro economizado.
+- Observar o reflexo: caminho até a borda da lagoa, pose original de observação e reflexo desenhado na água; também participa da rotina diurna.
+- Cenário Automático opcional pelo horário real e fuso IANA configurável para rotina; cenário manual prevalece, calendário do XP permanece separado.
+- Guardar toda a decoração limpa só posições, preservando inventário, conquistas, acessórios, rotina e XP.
 - Check-in explícito +5 XP/dia; registros conferidos +2 (até cinco/dia); revisão de pendências +10/dia; lição inédita +15 (uma premiada/dia); revisão semanal em três confirmações +25/semana.
 - Ledger com limites e deduplicação, XP junto da transação SQLite, preservação do progresso contra upload adulterado. Falha de gamificação não bloqueia salvar dados financeiros.
 - Missão principal contextual com acesso às telas reais, barra de nível, celebração única e quatro recompensas de decoração liberadas nos níveis 2–5. Os níveis seguintes continuam acumulando XP; este catálogo inicial não promete novos itens indefinidamente.
@@ -20,11 +24,15 @@ Branch: codex/capilux-mundo-vivo. Base preservada: d94757452690fc53a2096b192a1c8
 
 ## Verificação
 
-16 verificações focadas aprovadas em Node 24.22.3/Linux, incluindo API/SQLite com dados sintéticos, reinício, upload adulterado, revisão antiga, desligamento e preservação de memória. Sintaxe e build aprovados. Conferência manual no navegador do aplicativo completo, em largura de computador e iframe de 390 px: imagens carregadas, check-in, rega/leitura, navegação casa/jardim, conversas e escolha Capibella sozinha. Sem rolagem horizontal no quadro estreito. Nenhuma suíte completa de regressão foi executada.
+21 verificações focadas aprovadas em Node 24.22.3/Linux, incluindo API/SQLite com dados sintéticos, reinício, upload adulterado, revisão antiga, desligamento e preservação de memória. Sintaxe e build aprovados. Conferência manual no navegador do aplicativo completo, em largura de computador e iframe de 390 px: imagens carregadas, check-in, rega/leitura, navegação casa/jardim, conversas e escolha Capibella sozinha. Sem rolagem horizontal no quadro estreito. Nenhuma suíte completa de regressão foi executada.
 
 ## Limites reais
 
 Não houve acesso ao aparelho Android/Termux do usuário: suspensão física, bateria e coexistência no telefone ainda precisam da conferência operacional após instalar a branch. O interior é uma composição 2D; não é um editor 3D. As poses de sentar são no chão; poses de banco, vista traseira e abraço não foram fornecidas e não são fingidas. As animações são estilizadas com poucos quadros, não interpolação de alta fluidez. Os troncos são registrados pela base, com pequenas variações ilustradas dos quadros.
+
+## Auditoria de complementos — 30/11/2026
+
+Pedidos deste chat rastreados em AUDITORIA_PEDIDOS_MUNDO_VIVO.md. Cinco lacunas resolvidas e um convite de porta pendente cancelado ao receber outro comando. Build e 21 testes focados aprovados; CI anterior de 16 testes passou no GitHub. Android físico permanece pendente.
 
 ## Próximo passo
 
