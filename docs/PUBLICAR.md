@@ -31,6 +31,14 @@ O repositório precisa ser **público** para o GitHub Pages gratuito. Isso não 
 - **Link com o endereço do servidor** (aparece quando o servidor está configurado): o outro aparelho já abre com o endereço do túnel preenchido. O link **não leva senha, chave nem dados**; no outro aparelho você entra com usuário e senha (Mais → Servidor e conexão → "Já tenho usuário e senha"). Para outra pessoa, crie um convite em **Pessoas e privacidade**.
 - **Instalar como aplicativo:** Android (Chrome) ⋮ → "Instalar app"; iPhone (Safari) Compartilhar → "Adicionar à Tela de Início"; computador: ícone de instalar na barra de endereço.
 
+## Ligar o servidor e pegar o link (Termux)
+
+```bash
+termux-wake-lock; cd ~/finan-as && git fetch origin main && bash -c "$(git show origin/main:scripts/ligar.sh)"
+```
+
+Mantém o celular acordado, atualiza o cloudflared, para só o Capilux (o EstúdioClip fica ligado), baixa a versão nova se houver (com backup), liga o servidor e o túnel e mostra o endereço do servidor e o link pronto para os outros aparelhos.
+
 ## Os mesmos dados em todos os aparelhos
 
 Sem servidor, cada aparelho guarda os próprios dados. Para ver tudo igual:
