@@ -8,9 +8,10 @@
  const T={
   geral:{title:'Primeiros passos',detail:'Um passeio pelos botões principais.',icon:'home',steps:[
    {route:'resumo',sel:['.mnav'],title:'Escolha o mês',text:'Toque nas setas para ver outro mês. Compras no cartão contam no mês em que a fatura vence.',e:'calendario'},
-   {route:'resumo',sel:['#fxDashboard .fx-hero'],title:'Seu mês num olhar',text:'Aqui aparece quantos lançamentos você tem no mês e um atalho para o próximo passo.',e:'explicacao'},
-   {route:'resumo',sel:['.capilux-summary'],title:'Quanto sobrou, entrou e saiu',text:'Amarelo é o que sobrou, verde o que entrou e rosa o que saiu. Role a tela para ver os gráficos e para onde foi o dinheiro.',e:'grafico'},
-   {sel:['#primaryNav button.add','nav.tabs .tab.add'],title:'+ Lançar',text:'O botão que você mais vai usar: para anotar gastos e receitas, importar faturas e extratos.',e:'anotando'},
+   {route:'resumo',sel:['#cxHome .cx-hero','#cxHome .cx-empty'],title:'Quanto sobrou no mês',text:'O número grande é o que sobrou. A barra mostra quanto do que entrou você já gastou, e o selo compara com o mês anterior.',e:'grafico'},
+   {route:'resumo',sel:['#cxHome .cx-shorts'],title:'Atalhos',text:'Anote um gasto ou uma receita, traga a fatura do cartão ou veja suas metas com um toque.',e:'explicacao'},
+   {route:'resumo',sel:['#cxHome .cx-where','#cxHome .cx-empty'],title:'Para onde foi o dinheiro',text:'A rosca mostra suas maiores categorias de gasto no mês. Em "Ver análise completa" ficam os gráficos detalhados.',e:'investigacao'},
+   {sel:['#primaryNav button.add','nav.tabs .tab.add'],title:'+ Lançar',text:'O botão que você mais vai usar: abre uma folha para anotar um gasto em segundos. Em "Mais opções" você importa faturas e extratos.',e:'anotando'},
    {sel:['#primaryNav [data-route=cartoes]','nav.tabs [data-fx-route=financas]'],title:'Finanças',text:'Cartões e faturas, orçamento, investimentos, metas, assinaturas e parcelas futuras ficam aqui.',e:'calculadora'},
    {sel:['#primaryNav [data-route=inteligencia]','nav.tabs [data-fx-route=inteligencia]'],title:'Inteligência',text:'Análises automáticas, previsões e simuladores para decidir com calma.',e:'ideia'},
    {sel:['#finanAssistant'],title:()=>'Converse com '+nm(guide()),text:'Toque aqui sempre que tiver uma dúvida. A gente explica e sugere o que fazer.',e:'saudacao'},
@@ -36,7 +37,7 @@
    {route:'invest',sel:['#ivMetasP'],title:'Metas',text:'Diga quanto quer juntar e até quando. O app mostra quanto falta e quanto guardar por mês.',e:'comemoracao'}]},
   capis:{title:()=>'Conversar com '+nm(guide()),detail:'Tire dúvidas e peça análises.',icon:'heart',steps:[
    {sel:['#finanAssistant'],title:'Abra a conversa',text:'Toque aqui em qualquer tela. Pergunte, por exemplo, "onde posso economizar este mês?".',e:'saudacao'},
-   {route:'resumo',sel:['.capi-context','#fxDashboard .fx-hero'],title:'Dicas em cada tela',text:'Em várias telas aparece um recado nosso explicando o que dá para fazer ali. Toque em Conversar para continuar.',e:'explicacao'}]},
+   {route:'orcamento',sel:['.capi-context'],title:'Dicas em cada tela',text:'Em várias telas aparece um recado nosso explicando o que dá para fazer ali. Toque em Conversar para continuar.',e:'explicacao'}]},
   privacidade:{title:'Privacidade e segurança',detail:'Esconder valores, PIN e cópias.',icon:'shield',steps:[
    {sel:['#bEye'],title:'Esconder os valores',text:'O olhinho esconde todos os valores da tela num toque.',e:'investigacao'},
    {sel:['#bNuvem'],title:'Cópia dos seus dados',text:'Mostra se seus dados estão salvos. Tudo fica no aparelho ou na sua pasta; nada vai para servidores de terceiros.',e:'aprovacao'},

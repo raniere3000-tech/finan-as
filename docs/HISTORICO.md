@@ -116,3 +116,17 @@ Revisão e validação geral.
 - Introdução: Esc fecha de vez.
 - Dados: títulos das seções recolhíveis com 44px de altura para o toque.
 - Termux: `ligar.sh` e `atualizar.sh` religam o servidor se algo falhar depois de desligá-lo; `ligar.sh` mostra na hora o motivo quando o túnel falha.
+
+## 6.8.0 — 2026-12-05
+
+Novo Início estilo app de banco (`src/home.js`, `src/home.css`), a pedido do usuário ("não está dinâmico").
+- Topo: "Sobrou em <mês>" grande, com o número contando, selo de comparação com o mês anterior, barra de quanto do que entrou já foi gasto e os totais Entrou/Saiu.
+- Atalhos: Gasto, Receita, Fatura e Metas.
+- "Para onde foi": rosca animada com as maiores categorias e barras.
+- Atalho "Onde dá para economizar?" que abre e roda o diagnóstico.
+- Últimas movimentações, com "Ver todas".
+- O Início antigo inteiro fica em "Ver análise completa"; os avisos (estornos, cartão sem datas) continuam visíveis.
+- Lançamento rápido: o botão + (celular e computador) abre uma folha com valor grande, descrição com sugestões, categorias em botões (sugeridas pela descrição), forma de pagamento, parcelas no cartão, Hoje/Ontem e Desfazer. "Mais opções" leva à tela completa.
+- Menu lateral do computador de 24 para 11 itens; os outros continuam em Finanças, Inteligência e Mais.
+- Movimento: telas entram suavemente, botões respondem ao toque, listas e barras animam (respeita "reduzir movimento").
+- Valores enormes não quebram a tela de 320px. Testes ajustados para a análise recolhida e o novo +; novo `tests/home-ui.cjs`.

@@ -19,7 +19,7 @@ const path=require("node:path");
     assert(await page.isVisible("#morePanel"));
     await page.click('#primaryNav [data-route="cartoes"]');
     assert(await page.isVisible("#financeNav"));
-    await page.click('#primaryNav [data-route="lancamentos"]');
+    await page.evaluate(()=>finanNavigate('lancamentos'));
    }else await page.evaluate(()=>go("lancamentos"));
    await page.fill("#freeEntryText","Mercado R$ 85,90");
    await page.click('#freeEntryForm button');

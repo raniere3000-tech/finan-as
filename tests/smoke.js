@@ -49,7 +49,7 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       document.getElementById("bNuvem").click(); await new Promise(r => setTimeout(r, 300)); const c = document.getElementById("bNuvem").dataset.st; delete state.edicoes["teste-nuvem"]; await gravarAgora(); return a === "ok" && b === "pend" && c === "ok"; }), `${nome}: nuvem mostra ✓ salvo, ✗ quando falta salvar e grava ao tocar`);
     ok(await page.isVisible("#estBar"), `${nome}: aviso de estornos aparece no Resumo`);
     ok(await page.evaluate(() => { go("cartoes"); selCards = null; render(); const b = document.getElementById("cZerShow"); return !!b && ![...document.querySelectorAll("#cTx tr")].some(tr => /Loja Devolvida/.test(tr.textContent)); }), `${nome}: compra estornada fica escondida na lista Todas`);
-    await page.evaluate(() => go("resumo"));
+    await page.evaluate(() => { go("resumo"); document.getElementById("cxFullToggle").click(); });
     ok(await page.evaluate(() => { const b = document.querySelector("#rCats [data-tog]"); const sub = b.parentElement.querySelector(".barrow.sub"); const antes = sub.offsetParent === null; b.click(); return antes && sub.offsetParent !== null; }), `${nome}: subcategorias começam fechadas e abrem ao tocar`);
     ok(await page.evaluate(() => /R\$/.test(document.getElementById("kCom").textContent)), `${nome}: card de orçamento comprometido`);
     await page.click("#dgRun"); await page.waitForTimeout(150);

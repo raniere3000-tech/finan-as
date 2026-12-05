@@ -28,7 +28,7 @@ const SEED=()=>{selMonth=24322;state.manuais=[{id:'in',date:'2026-11-01',desc:'S
     await limpar();if(await page.evaluate(r=>location.hash.slice(1)!==r,rota)){await page.evaluate(r=>finanNavigate(r),rota);await page.waitForTimeout(150);}}
   }
   // Navegação principal: cada botão leva a uma tela com título visível.
-  for(const b of await page.locator(width<900?'#primaryNav button':'nav.tabs button[data-fx-route]').all()){await limpar();const nome=(await b.textContent()).trim();await b.click();await page.waitForTimeout(200);if(!await page.evaluate(()=>[...document.querySelectorAll('h1')].some(h=>h.getBoundingClientRect().height>0)))problemas.push(`${width}px menu "${nome}": tela sem título`);}
+  for(const b of await page.locator(width<900?'#primaryNav button:visible':'nav.tabs button[data-fx-route]:visible').all()){await limpar();const nome=(await b.textContent()).trim();await b.click();await page.waitForTimeout(200);if(!await page.evaluate(()=>[...document.querySelectorAll('h1')].some(h=>h.getBoundingClientRect().height>0)))problemas.push(`${width}px menu "${nome}": tela sem título`);}
   for(const e of erros)if(!problemas.some(p=>p.includes(e.slice(0,60))))problemas.push(`${width}px erro de JavaScript: ${e.slice(0,200)}`);
   await page.close();}
  }finally{await browser.close();}

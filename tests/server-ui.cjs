@@ -60,7 +60,7 @@ const assert=require("node:assert/strict");
   await page.reload();
   await page.click("#cvSkip");
   await page.waitForTimeout(550);
-  await page.click('#primaryNav [data-route="lancamentos"]');
+  await page.evaluate(()=>finanNavigate('lancamentos'));
   await page.fill("#freeEntryText","Lanche R$ 15,00");
   await page.click("#freeEntryForm button");
   await page.click("#freeEntryPreview button");
