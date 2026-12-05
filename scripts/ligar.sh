@@ -27,6 +27,8 @@ if ! esperar 20; then
   if [ -e "$trava" ] && { [ -z "${alvo:-}" ] || ! kill -0 "$alvo" 2>/dev/null; }; then node server/global-backup.cjs unlock --confirm; fi
 fi
 node -e 'require("./server/global-backup.cjs").assertStopped()' || falha "O servidor do Capilux continua ligado. Feche a aba do Termux onde ele roda e cole o comando de novo."
+parado=1
+trap 'st=$?; if [ "${parado:-0}" = 1 ]; then printf '"'"'\n\033[1;33mAlgo falhou com o servidor desligado. Religando a versão que está na pasta…\033[0m\n'"'"'; bash scripts/termux.sh start || true; fi; exit $st' EXIT
 
 passo "3/6 Procurando versão nova"
 git fetch -q origin main
@@ -45,6 +47,7 @@ fi
 
 passo "4/6 Ligando o servidor"
 bash scripts/termux.sh start
+parado=0
 node -e 'fetch("http://127.0.0.1:"+(process.env.FINAN_PORT||8793)+"/").then(r=>{if(!r.ok)throw Error("HTTP "+r.status);console.log("Capilux respondeu HTTP "+r.status)}).catch(e=>{console.error(e.message);process.exitCode=1})'
 
 passo "5/6 Ligando o túnel (pode levar até 3 minutos)"
@@ -54,6 +57,7 @@ for _ in $(seq 1 36); do
   estado=$(node server/tunnel.cjs status 2>/dev/null || true)
   url=$(printf '%s' "$estado" | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | head -1 || true)
   [ -n "$url" ] && break
+  if printf '%s' "$estado" | grep -q '"status":"falha'; then echo; falha "O túnel não conseguiu ligar: $(printf '%s' "$estado" | grep -o '"status":"[^"]*"')"; fi
   printf '.'; sleep 5
 done
 echo

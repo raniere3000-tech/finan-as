@@ -39,7 +39,7 @@
  }
  function open(){step=0;mode=state.journey?.mode||mode;sexo=get(SEXO);cover.classList.add('intro');cover.classList.remove('out');cover.hidden=false;paint();updateCover();el('ciTitle')?.focus({preventScroll:true});}
  el('cvSkip')?.addEventListener('click',mark);el('cvGo')?.addEventListener('click',mark);
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cover.classList.contains('intro'))mark();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cover.classList.contains('intro')){mark();cover.classList.remove('intro');closeCover();}});
  window.capiluxIntro={open,seen};
  if(!seen()&&!cover.hidden){mode=null;cover.classList.add('intro');paint();updateCover();}
 })();

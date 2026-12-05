@@ -76,3 +76,5 @@ body.tt-on #finanAssistant{z-index:201}
 .srv-share{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--sun-soft);border-color:#F0DFA4}.srv-share h2{margin:0 0 4px}.srv-share p{margin:0;color:var(--muted)}
 :root[data-theme=dark] .srv-share{border-color:#5A4A1A}
 .sl-actions button{justify-content:center;text-align:center}
+/* Títulos das seções recolhíveis (Dados) com área de toque de pelo menos 44px. */
+.panel.acc>header{min-height:44px;align-items:center}

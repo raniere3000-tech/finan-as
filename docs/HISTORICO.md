@@ -104,3 +104,15 @@ Tutoriais guiados (`src/tutorial.js`): um holofote escurece a tela e destaca o b
 ## 6.7.0 — 2026-11-30
 
 Junção do Mundo Vivo (ramo `codex/capilux-mundo-vivo`: sprites animados, rotina, XP, check-in e recompensas) com as versões 6.1–6.6. Correção: a navegação agora avisa a troca de tela (`finan:route`); antes, depois de visitar o mundo, o botão dos Capis sumia das outras telas e a animação continuava rodando escondida. Testes do mundo e de perfis atualizados para a tela nova do Mundo Vivo (seções recolhidas, botão "Posicionar", cenário bloqueado na cópia somente leitura). Testes do Mundo Vivo entram no `test:termux`. Atualização em uma linha no Termux: `scripts/atualizar.sh`.
+
+## 6.7.1 — 2026-12-05
+
+Revisão e validação geral.
+- Nova varredura `tests/ui-crawl.cjs`: abre 58 telas (390px e 1280px), clica em 131 botões seguros e confere erros de JavaScript, rolagem lateral, botões sem nome, imagens quebradas, alvos de toque e títulos das telas do menu.
+- Mundo Vivo: imagens em WebP (11,5 MB → 2,3 MB, 81% menor, sem diferença visível); PNG originais ficam como reserva e o importador gera as duas.
+- Segurança: o aviso do link `?servidor=` não monta mais HTML com o endereço recebido; o link espera a sessão lembrada carregar antes de decidir se troca o servidor.
+- Servidor e conexão: o quadro mostra "Sem resposta", "Acesso expirado" ou "Muitas tentativas" também quando há sessão, em vez de "Conectado".
+- Tutorial: tocar rápido em Próximo/Voltar não mostra mais o passo errado; o botão "Como usar esta tela" acompanha a navegação.
+- Introdução: Esc fecha de vez.
+- Dados: títulos das seções recolhíveis com 44px de altura para o toque.
+- Termux: `ligar.sh` e `atualizar.sh` religam o servidor se algo falhar depois de desligá-lo; `ligar.sh` mostra na hora o motivo quando o túnel falha.

@@ -32,8 +32,14 @@
   const params=new URLSearchParams(location.search),value=params.get('servidor');if(!value)return;
   params.delete('servidor');history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);
   const c=window.finanConnection;if(!c)return;
-  if(c.hasSession&&c.url&&c.url!==value){window.showBanner?.('Este aparelho já está conectado a outro servidor. O endereço recebido pelo link não foi usado.','info');return;}
-  c.setURL(value).then(()=>{const i=el('finanServerURL');if(i)i.value=c.url;window.showBanner?.('Recebemos o endereço do seu servidor. Para ver seus dados, abra <b>Mais → Servidor e conexão</b> e entre com seu usuário e senha.','info');}).catch(e=>window.showBanner?.('O endereço do servidor no link não é válido: '+e.message,'info'));
+  // Espera a credencial lembrada carregar: um aparelho já conectado não troca de servidor por causa de um link.
+  Promise.resolve(c.ready).catch(()=>{}).then(()=>{
+   let alvo;try{alvo=new URL(value).origin;}catch{alvo='';}
+   if(c.hasSession&&c.url&&c.url!==alvo){window.showBanner?.('Este aparelho já está conectado a outro servidor. O endereço recebido pelo link não foi usado.','info');return;}
+   return c.setURL(value).then(()=>{const i=el('finanServerURL');if(i)i.value=c.url;window.showBanner?.('Recebemos o endereço do seu servidor. Para ver seus dados, abra <b>Mais → Servidor e conexão</b> e entre com seu usuário e senha.','info');})
+    // Mensagem fixa: o texto do erro pode conter o endereço recebido e nunca vai para innerHTML.
+    .catch(()=>window.showBanner?.('O endereço do servidor que veio no link não é válido. Peça um link novo ou cole o endereço em Mais → Servidor e conexão.','info'));
+  });
  }
  setTimeout(receive,0);
  window.capiluxShareLink={open,appURL};

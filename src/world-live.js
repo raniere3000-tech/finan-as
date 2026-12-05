@@ -4,7 +4,7 @@
  const files=['capi_movimento','capibella_movimento','capi_atividades','capibella_atividades','arvores_vento','jardim_detalhes','agua_casa_luz','jardim_fundo_dia'];
  const labels={reflect:'observando seu reflexo na lagoa',idle:'observando o jardim',walk:'passeando',sit:'sentando',seated:'descansando',stand:'levantando',wave:'acenando',water:'cuidando das flores',read:'lendo',sleep:'cochilando',celebrate:'comemorando'};
  let imagePromise=null,active=null;const memories=new Map(),sessions=new Map();
- function images(){return imagePromise??=Promise.all(files.map(key=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve([key,image]);image.onerror=()=>reject(Error('Não foi possível carregar os sprites. Conecte e abra o mundo novamente.'));image.src='assets/world-live/'+key+'.png';}))).then(rows=>Object.fromEntries(rows)).catch(e=>{imagePromise=null;throw e;});}
+ function images(){return imagePromise??=Promise.all(files.map(key=>new Promise((resolve,reject)=>{const image=new Image();let png=false;image.onload=()=>resolve([key,image]);image.onerror=()=>{if(!png){png=true;image.src='assets/world-live/'+key+'.png';return;}reject(Error('Não foi possível carregar os sprites. Conecte e abra o mundo novamente.'));};image.src='assets/world-live/'+key+'.webp';}))).then(rows=>Object.fromEntries(rows)).catch(e=>{imagePromise=null;throw e;});}
  function mount(fallback,{world,room='outside',source='local',readOnly=false,onPreference=()=>{},onSnapshot=()=>{},art=()=>null,editing=false,selectedItem=null,onEditing=()=>{},onPlace=()=>{}}={}){
   const principal=window.finanConnection?.principal,key=source+':'+(principal?.serverId||'local')+':'+(principal?.userId||'local');
   const restored=memories.get(key)||world.live?.snapshot;

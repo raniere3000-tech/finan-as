@@ -11,7 +11,7 @@
   expired:['warn','Acesso expirado','Por segurança, o acesso deste aparelho venceu. Conecte de novo com a chave inicial ou sua senha.'],
   off:['off','Desconectado','Tudo continua funcionando neste aparelho. O servidor é opcional: serve para guardar cópias, usar o Drive e a inteligência.']
  };
- function stateNow(){if(!navigator.onLine)return 'offline';if(window.finanConnection?.hasSession)return last.state==='connecting'?'connecting':'connected';return looks[last.state]&&last.state!=='connected'?last.state:'off';}
+ function stateNow(){if(!navigator.onLine)return 'offline';const known=looks[last.state]?last.state:null;if(window.finanConnection?.hasSession)return known&&known!=='off'&&known!=='configured'?known:'connected';return known&&known!=='connected'?known:'off';}
  function fact(label,value,id){return n('div',{class:'srv-fact'},[n('small',{text:label}),n('strong',{id,text:value})]);}
  function paintStatus(){
   const box=el('srvStatus');if(!box)return;const key=stateNow(),[tone,title,text]=looks[key],c=window.finanConnection||{};

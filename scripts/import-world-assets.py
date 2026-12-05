@@ -50,6 +50,10 @@ def main():
             raise ValueError('Imagem existente diferente; preserve uma cópia antes de substituir: '+dest.name)
     for stem,content in files.items():
         (out/(stem+'.png')).write_bytes(content)
+    # Versão WebP (≈80% menor) que o app carrega primeiro; o PNG original fica como reserva.
+    from PIL import Image
+    for png in sorted(out.glob('*.png')):
+        Image.open(png).save(png.with_suffix('.webp'),'WEBP',quality=90,alpha_quality=100,method=6)
     (out/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
     print('Oito imagens importadas em assets/world-live. Execute python3 build.py e confira o mundo.')
 if __name__=='__main__':

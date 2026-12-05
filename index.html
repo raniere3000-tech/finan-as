@@ -974,6 +974,8 @@ body.tt-on #finanAssistant{z-index:201}
 .srv-share{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--sun-soft);border-color:#F0DFA4}.srv-share h2{margin:0 0 4px}.srv-share p{margin:0;color:var(--muted)}
 :root[data-theme=dark] .srv-share{border-color:#5A4A1A}
 .sl-actions button{justify-content:center;text-align:center}
+/* Títulos das seções recolhíveis (Dados) com área de toque de pelo menos 44px. */
+.panel.acc>header{min-height:44px;align-items:center}
 
 .wl-stage{position:relative;border-radius:22px;overflow:hidden;background:var(--surface,#f8f6ee);border:1px solid var(--line,#dedecd);margin:14px 0}.wl-stage canvas{display:block;width:100%;height:auto;touch-action:pan-y}.wl-tools,.wl-actions{display:flex;gap:8px;flex-wrap:wrap;padding:10px}.wl-tools select,.wl-actions button,.wl-tools button{min-height:44px}.wl-speech{position:absolute;top:12px;left:8%;right:8%;margin:0;background:#fff8d8;color:#134e4a;border:1px solid #c8b480;border-radius:18px;padding:10px;text-align:center;font-weight:600;pointer-events:none}.wl-speech:empty{display:none}.wl-status{font-size:.85rem;padding:0 12px}.wl-selected{align-self:center}.wl-progress{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid var(--line,#dedecd);border-radius:18px;margin:12px 0;background:var(--surface,#fff)}.wl-progress progress{accent-color:#16856f;max-width:100%;width:180px}.wl-progress small{color:var(--muted,#486b60)}.wl-review{padding:12px;border:1px solid var(--line,#dedecd);border-radius:14px;margin-bottom:12px}.wl-review summary{cursor:pointer;font-weight:600}.wl-review button{margin:6px 8px 6px 0;min-height:44px}.wl-stage label{display:flex;gap:8px;align-items:center;padding:10px}.wl-stage input{min-width:20px;min-height:20px}@media(max-width:430px){.wl-actions button{flex:1 0 42%;font-size:.85rem}.wl-progress progress{flex:1}.wl-progress small{width:100%}}.wl-viewport{position:relative}.wl-stage .wl-speech{z-index:2;box-shadow:0 3px 12px #14342a16}.wl-mission{border-radius:16px;border:1px solid var(--line,#dedecd);padding:14px 16px;background:var(--surface,#fff);margin:12px 0}.wl-mission h3{margin:4px 0;font-size:1.05rem}.wl-mission p{font-size:.9rem;margin:4px 0 12px}.wl-review label{display:flex;gap:10px;align-items:center;margin:12px 0}.wl-review input{min-width:20px;min-height:20px}.wl-tools select{max-width:100%}.wl-actions button{flex:1 0 20%}.wl-stage button:focus-visible,.wl-stage select:focus-visible{outline:3px solid #d5a923;outline-offset:2px}@media(max-width:430px){.wl-tools{gap:6px}.wl-tools select{font-size:.85rem}.wl-actions{gap:6px}.wl-actions button{flex:1 0 30%;padding:8px 6px}.wl-speech{font-size:.8rem;top:6px;padding:7px}}
 /* The world is the first task; secondary controls stay in named panels. */
@@ -2075,7 +2077,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.7.0";
+const VERSAO="6.7.1";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -4596,7 +4598,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
   expired:['warn','Acesso expirado','Por segurança, o acesso deste aparelho venceu. Conecte de novo com a chave inicial ou sua senha.'],
   off:['off','Desconectado','Tudo continua funcionando neste aparelho. O servidor é opcional: serve para guardar cópias, usar o Drive e a inteligência.']
  };
- function stateNow(){if(!navigator.onLine)return 'offline';if(window.finanConnection?.hasSession)return last.state==='connecting'?'connecting':'connected';return looks[last.state]&&last.state!=='connected'?last.state:'off';}
+ function stateNow(){if(!navigator.onLine)return 'offline';const known=looks[last.state]?last.state:null;if(window.finanConnection?.hasSession)return known&&known!=='off'&&known!=='configured'?known:'connected';return known&&known!=='connected'?known:'off';}
  function fact(label,value,id){return n('div',{class:'srv-fact'},[n('small',{text:label}),n('strong',{id,text:value})]);}
  function paintStatus(){
   const box=el('srvStatus');if(!box)return;const key=stateNow(),[tone,title,text]=looks[key],c=window.finanConnection||{};
@@ -4942,7 +4944,7 @@ globalThis.FINAN_WORLD_FRAMES={"characters": {"capi": {"movimento": {"file": "ca
  const files=['capi_movimento','capibella_movimento','capi_atividades','capibella_atividades','arvores_vento','jardim_detalhes','agua_casa_luz','jardim_fundo_dia'];
  const labels={reflect:'observando seu reflexo na lagoa',idle:'observando o jardim',walk:'passeando',sit:'sentando',seated:'descansando',stand:'levantando',wave:'acenando',water:'cuidando das flores',read:'lendo',sleep:'cochilando',celebrate:'comemorando'};
  let imagePromise=null,active=null;const memories=new Map(),sessions=new Map();
- function images(){return imagePromise??=Promise.all(files.map(key=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve([key,image]);image.onerror=()=>reject(Error('Não foi possível carregar os sprites. Conecte e abra o mundo novamente.'));image.src='assets/world-live/'+key+'.png';}))).then(rows=>Object.fromEntries(rows)).catch(e=>{imagePromise=null;throw e;});}
+ function images(){return imagePromise??=Promise.all(files.map(key=>new Promise((resolve,reject)=>{const image=new Image();let png=false;image.onload=()=>resolve([key,image]);image.onerror=()=>{if(!png){png=true;image.src='assets/world-live/'+key+'.png';return;}reject(Error('Não foi possível carregar os sprites. Conecte e abra o mundo novamente.'));};image.src='assets/world-live/'+key+'.webp';}))).then(rows=>Object.fromEntries(rows)).catch(e=>{imagePromise=null;throw e;});}
  function mount(fallback,{world,room='outside',source='local',readOnly=false,onPreference=()=>{},onSnapshot=()=>{},art=()=>null,editing=false,selectedItem=null,onEditing=()=>{},onPlace=()=>{}}={}){
   const principal=window.finanConnection?.principal,key=source+':'+(principal?.serverId||'local')+':'+(principal?.userId||'local');
   const restored=memories.get(key)||world.live?.snapshot;
@@ -5199,7 +5201,7 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
  }
  function open(){step=0;mode=state.journey?.mode||mode;sexo=get(SEXO);cover.classList.add('intro');cover.classList.remove('out');cover.hidden=false;paint();updateCover();el('ciTitle')?.focus({preventScroll:true});}
  el('cvSkip')?.addEventListener('click',mark);el('cvGo')?.addEventListener('click',mark);
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cover.classList.contains('intro'))mark();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cover.classList.contains('intro')){mark();cover.classList.remove('intro');closeCover();}});
  window.capiluxIntro={open,seen};
  if(!seen()&&!cover.hidden){mode=null;cover.classList.add('intro');paint();updateCover();}
 })();
@@ -5251,7 +5253,7 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
  const ORDER=['geral','lancar','cartoes','orcamento','invest','capis','privacidade'];
  const ROUTE_TUTORIAL={resumo:'geral',lancamentos:'lancar',cartoes:'cartoes',orcamento:'orcamento',invest:'invest',metas:'invest'};
  const val=v=>typeof v==='function'?v():v;
- let cur=null,i=0,layer,spot,card,target=null;
+ let cur=null,i=0,layer,spot,card,target=null,seq=0;
  function visible(e){if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]');}
  function find(sels){for(const s of sels||[]){const e=document.querySelector(s);if(visible(e))return e;}return null;}
  function build(){if(layer)return;layer=n('div',{id:'ttLayer',role:'dialog','aria-modal':'true','aria-labelledby':'ttTitle'});spot=n('div',{class:'tt-spot'});card=n('div',{class:'tt-card',tabindex:'-1'});layer.append(spot,card);document.body.append(layer);window.addEventListener('resize',place);window.addEventListener('scroll',place,true);}
@@ -5261,9 +5263,9 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
   const r=target.getBoundingClientRect(),pad=6;spot.style.opacity='1';Object.assign(spot.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
   const h=card.offsetHeight,below=vh-r.bottom-16,above=r.top-16;let top=below>=h?r.bottom+14:above>=h?r.top-h-14:Math.max(12,vh-h-12);
   card.style.top=Math.min(Math.max(12,top),vh-h-12)+'px';card.style.left=Math.min(Math.max(12,r.left+r.width/2-w/2),vw-w-12)+'px';}
- async function show(k){const t=T[cur],s=t.steps[k];i=k;
+ async function show(k){const t=T[cur],s=t.steps[k],tok=++seq,id=cur;i=k;const velho=()=>tok!==seq||cur!==id||!layer;
   if(s.route&&location.hash.slice(1)!==s.route){finanNavigate(s.route);await new Promise(r=>setTimeout(r,320));}
-  if(!layer)return;target=find(s.sel);if(target){target.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>setTimeout(r,60));}
+  if(velho())return;target=find(s.sel);if(target){target.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>setTimeout(r,60));if(velho())return;}
   const last=k===t.steps.length-1;
   card.replaceChildren(n('div',{class:'tt-head'},[n('img',{src:sprite(s.e||'explicacao'),alt:nm(guide()),width:64,height:64}),n('div',{},[n('small',{text:val(t.title)+' · '+(k+1)+' de '+t.steps.length}),n('h2',{id:'ttTitle',text:val(s.title)})])]),
    n('p',{class:'tt-text',text:s.text}),
@@ -5281,7 +5283,7 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
  document.addEventListener('keydown',e=>{if(!layer)return;if(e.key==='Escape')close();else if(cur&&e.key==='ArrowRight'&&i<T[cur].steps.length-1)show(i+1);else if(cur&&e.key==='ArrowLeft'&&i>0)show(i-1);});
  // Botão "Como usar esta tela" no topo das páginas que têm tutorial.
  function helpButtons(){for(const [route,id] of Object.entries(ROUTE_TUTORIAL)){const head=el('v-'+route)?.querySelector('.fx-pagehead');if(head&&!head.querySelector('.tt-help'))head.append(n('button',{type:'button',class:'tt-help',onclick:()=>start(id)},[n('span',{'aria-hidden':'true',text:'?'}),'Como usar esta tela']));}}
- helpButtons();window.addEventListener('hashchange',()=>setTimeout(helpButtons,50));
+ helpButtons();for(const ev of ['hashchange','finan:route'])window.addEventListener(ev,()=>setTimeout(helpButtons,50));
  window.capiluxTutorial={start,menu,list:()=>ORDER.slice()};
 })();
 
@@ -5319,8 +5321,14 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
   const params=new URLSearchParams(location.search),value=params.get('servidor');if(!value)return;
   params.delete('servidor');history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);
   const c=window.finanConnection;if(!c)return;
-  if(c.hasSession&&c.url&&c.url!==value){window.showBanner?.('Este aparelho já está conectado a outro servidor. O endereço recebido pelo link não foi usado.','info');return;}
-  c.setURL(value).then(()=>{const i=el('finanServerURL');if(i)i.value=c.url;window.showBanner?.('Recebemos o endereço do seu servidor. Para ver seus dados, abra <b>Mais → Servidor e conexão</b> e entre com seu usuário e senha.','info');}).catch(e=>window.showBanner?.('O endereço do servidor no link não é válido: '+e.message,'info'));
+  // Espera a credencial lembrada carregar: um aparelho já conectado não troca de servidor por causa de um link.
+  Promise.resolve(c.ready).catch(()=>{}).then(()=>{
+   let alvo;try{alvo=new URL(value).origin;}catch{alvo='';}
+   if(c.hasSession&&c.url&&c.url!==alvo){window.showBanner?.('Este aparelho já está conectado a outro servidor. O endereço recebido pelo link não foi usado.','info');return;}
+   return c.setURL(value).then(()=>{const i=el('finanServerURL');if(i)i.value=c.url;window.showBanner?.('Recebemos o endereço do seu servidor. Para ver seus dados, abra <b>Mais → Servidor e conexão</b> e entre com seu usuário e senha.','info');})
+    // Mensagem fixa: o texto do erro pode conter o endereço recebido e nunca vai para innerHTML.
+    .catch(()=>window.showBanner?.('O endereço do servidor que veio no link não é válido. Peça um link novo ou cole o endereço em Mais → Servidor e conexão.','info'));
+  });
  }
  setTimeout(receive,0);
  window.capiluxShareLink={open,appURL};

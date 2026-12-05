@@ -45,7 +45,7 @@
  const ORDER=['geral','lancar','cartoes','orcamento','invest','capis','privacidade'];
  const ROUTE_TUTORIAL={resumo:'geral',lancamentos:'lancar',cartoes:'cartoes',orcamento:'orcamento',invest:'invest',metas:'invest'};
  const val=v=>typeof v==='function'?v():v;
- let cur=null,i=0,layer,spot,card,target=null;
+ let cur=null,i=0,layer,spot,card,target=null,seq=0;
  function visible(e){if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'&&!e.closest('[hidden]');}
  function find(sels){for(const s of sels||[]){const e=document.querySelector(s);if(visible(e))return e;}return null;}
  function build(){if(layer)return;layer=n('div',{id:'ttLayer',role:'dialog','aria-modal':'true','aria-labelledby':'ttTitle'});spot=n('div',{class:'tt-spot'});card=n('div',{class:'tt-card',tabindex:'-1'});layer.append(spot,card);document.body.append(layer);window.addEventListener('resize',place);window.addEventListener('scroll',place,true);}
@@ -55,9 +55,9 @@
   const r=target.getBoundingClientRect(),pad=6;spot.style.opacity='1';Object.assign(spot.style,{left:r.left-pad+'px',top:r.top-pad+'px',width:r.width+pad*2+'px',height:r.height+pad*2+'px'});
   const h=card.offsetHeight,below=vh-r.bottom-16,above=r.top-16;let top=below>=h?r.bottom+14:above>=h?r.top-h-14:Math.max(12,vh-h-12);
   card.style.top=Math.min(Math.max(12,top),vh-h-12)+'px';card.style.left=Math.min(Math.max(12,r.left+r.width/2-w/2),vw-w-12)+'px';}
- async function show(k){const t=T[cur],s=t.steps[k];i=k;
+ async function show(k){const t=T[cur],s=t.steps[k],tok=++seq,id=cur;i=k;const velho=()=>tok!==seq||cur!==id||!layer;
   if(s.route&&location.hash.slice(1)!==s.route){finanNavigate(s.route);await new Promise(r=>setTimeout(r,320));}
-  if(!layer)return;target=find(s.sel);if(target){target.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>setTimeout(r,60));}
+  if(velho())return;target=find(s.sel);if(target){target.scrollIntoView({block:'center',behavior:'instant'});await new Promise(r=>setTimeout(r,60));if(velho())return;}
   const last=k===t.steps.length-1;
   card.replaceChildren(n('div',{class:'tt-head'},[n('img',{src:sprite(s.e||'explicacao'),alt:nm(guide()),width:64,height:64}),n('div',{},[n('small',{text:val(t.title)+' · '+(k+1)+' de '+t.steps.length}),n('h2',{id:'ttTitle',text:val(s.title)})])]),
    n('p',{class:'tt-text',text:s.text}),
@@ -75,6 +75,6 @@
  document.addEventListener('keydown',e=>{if(!layer)return;if(e.key==='Escape')close();else if(cur&&e.key==='ArrowRight'&&i<T[cur].steps.length-1)show(i+1);else if(cur&&e.key==='ArrowLeft'&&i>0)show(i-1);});
  // Botão "Como usar esta tela" no topo das páginas que têm tutorial.
  function helpButtons(){for(const [route,id] of Object.entries(ROUTE_TUTORIAL)){const head=el('v-'+route)?.querySelector('.fx-pagehead');if(head&&!head.querySelector('.tt-help'))head.append(n('button',{type:'button',class:'tt-help',onclick:()=>start(id)},[n('span',{'aria-hidden':'true',text:'?'}),'Como usar esta tela']));}}
- helpButtons();window.addEventListener('hashchange',()=>setTimeout(helpButtons,50));
+ helpButtons();for(const ev of ['hashchange','finan:route'])window.addEventListener(ev,()=>setTimeout(helpButtons,50));
  window.capiluxTutorial={start,menu,list:()=>ORDER.slice()};
 })();
