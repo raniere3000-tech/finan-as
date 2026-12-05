@@ -134,3 +134,10 @@ Novo Início estilo app de banco (`src/home.js`, `src/home.css`), a pedido do us
 ## 6.9.0 — 2026-12-05
 
 Agentes revisados (`docs/AGENTES.md`). Skills novas em `src/agent-skills.js`, código compartilhado entre o aparelho e o servidor: aumento de assinatura (A5), ritmo do mês (A6) e "posso comprar?" (A10), que antes só registrava o preço. Corrigidas as ligações de "contas recorrentes" (A12, agora usa o detector de recorrências) e "conciliação de estornos" (A4, agora lista os estornos). Catálogo com 74 skills. No Início: "Avisos dos agentes" e "Posso comprar isso?". Testes de família com relógio fixo em novembro de 2026 (falhavam quando o mês virou).
+
+## 7.0.0 — 2026-12-05
+
+Conversa e formulários redesenhados a partir de boas práticas pesquisadas (formulários móveis e interfaces de conversa).
+- Conversa (`src/chat-ui.js`): tela cheia no celular, cabeçalho com avatar, "Responde na hora", Limpar e ✕; balões com rosto do personagem e hora; boas-vindas; sugestões que enviam com um toque; "digitando…"; caixa de escrever em pílula com botão redondo de enviar; opções (guardar no cofre, IA externa, atalhos) recolhidas. No modo local, respostas novas: economia (ritmo do mês, assinaturas que subiram, maiores categorias), posso comprar (preço e parcelas na frase), parcelas que terminam, para onde foi, receitas, sobra e gastos com comparação.
+- Campos (`src/forms.css`): 48px de altura, letra de 16px (o celular não dá zoom), rótulo acima e legível, foco com anel verde, erro só depois de mexer no campo, seletor com seta própria, caixas de marcar maiores; mês vazio mostra "Escolher mês".
+- Novo teste `tests/chat-ui.cjs`.

@@ -37,7 +37,7 @@ const path=require("node:path");
    await page.click("#finanAssistant");
    await page.fill("#assistantQuestion","Quanto gastei?");
    await page.click("#assistantForm button");
-   assert((await page.textContent("#assistantHistory")).includes("85,90"));
+   await page.waitForFunction(()=>document.getElementById("assistantHistory").textContent.includes("85,90"),null,{timeout:5000});
    await page.click("#assistantClose");
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    assert.deepEqual(errors,[]);
