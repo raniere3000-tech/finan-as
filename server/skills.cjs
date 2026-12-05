@@ -2,21 +2,21 @@ const bindings={
   "financial-orchestrator":["coordinator","answer"],"agent-task-router":["coordinator","interpret"],"financial-memory":["knowledge","relevant"],"decision-learning":["learning","record"],"privacy-guard":["ai","route"],
   "google-drive-monitor":["drive","sync"],"brazilian-bank-parser":["core","parseRows"],"transaction-normalizer":["import-mapping","apply"],
   "merchant-recognition":["core","merchant"],"category-learning":["operations","applyLearnedRule"],"transfer-detection":["engine","analyze"],"budget-50-30-20":["simulations","budget"],
-  "duplicate-detection":["engine","analyze"],"refund-reconciliation":["core","snapshot"],"financial-anomaly-detection":["engine","analyze"],"financial-integrity-check":["audit","checks"],
+  "duplicate-detection":["engine","analyze"],"refund-reconciliation":["agent-skills","refunds"],"financial-anomaly-detection":["engine","analyze"],"financial-integrity-check":["audit","checks"],
   "savings-simulator":["simulations","savings"],"essential-expense-protection":["knowledge","relevant"],"household-budget":["insights","planning"],"daily-spending-limit":["insights","planning"],"income-scenario-planning":["insights","planning"],
   "installment-forecast":["forecast","project"],"scenario-simulator":["forecast","project"],"forecast-validation":["operations","observe"],
   "portfolio-analysis-br":["engine","analyze"],"fixed-income-analysis-br":["investments","fixedIncome"],"investment-tax-br":["investments","fixedIncome"],"compound-interest":["simulations","compound"],"portfolio-risk-analysis":["engine","analyze"],"benchmark-comparison":["investments","returns"],
   "goal-prioritization":["insights","goals"],"goal-progress-tracker":["insights","goals"],"purchase-planning":["simulations","purchase"],
-  "price-comparison":["prices","compare"],"price-history-tracker":["market","record"],"total-cost-of-ownership":["prices","compare"],"purchase-affordability":["market","record"],"promotion-monitor":["market","watch"],
-  "weekly-financial-report":["reports","report"],"financial-calendar":["calendar","alerts"],"recurring-bill-detector":["core","snapshot"],"payment-reminder":["calendar","saveReminder"],"notification-manager":["calendar","deliver"],"data-freshness-monitor":["calendar","alerts"]
+  "price-comparison":["prices","compare"],"price-history-tracker":["market","record"],"total-cost-of-ownership":["prices","compare"],"purchase-affordability":["agent-skills","affordability"],"promotion-monitor":["market","watch"],
+  "weekly-financial-report":["reports","report"],"financial-calendar":["calendar","alerts"],"recurring-bill-detector":["patterns","recurring"],"payment-reminder":["calendar","saveReminder"],"subscription-price-hike":["agent-skills","priceHikes"],"spending-pace":["agent-skills","spendingPace"],"notification-manager":["calendar","deliver"],"data-freshness-monitor":["calendar","alerts"]
 };
 const agents=[
  ["financial-orchestrator","agent-task-router","financial-memory","decision-learning","privacy-guard"],
  ["google-drive-monitor","brazilian-bank-parser","transaction-normalizer"],
  ["merchant-recognition","category-learning","transfer-detection","budget-50-30-20"],
  ["duplicate-detection","refund-reconciliation","financial-anomaly-detection","financial-integrity-check"],
- ["savings-simulator","essential-expense-protection"],
- ["budget-50-30-20","household-budget","daily-spending-limit","income-scenario-planning"],
+ ["savings-simulator","essential-expense-protection","subscription-price-hike"],
+ ["budget-50-30-20","household-budget","daily-spending-limit","income-scenario-planning","spending-pace"],
  ["installment-forecast","scenario-simulator","forecast-validation"],
  ["portfolio-analysis-br","fixed-income-analysis-br","investment-tax-br","compound-interest","portfolio-risk-analysis","benchmark-comparison"],
  ["goal-prioritization","goal-progress-tracker","purchase-planning"],
@@ -73,7 +73,13 @@ async function execute(agent,name,{vault:v,month,input={},bytes,fileName,store,s
  if(name==="seasonal-patterns")return require("./patterns.cjs").recurring(snapshot().items,month);
  if(name==="agent-browser")return require("./prices.cjs").research(input.product,signal);
  if(["price-comparison","total-cost-of-ownership"].includes(name))return require("./prices.cjs").compare(input.offers);
- if(["price-history-tracker","purchase-affordability"].includes(name))return require("./market.cjs").record(v,input.result);
+ const S=require("./agent-skills.cjs"),mes=Number.isInteger(month)?month:core.monthIndex(new Date());
+ if(name==="subscription-price-hike")return S.priceHikes(snapshot().items,mes,core.merchant);
+ if(name==="spending-pace")return S.spendingPace(snapshot().items,mes,input.today?new Date(input.today):new Date());
+ if(name==="refund-reconciliation")return S.refunds(snapshot().items);
+ if(name==="recurring-bill-detector")return require("./patterns.cjs").recurring(snapshot().items,mes);
+ if(name==="purchase-affordability"){const ofertas=(input.result?.offers||[]).map(o=>o.cents).filter(Number.isFinite),preco=input.priceCents??(ofertas.length?Math.min(...ofertas):undefined);const out=S.affordability(snapshot().items,mes,{priceCents:preco,installments:input.installments});if(input.result)out.recorded=require("./market.cjs").record(v,input.result);return out;}
+ if(name==="price-history-tracker")return require("./market.cjs").record(v,input.result);
  if(name==="promotion-monitor")return require("./market.cjs").watch(v,input);
  if(name==="payment-reminder")return require("./calendar.cjs").saveReminder(v,input);
  if(name==="notification-manager")return require("./calendar.cjs").deliver(v);

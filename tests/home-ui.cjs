@@ -11,6 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal(await page.locator('#cxHome .cx-cats li').count(),2);assert.equal(await page.locator('#cxHome .cx-moves li').count(),3);
   assert(!(await page.isVisible('#fxDashboard')),'análise completa começa recolhida');
   await page.click('#cxFullToggle');assert(await page.isVisible('#fxDashboard'),'análise completa abre');await page.click('#cxFullToggle');
+  await page.click('#cxHome .cx-buy summary');await page.fill('#cxPreco','1.200,00');await page.selectOption('#cxParcelas','12');assert(await page.isVisible('#cxHome .cx-answer.cabe'),'Posso comprar responde com a sobra média');
   await page.click(width<900?'#primaryNav button.add':'nav.tabs .tab.add');await page.waitForTimeout(350);assert(await page.isVisible('#cxSheet'),'o + abre a folha');
   assert(await page.locator('.cx-save').isDisabled(),'salvar só com valor, descrição e categoria');
   await page.fill('#cxValor','45,90');await page.fill('#cxDesc','Padaria');await page.locator('[aria-label=Categoria] .cx-chip',{hasText:'Lazer'}).click();await page.fill('#cxData','2026-11-20');await page.dispatchEvent('#cxData','change');

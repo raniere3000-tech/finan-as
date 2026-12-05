@@ -59,7 +59,7 @@ test("API recupera backup, controla configurações e remove somente cópias do 
   assert.equal((await request("state")).state.arquivos.length,1);
   await request("drive",{confirm:true,enabled:false});
   for(let n=0;n<50;n++){if(!(await request("status")).jobs.some(j=>["fila","executando"].includes(j.status)))break;await new Promise(r=>setTimeout(r,20));}
-  const status=await request("status");assert.equal(status.agents.reduce((sum,a)=>sum+a.skills.length,0),72);
+  const status=await request("status");assert.equal(status.agents.reduce((sum,a)=>sum+a.skills.length,0),74);
   const purged=await request("drive/purge",{confirm:true,rev:status.rev});assert.equal(purged.removed,1);assert(fs.existsSync(file));assert.equal((await request("state")).state.manuais.length,1);
   const scenario=await request("forecast/scenario",{month:24322,count:2,options:{declaredIncome:10000,openingBalance:5000,purchase:{installment:1000,count:1}}});assert.equal(scenario.projection[0].newInstallment,1000);assert.equal(scenario.projection[1].newInstallment,0);
  }finally{const exit=new Promise(r=>child.once("exit",r));child.kill("SIGTERM");await exit;fs.rmSync(home,{recursive:true,force:true});}

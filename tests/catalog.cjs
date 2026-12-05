@@ -23,7 +23,7 @@ function pdf(){
  for(let i=0;i<objects.length;i++){offsets.push(Buffer.byteLength(out));out+=(i+1)+" 0 obj\n"+objects[i]+"\nendobj\n";}
  const xref=Buffer.byteLength(out);out+="xref\n0 6\n0000000000 65535 f \n"+offsets.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";return Buffer.from(out);
 }
-test("72 atribuições executam parsers, cálculos, memória, análises e exportações",async t=>{
+test("74 atribuições executam parsers, cálculos, memória, análises e exportações",async t=>{
  const csv=Buffer.from("date,title,amount\n2026-10-01,LOJA FICTICIA,45.90");fs.writeFileSync(path.join(folder,"Nubank_2026-10-18.csv"),csv);
  let total=0;
  try{for(let agent=1;agent<=12;agent++)for(const {name} of skills.assigned(agent))await t.test("A"+agent+" "+name,async()=>{
@@ -71,11 +71,14 @@ test("72 atribuições executam parsers, cálculos, memória, análises e export
   else if(name==="debt-payoff")assert(out.avalanche.complete);
   else if(name==="insurance-audit")assert.equal(out.annualDifference,24000);
   else if(name==="purchase-planning")assert.equal(out.difference,1000);
+  else if(name==="purchase-affordability"){assert.equal(out.priceCents,10000);assert(["cabe","aperta","nao-cabe","sem-renda"].includes(out.verdict));assert(out.recorded!==undefined,"continua registrando o preço pesquisado");}
+  else if(name==="spending-pace")assert.equal(typeof out.status,"string");
+  else if(name==="subscription-price-hike"||name==="refund-reconciliation"||name==="recurring-bill-detector")assert(Array.isArray(out));
   else if(name==="category-learning")assert(out.affected>0);
   else if(name==="merchant-recognition")assert.equal(typeof out,"string");
   else if(name==="google-drive-monitor")assert.equal(v.state.arquivos.length,1);
   else assert(out!==undefined&&out!==null,"Saída funcional "+name);
- });assert.equal(total,72);}finally{fs.rmSync(folder,{recursive:true,force:true});}
+ });assert.equal(total,74);}finally{fs.rmSync(folder,{recursive:true,force:true});}
 });
 test("Padrões consolidados alteram o A7; exclusão impede reaprendizagem e preserva conflitos explícitos",()=>{
  const v=fixture();learning.record(v,{id:"import1",source:"imports",agent:2,key:"import:1",value:{format:"csv"}});learning.consolidate(v);

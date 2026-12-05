@@ -1069,6 +1069,15 @@ button:active{transform:scale(.97)}
 @media(min-width:900px){#cxHome>.cx-save-tip{grid-column:1/-1}}
 .cx-big{overflow-wrap:anywhere;max-width:100%}.cx-big.long{font-size:clamp(1.8rem,8.4vw,2.8rem)}.cx-big.xlong{font-size:clamp(1.5rem,7vw,2.4rem)}
 .cx-io b,.cx-moves strong,.cx-cats b{overflow-wrap:anywhere}
+.cx-alerts h2{margin:0 0 8px;font-size:1.05rem}.cx-alert{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.cx-alert:first-of-type{border-top:0}
+.cx-alert img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated;flex:none}.cx-alert p{margin:0;display:flex;flex-direction:column;gap:2px}.cx-alert small{color:var(--muted)}
+.cx-alerts{border-color:#F0DFA4;background:linear-gradient(180deg,var(--sun-soft),var(--surface) 70%)}:root[data-theme=dark] .cx-alerts{border-color:#5A4A1A}
+.cx-buy>summary{cursor:pointer;display:flex;flex-direction:column;gap:2px;list-style:none;min-height:44px;justify-content:center;position:relative;padding-right:30px}.cx-buy>summary::-webkit-details-marker{display:none}
+.cx-buy>summary:after{content:'+';position:absolute;right:0;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700}.cx-buy[open]>summary:after{content:'−'}
+.cx-buy summary small{color:var(--muted)}.cx-buyrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin:12px 0}.cx-buyrow input{font-size:1.1rem}
+.cx-answer:empty{display:none}.cx-answer{border-radius:14px;padding:12px 14px;background:var(--soft)}.cx-answer p{margin:4px 0}.cx-answer small{color:var(--muted)}
+.cx-answer.cabe{background:var(--accent-soft)}.cx-answer.cabe b{color:var(--in)}.cx-answer.aperta{background:var(--sun-soft)}.cx-answer.aperta b{color:var(--gold-ink)}.cx-answer.nao-cabe{background:var(--pink-soft)}.cx-answer.nao-cabe b{color:var(--out)}
+@media(min-width:900px){#cxHome>.cx-alerts{grid-column:1/-1}}
 
 </style>
 </head>
@@ -1994,6 +2003,71 @@ globalThis.FINAN_QUESTIONS=[{"id": "perfil01", "text": "Como você prefere ser c
  return {questions,init,validate,mutate,summary,next,known,execute,skillAgents,proportional,cashflow};
 });
 
+// Skills dos agentes que rodam no aparelho e no servidor (mesmo código, sem rede, sem dados saindo).
+// Itens no formato do núcleo: {m, mEnd, val (reais), tipo, desc, cat, N, ign, date, est}.
+(function(root){
+ const c=v=>Math.round((+v||0)*100);
+ const saida=i=>!i.ign&&i.tipo!=='Entrada';
+ const diasNoMes=m=>new Date(Math.floor(m/12),m%12+1,0).getDate();
+ const mediana=a=>{const o=[...a].sort((x,y)=>x-y),k=o.length>>1;return o.length%2?o[k]:Math.round((o[k-1]+o[k])/2);};
+
+ // A5 · Aumento de assinatura: cobrança fixa (mesma loja, valor estável) que ficou mais cara.
+ function priceHikes(items,month,merchant,{minPct=5,minCents=100,window=6}={}){
+  const grupos=new Map();
+  for(const i of items)if(saida(i)&&(i.N||1)<=1&&i.m<=month&&i.m>month-window){const k=merchant(i.desc||'');if(!k)continue;const g=grupos.get(k)||{merchant:k,category:i.cat,months:{}};g.months[i.m]=(g.months[i.m]||0)+c(i.val);grupos.set(k,g);}
+  const out=[];
+  for(const g of grupos.values()){
+   const meses=Object.keys(g.months).map(Number).sort((a,b)=>a-b);if(meses.length<3)continue;
+   const ultimo=meses.at(-1);if(ultimo<month-1)continue;
+   const antes=meses.slice(0,-1).map(m=>g.months[m]),base=mediana(antes),atual=g.months[ultimo];
+   const media=antes.reduce((s,n)=>s+n,0)/antes.length,cv=media?Math.sqrt(antes.reduce((s,n)=>s+(n-media)**2,0)/antes.length)/media:1;
+   if(cv>0.1||!base)continue;// não é cobrança fixa
+   const dif=atual-base;if(dif<minCents||dif/base*100<minPct)continue;
+   out.push({merchant:g.merchant,category:g.category,previousCents:base,currentCents:atual,differenceCents:dif,percent:Math.round(dif/base*1000)/10,month:ultimo,annualImpactCents:dif*12,evidenceMonths:meses.length});
+  }
+  return out.sort((a,b)=>b.annualImpactCents-a.annualImpactCents);
+ }
+
+ // A6 · Ritmo do mês: gastos variáveis até hoje comparados com a média dos meses anteriores no mesmo ponto do mês.
+ function spendingPace(items,month,today=new Date()){
+  const mesHoje=today.getFullYear()*12+today.getMonth(),dim=diasNoMes(month);
+  const dia=month<mesHoje?dim:month>mesHoje?0:today.getDate();
+  const variavel=m=>items.filter(i=>saida(i)&&(i.N||1)<=1&&i.m===m);
+  const gasto=variavel(month).reduce((s,i)=>s+c(i.val),0);
+  const anteriores=[1,2,3].map(k=>month-k).map(m=>variavel(m).reduce((s,i)=>s+c(i.val),0)).filter(v=>v>0);
+  const base={month,day:dia,daysInMonth:dim,spentCents:gasto,monthsCompared:anteriores.length};
+  if(!anteriores.length)return {...base,status:'sem-historico',averageCents:null,expectedSoFarCents:null,projectedCents:null,differenceCents:null};
+  const media=Math.round(anteriores.reduce((s,n)=>s+n,0)/anteriores.length),esperado=Math.round(media*dia/dim);
+  // O que já foi gasto + o resto do mês no ritmo diário médio (não multiplica o começo do mês, que concentra contas grandes).
+  const projetado=Math.round(gasto+media*(dim-dia)/dim);
+  const status=dia===0?'mes-futuro':projetado>media*1.1?'acima':projetado<media*0.9?'abaixo':'no-ritmo';
+  return {...base,status,averageCents:media,expectedSoFarCents:esperado,projectedCents:projetado,differenceCents:projetado-media,dailyAverageToMatchCents:dia<dim?Math.max(0,Math.round((media-gasto)/(dim-dia))):null};
+ }
+
+ // A10 · Posso comprar? A parcela cabe na sobra média dos últimos meses, já descontadas as parcelas que continuam?
+ function affordability(items,month,{priceCents,installments=1}={}){
+  const preco=Math.round(+priceCents||0),n=Math.max(1,Math.min(48,Math.round(+installments||1)));
+  if(!(preco>0))throw Error('Informe o preço em centavos.');
+  const meses=[1,2,3].map(k=>month-k);
+  const total=(m,entrada)=>items.filter(i=>!i.ign&&(i.tipo==='Entrada')===entrada&&i.m<=m&&(i.mEnd??i.m)>=m).reduce((s,i)=>s+c(i.val),0);
+  const comRenda=meses.filter(m=>total(m,true)>0);
+  const parcela=Math.ceil(preco/n),proximo=month+1;
+  const comprometido=items.filter(i=>saida(i)&&(i.N||1)>1&&i.m<=proximo&&(i.mEnd??i.m)>=proximo).reduce((s,i)=>s+c(i.val),0);
+  if(!comRenda.length)return {verdict:'sem-renda',installmentCents:parcela,installments:n,priceCents:preco,message:'Registre suas entradas para saber se a compra cabe.'};
+  const renda=Math.round(comRenda.reduce((s,m)=>s+total(m,true),0)/comRenda.length),gastos=Math.round(comRenda.reduce((s,m)=>s+total(m,false),0)/comRenda.length);
+  const sobra=renda-gastos,depois=sobra-parcela;
+  const verdict=depois>=renda*0.1?'cabe':depois>=0?'aperta':'nao-cabe';
+  return {verdict,priceCents:preco,installments:n,installmentCents:parcela,averageIncomeCents:renda,averageExpensesCents:gastos,averageFreeCents:sobra,freeAfterCents:depois,committedNextMonthCents:comprometido,lastInstallmentMonth:month+n,monthsCompared:comRenda.length,
+   message:verdict==='cabe'?'Cabe: depois da parcela ainda sobra pelo menos 10% da sua renda média.':verdict==='aperta'?'Cabe, mas aperta: sobra menos de 10% da renda depois da parcela.':'Não cabe: a parcela é maior que a sua sobra média.'};
+ }
+
+ // A4 · Estornos conciliados: o que foi zerado, abatido em parte ou ficou sem compra correspondente.
+ function refunds(items){return items.filter(i=>i.est).map(i=>({id:i.id,description:i.desc,cents:c(i.val),status:i.est,month:i.m}));}
+
+ const api={priceHikes,spendingPace,affordability,refunds};
+ root.FinanAgentSkills=api;if(typeof module!=='undefined')module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.FinanWorldProgress=api;})(globalThis,function(){
  'use strict';
  const rules={restraint:{xp:2,limit:1},checkin:{xp:5,limit:1},record:{xp:2,limit:5},review:{xp:10,limit:1},lesson:{xp:15,limit:1},weekly:{xp:25,limit:1}};
@@ -2150,7 +2224,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="6.8.0";
+const VERSAO="6.9.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -5452,6 +5526,11 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
   const tamanho=valor(Math.abs(sobrou)).length;big.classList.toggle('long',tamanho>13);big.classList.toggle('xlong',tamanho>16);
   contar(big,Math.abs(sobrou));
   home.append(atalhos());
+  // avisos dos agentes (só aparecem quando há algo a dizer)
+  const SK=window.FinanAgentSkills,avisos=[];
+  if(SK){try{const r=SK.spendingPace(ITEMS,m,new Date());if(r.status==='acima')avisos.push(['atencao','No ritmo atual, você gasta '+valor(r.projectedCents/100)+' em '+mesNome(m)+': '+valor(r.differenceCents/100)+' acima da sua média.',r.dailyAverageToMatchCents?'Para ficar na média, o limite é '+valor(r.dailyAverageToMatchCents/100)+' por dia até o fim do mês.':'Você já passou da sua média do mês: segure os gastos que não são essenciais até virar o mês.']);else if(r.status==='abaixo'&&r.day>=10)avisos.push(['comemoracao','Você está gastando menos que a sua média neste mês. Continue assim!','Projeção: '+valor(r.projectedCents/100)+' (média '+valor(r.averageCents/100)+').']);}catch(e){}
+   try{for(const h of SK.priceHikes(ITEMS,m,merchant).slice(0,2))avisos.push(['investigacao',nomeBonito(h.merchant)+' ficou mais caro: '+valor(h.previousCents/100)+' → '+valor(h.currentCents/100)+'.','São '+valor(h.annualImpactCents/100)+' a mais por ano. Vale conferir o plano ou renegociar.']);}catch(e){}}
+  if(avisos.length){const quem=state.journey?.characters?.selected==='capibella'?'capibella':'capi';home.append(n('div',{class:'cx-card cx-alerts',role:'status'},[n('h2',{text:'Avisos dos agentes'}),...avisos.map(([e,t,d])=>n('div',{class:'cx-alert'},[n('img',{src:FinanCharacters.sprite(quem,e,'revised'),alt:'',width:44,height:44}),n('p',{},[n('b',{text:t}),d?n('small',{text:d}):null])]))]));}
   // para onde foi
   const porCat={};for(const i of cur.filter(isOut))porCat[i.cat||'OUTROS']=(porCat[i.cat||'OUTROS']||0)+(+i.val||0);
   let fat=Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([c,v],k)=>({c,v,cor:CORES[k%CORES.length]}));
@@ -5465,7 +5544,16 @@ kind.onchange=()=>{result.replaceChildren();paint();};form.append(n('label',{},[
   const lista=n('ul',{class:'cx-moves'});ult.forEach((i,k)=>{const sai=isOut(i),cor=sai?(fat.find(f=>f.c===i.cat)?.cor||'#9AA39A'):'#2F7A3B',d=i.date instanceof Date?i.date:new Date(i.date);
    lista.append(n('li',{style:'--d:'+(k*50)+'ms'},[n('span',{class:'cx-ico',style:'background:'+cor,text:(i.desc||'?').trim().charAt(0).toUpperCase()}),n('div',{},[n('b',{text:i.desc||'Sem descrição'}),n('small',{text:(isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})+' · ')+nomeBonito(i.sub||i.cat)})]),n('strong',{class:'cx-money '+(sai?'out':'in'),text:(sai?'−':'+')+valor(+i.val||0)})]));});
   home.append(n('button',{type:'button',class:'cx-card cx-save-tip',onclick:()=>{if(view.classList.contains('cx-compact'))toggle.click();const d=el('rDiag');d?.scrollIntoView({behavior:calmo()?'auto':'smooth',block:'start'});setTimeout(()=>el('dgRun')?.click(),calmo()?0:400);}},[n('img',{src:FinanCharacters.sprite(state.journey?.characters?.selected==='capibella'?'capibella':'capi','economia','revised'),alt:'',width:56,height:56}),n('span',{},[n('b',{text:'Onde dá para economizar?'}),n('small',{text:'Rode o diagnóstico do mês: assinaturas, gastos repetidos e o que subiu.'})]),n('i',{'aria-hidden':'true',text:'›'})]));
+  home.append(posso());
   home.append(n('div',{class:'cx-card'},[n('div',{class:'cx-head'},[n('h2',{text:'Últimas movimentações'}),U.button('Ver todas',()=>finanNavigate('transacoes'),'cx-link')]),lista]),toggle);
+ }
+ function posso(){
+  const preco=n('input',{id:'cxPreco',inputmode:'decimal',placeholder:'Preço, ex.: 1.200,00','aria-label':'Preço da compra',autocomplete:'off'}),parc=n('select',{id:'cxParcelas','aria-label':'Parcelas'});for(let k=1;k<=24;k++)parc.append(n('option',{value:String(k),text:k===1?'À vista':k+'x'}));
+  const out=n('div',{class:'cx-answer',role:'status','aria-live':'polite'});
+  const calc=()=>{const t=preco.value.replace(/[^\d,.]/g,''),v=t.includes(',')?parseFloat(t.replace(/\./g,'').replace(',','.')):parseFloat(t);if(!(v>0)){out.replaceChildren();return;}
+   try{const r=FinanAgentSkills.affordability(ITEMS,selMonth,{priceCents:Math.round(v*100),installments:+parc.value});out.className='cx-answer '+r.verdict;out.replaceChildren(n('b',{text:r.verdict==='cabe'?'Cabe ✓':r.verdict==='aperta'?'Cabe, mas aperta':r.verdict==='nao-cabe'?'Não cabe agora':'Faltam dados'}),n('p',{text:r.message}),r.averageFreeCents!==undefined?n('small',{text:(r.installments>1?r.installments+'x de '+valor(r.installmentCents/100):'À vista '+valor(r.installmentCents/100))+' · sua sobra média: '+valor(r.averageFreeCents/100)+' · depois da compra: '+valor(r.freeAfterCents/100)+(r.committedNextMonthCents?' · parcelas que já continuam: '+valor(r.committedNextMonthCents/100):'')}):null);}catch(e){out.textContent=e.message;}};
+  preco.oninput=calc;parc.onchange=calc;
+  return n('details',{class:'cx-card cx-buy'},[n('summary',{},[n('b',{text:'Posso comprar isso?'}),n('small',{text:'Veja se a parcela cabe na sua sobra média.'})]),n('div',{class:'cx-buyrow'},[preco,parc]),out]);
  }
  function atalhos(){const a=(ico,t,run)=>n('button',{type:'button',class:'cx-short',onclick:run},[n('span',{},[U.icon(ico)]),t]);
   return n('div',{class:'cx-shorts'},[a('out','Gasto',()=>abrir('Saída')),a('in','Receita',()=>abrir('Entrada')),a('file','Fatura',()=>el('bDir')?.click()),a('target','Metas',()=>finanNavigate('metas'))]);}

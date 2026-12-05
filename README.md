@@ -275,7 +275,7 @@ Os testes visuais e funcionais foram executados em 390 px e 1280 px com
 Chromium Headless Shell compatível. A suíte preserva faturas, estornos,
 parcelas, cartões, orçamento, investimentos, metas e PIN.
 
-A versão 3.5 vincula as 72 atribuições do catálogo a implementações locais
+A versão 3.5 vincula as 72 atribuições (74 a partir da 6.9) do catálogo a implementações locais
 executáveis, incluindo equivalentes das referências externas. A suíte de catálogo
 executa cada atribuição sobre fixtures; a contagem do cadastro não é usada como
 prova de funcionamento. As competências continuam agrupadas no motor existente.

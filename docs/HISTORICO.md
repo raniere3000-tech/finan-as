@@ -130,3 +130,7 @@ Novo Início estilo app de banco (`src/home.js`, `src/home.css`), a pedido do us
 - Menu lateral do computador de 24 para 11 itens; os outros continuam em Finanças, Inteligência e Mais.
 - Movimento: telas entram suavemente, botões respondem ao toque, listas e barras animam (respeita "reduzir movimento").
 - Valores enormes não quebram a tela de 320px. Testes ajustados para a análise recolhida e o novo +; novo `tests/home-ui.cjs`.
+
+## 6.9.0 — 2026-12-05
+
+Agentes revisados (`docs/AGENTES.md`). Skills novas em `src/agent-skills.js`, código compartilhado entre o aparelho e o servidor: aumento de assinatura (A5), ritmo do mês (A6) e "posso comprar?" (A10), que antes só registrava o preço. Corrigidas as ligações de "contas recorrentes" (A12, agora usa o detector de recorrências) e "conciliação de estornos" (A4, agora lista os estornos). Catálogo com 74 skills. No Início: "Avisos dos agentes" e "Posso comprar isso?". Testes de família com relógio fixo em novembro de 2026 (falhavam quando o mês virou).
