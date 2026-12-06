@@ -39,6 +39,10 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     ok(nucleo.pix === 12 && nucleo.venc === "out/26" && nucleo.nubank, `${nome}: parcela "- 11/12" e mês pelo vencimento do nome do arquivo (${JSON.stringify(nucleo)})`);
     ok(await page.evaluate(() => { const mk = (n, val, file, m) => ({ desc: "KaBuM! - NuPay - Parcela " + n + "/10", n, N: 10, val, parcData: "N", cardKey: "Nubank|", date: new Date(2026, 8 + n - 9, 11), mFat: m, file });
       const its = computeMonths([mk(9, 151.71, "a", 24321), mk(10, 151.70, "b", 24322)], {}); return its[0].mEnd === 24321 && its[1].mEnd === 24322; }), `${nome}: parcela 9/10 não conta de novo quando a 10/10 (centavos diferentes) está em outra fatura`);
+    ok(await page.evaluate(() => { const txt = "INITIAL_BALANCE;CREDITS;DEBITS;FINAL_BALANCE\n100,00;3.700,00;-40,93;3.759,07\n\nRELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE\n01-10-2026;Transferência Pix recebida Fulano;111;3.700,00;3.800,00\n02-10-2026;Pagamento Loja Teste;222;-40,95;3.759,05\n03-10-2026;Rendimentos;333;0,02;3.759,07\n";
+      const ex = contaExtrato(linesToRows(txt), "account_statement.csv"); const semCab = parseRows(linesToRows("02-10-2026;Pagamento Loja;222;-40,95;3.759,05"), cfg, false, "x.csv", []);
+      state.cartoes["Mercado Pago|3.759,07"] = { fech: "" }; limparCartoesFalsos(); const limpo = !("Mercado Pago|3.759,07" in state.cartoes);
+      return ex && !ex.card && ex.bank === "Mercado Pago" && ex.entries.length === 3 && ex.entries[1].amount === -4095 && ex.entries[0].day === "2026-10-01" && semCab.items[0].fin === "" && limpo; }), `${nome}: extrato de conta do Mercado Pago vira extrato (saldo não vira cartão)`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);

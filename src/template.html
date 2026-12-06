@@ -1122,7 +1122,7 @@ function parseRows(rows, cfg, colMode, fileName, regras){
     if(L.bank && L.bank.inv) val=-val;
     const bcell=L.bnk>=0? String(cells[L.bnk]??"").trim() : "";
     const bank=bcell || (L.bank? L.bank.name : "Banco novo");
-    const fin=String(g(L.fin)??"").trim();
+    let fin=String(g(L.fin)??"").trim(); if(/^-?[\d.]*\d,\d{2}$|^-?\d+\.\d{2}$/.test(fin)) fin=""; // valor (ex.: saldo) não é final de cartão
     const {n,N}=parseParc(L.parc>=0? g(L.parc):"", desc);
     const parcData = L.bank && L.bank.parcData ? L.bank.parcData : (L.parc>=0?"S":"N");
     const ign = val<0 && /pagamento/i.test(desc);

@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.0.0";
+const VERSAO="7.0.1";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -276,11 +276,48 @@ const isCardKey=k=>String(k||"").includes("|");
 const isCardItem=i=>i.kind==="cartao" || (i.kind==="manual" && isCardKey(i.cardKey) && i.tipo!=="Entrada");
 function catColor(cat){ const i=cfg.cats.findIndex(c=>c.nome===cat); return PALETTE[(i<0?11:i)%PALETTE.length]; }
 let ITEMS=[], RAW_ITEMS=[], INFO=[];
+// Extrato de CONTA (não é fatura de cartão): tem coluna de saldo. Ex.: Mercado Pago
+// "RELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE".
+// Sem isto o saldo caía na coluna "Final do cartão" e cada saldo virava um cartão.
+function contaExtrato(rows,nome){
+  if(!Array.isArray(rows)) return null;
+  const nh=c=>norm(c).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[_\s]+/g," ").trim();
+  const col=(h,l)=>h.findIndex(x=>l.includes(x));
+  for(let r=0;r<Math.min(rows.length,30);r++){
+    const h=(rows[r]||[]).map(nh);
+    const dc=col(h,["release date","data de liberacao","data","date","data da transacao","data do lancamento"]),
+          de=col(h,["transaction type","tipo de transacao","descricao","description","historico","lancamento"]),
+          va=col(h,["transaction net amount","valor liquido da transacao","valor","amount","valor (r$)","valor r$"]),
+          sa=col(h,["partial balance","saldo parcial","saldo","balance","saldo (r$)"]),
+          id=col(h,["reference id","id de referencia","id da operacao","identificador"]);
+    if(dc<0||de<0||va<0||sa<0) continue;
+    const mp=h.includes("release date")||h.includes("partial balance")||/mercado\s*pago|\bmp\b/i.test(String(nome));
+    let bank=mp?"Mercado Pago":"";
+    if(!bank && typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(re.test(String(nome))){ bank=n; break; } }
+    const entries=[];
+    for(const row of rows.slice(r+1)){
+      if(!row||!row.some(c=>String(c??"").trim())) continue;
+      const d=parseDate(row[dc]), v=parseValue(row[va],false);
+      if(!d||isNaN(v)||!v) continue;
+      entries.push({day:isoD(d),amount:Math.round(v*100),description:String(row[de]??"Movimentação").trim().slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT"});
+    }
+    if(!entries.length) continue;
+    return {card:false,explicitAccount:"",account:(bank||"conta")+":"+String(nome).split("/").pop().replace(/20\d{2}[-_.]\d{2}(?:[-_.]\d{2})?/g,"").replace(/\.(csv|xlsx|xls|txt)$/i,""),bank:bank||"Extrato",entries};
+  }
+  return null;
+}
+// cartões criados por engano quando o saldo do extrato virou "final do cartão" (ex.: "Mercado Pago|3.759,07")
+const finFalso=f=>/^-?[\d.]*\d,\d{2}$/.test(String(f||"").trim());
+function limparCartoesFalsos(){
+  let n=0; for(const k of Object.keys(state.cartoes||{})){ const fin=k.split("|").slice(1).join("|"); if(finFalso(fin) && !state.cartoes[k].manual){ delete state.cartoes[k]; n++; } }
+  for(const a of Object.keys(state.arqFinal||{})) if(finFalso(state.arqFinal[a])) delete state.arqFinal[a];
+  return n;
+}
 function build(){
-  let items=[]; INFO=[]; const ofxIds=new Set();
+  let items=[]; INFO=[]; const ofxIds=new Set(); limparCartoesFalsos();
   for(const f of state.arquivos){
     if(f.erro){ INFO.push({nome:f.nome,erro:f.erro,origem:f.origem}); continue; }
-    let bankStatement=f.ofx;try{if(!bankStatement)bankStatement=FinanSharing.bankRows(f.colMode?f.rows:linesToRows(f.text||""),f.nome);}catch(error){INFO.push({nome:f.nome,erro:"Extrato inválido: "+error.message,origem:f.origem});continue;}
+    let bankStatement=f.ofx;try{if(!bankStatement)bankStatement=contaExtrato(f.colMode?f.rows:linesToRows(f.text||""),f.nome);if(!bankStatement)bankStatement=FinanSharing.bankRows(f.colMode?f.rows:linesToRows(f.text||""),f.nome);}catch(error){INFO.push({nome:f.nome,erro:"Extrato inválido: "+error.message,origem:f.origem});continue;}
     if(bankStatement){
       const entries=bankStatement.entries.flatMap((row,index)=>{
         const id=row.fitid ? ["ofx",bankStatement.account,row.fitid].join("|") : ["ofx",f.nome,index].join("|");
