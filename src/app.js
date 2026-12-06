@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.0.3";
+const VERSAO="7.1.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -285,25 +285,31 @@ function contaExtrato(rows,nome){
   const col=(h,l)=>h.findIndex(x=>l.includes(x));
   for(let r=0;r<Math.min(rows.length,30);r++){
     const h=(rows[r]||[]).map(nh);
-    const dc=col(h,["release date","data de liberacao","data","date","data da transacao","data do lancamento"]),
+    const dc=col(h,["release date","data de liberacao","data","date","data da transacao","data do lancamento","data lancamento","data de lancamento"]),
           de=col(h,["transaction type","tipo de transacao","descricao","description","historico","lancamento"]),
           va=col(h,["transaction net amount","valor liquido da transacao","valor","amount","valor (r$)","valor r$"]),
           sa=col(h,["partial balance","saldo parcial","saldo","balance","saldo (r$)"]),
-          id=col(h,["reference id","id de referencia","id da operacao","identificador"]);
+          id=col(h,["reference id","id de referencia","id da operacao","identificador"]),
+          en=col(h,["entrada(r$)","entrada (r$)","entrada","entradas","credito","credito (r$)"]),
+          sai=col(h,["saida(r$)","saida (r$)","saida","saidas","debito","debito (r$)"]),
+          ti=col(h,["titulo"]);
     const base=String(nome).split("/").pop(), nuConta=/^NU_\d+_/i.test(base) && id>=0;
-    if(dc<0||de<0||va<0||(sa<0&&!nuConta)) continue;
+    const es=en>=0&&sai>=0;
+    if(dc<0||de<0||(va<0&&!es)||(sa<0&&!nuConta&&!es)) continue;
+    const antes=rows.slice(0,r).map(x=>(x||[]).join(" ")).join(" ");
     const mp=h.includes("release date")||h.includes("partial balance")||/mercado\s*pago|\bmp\b/i.test(String(nome));
-    let bank=mp?"Mercado Pago":(nuConta?"Nubank":"");
+    let bank=mp?"Mercado Pago":(nuConta?"Nubank":(/\bC6\b/.test(antes)||(h.includes("data contabil")&&ti>=0)?"C6":""));
     if(!bank) bank=bancoDoNome(nome);
     if(!bank && typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(re.test(String(nome))){ bank=n; break; } }
     const entries=[];
     for(const row of rows.slice(r+1)){
       if(!row||!row.some(c=>String(c??"").trim())) continue;
-      const d=parseDate(row[dc]), v=parseValue(row[va],false);
+      const num=x=>{ const t=String(x??"").trim(); return t? parseValue(t,false) : 0; };
+      const d=parseDate(row[dc]), v=es? Math.abs(num(row[en]))-Math.abs(num(row[sai])) : parseValue(row[va],false);
       if(!d||isNaN(v)||!v) continue;
-      entries.push({day:isoD(d),amount:Math.round(v*100),description:String(row[de]??"Movimentação").trim().slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT"});
+      const desc=[ti>=0?row[ti]:"",row[de]].map(x=>String(x??"").trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(" - ");
+      entries.push({day:isoD(d),amount:Math.round(v*100),description:desc.slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT"});
     }
-    if(!entries.length) continue;
     return {card:false,explicitAccount:"",account:(bank||"conta")+":"+String(nome).split("/").pop().replace(/20\d{2}[-_.]\d{2}(?:[-_.]\d{2})?/g,"").replace(/\.(csv|xlsx|xls|txt)$/i,""),bank:bank||"Extrato",entries};
   }
   return null;
@@ -317,6 +323,20 @@ function limparCartoesFalsos(){
   let n=0; for(const k of Object.keys(state.cartoes||{})){ const fin=k.split("|").slice(1).join("|"); if(finFalso(fin) && !state.cartoes[k].manual){ delete state.cartoes[k]; n++; } }
   for(const a of Object.keys(state.arqFinal||{})) if(finFalso(state.arqFinal[a])) delete state.arqFinal[a];
   return n;
+}
+// Extratos de conta: o que é só dinheiro mudando de lugar não é renda nem gasto.
+// 1) Caixinhas do Mercado Pago ("Dinheiro retirado Casa" / "Dinheiro reservado Casa"), aplicação/resgate automático.
+// 2) Transferência entre contas suas: sai de um extrato e entra em outro com o mesmo valor em até 3 dias.
+const RX_INTERNO=/^dinheiro (retirado|reservado)\b|^(aplica[cç][aã]o|resgate)( autom[aá]tic[ao])?\b|^(resgate|aplica[cç][aã]o) (rdb|cdb|caixinha|porquinho)/i;
+function transfInternas(items){
+  const ext=items.filter(i=>i.kind==="extrato" && !i.ign && !(state.edicoes[i.id]||{}).naoTransf);
+  for(const i of ext) if(RX_INTERNO.test(String(i.desc).trim())){ i.ign=true; i.transf="interna"; }
+  const DAY=864e5, cents=i=>Math.round(i.val*100), used=new Set();
+  const outs=ext.filter(i=>!i.ign && i.tipo==="Saída"), ins=ext.filter(i=>!i.ign && i.tipo==="Entrada");
+  for(const o of outs){
+    const par=ins.filter(e=>!used.has(e) && e.file!==o.file && e.bank!==o.bank && cents(e)===cents(o) && Math.abs(e.date-o.date)<=3*DAY).sort((a,b)=>Math.abs(a.date-o.date)-Math.abs(b.date-o.date))[0];
+    if(par){ used.add(par); for(const x of [o,par]){ x.ign=true; x.transf="contas"; x.transfPar=(x===o?par:o); } }
+  }
 }
 function build(){
   let items=[]; INFO=[]; const ofxIds=new Set(); limparCartoesFalsos();
@@ -358,6 +378,7 @@ function build(){
     it.catEd=!!e.cat; it.mesEd=e.mes!=null&&e.mes!==""; it.naoEst=!!e.naoEst; });
   // cartão pago por outra pessoa: nada dele entra na sua conta
   items.forEach(it=>{ const c=isCardItem(it) && state.cartoes[it.cardKey]; if(c && c.terceiro && !it.ign){ it.ign=true; it.terc=true; } });
+  transfInternas(items);
   // estornos: compra devolvida e o estorno ficam zerados
   matchEstornos(items);
   for(const item of items){

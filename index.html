@@ -2293,7 +2293,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.0.3";
+const VERSAO="7.1.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -2560,25 +2560,31 @@ function contaExtrato(rows,nome){
   const col=(h,l)=>h.findIndex(x=>l.includes(x));
   for(let r=0;r<Math.min(rows.length,30);r++){
     const h=(rows[r]||[]).map(nh);
-    const dc=col(h,["release date","data de liberacao","data","date","data da transacao","data do lancamento"]),
+    const dc=col(h,["release date","data de liberacao","data","date","data da transacao","data do lancamento","data lancamento","data de lancamento"]),
           de=col(h,["transaction type","tipo de transacao","descricao","description","historico","lancamento"]),
           va=col(h,["transaction net amount","valor liquido da transacao","valor","amount","valor (r$)","valor r$"]),
           sa=col(h,["partial balance","saldo parcial","saldo","balance","saldo (r$)"]),
-          id=col(h,["reference id","id de referencia","id da operacao","identificador"]);
+          id=col(h,["reference id","id de referencia","id da operacao","identificador"]),
+          en=col(h,["entrada(r$)","entrada (r$)","entrada","entradas","credito","credito (r$)"]),
+          sai=col(h,["saida(r$)","saida (r$)","saida","saidas","debito","debito (r$)"]),
+          ti=col(h,["titulo"]);
     const base=String(nome).split("/").pop(), nuConta=/^NU_\d+_/i.test(base) && id>=0;
-    if(dc<0||de<0||va<0||(sa<0&&!nuConta)) continue;
+    const es=en>=0&&sai>=0;
+    if(dc<0||de<0||(va<0&&!es)||(sa<0&&!nuConta&&!es)) continue;
+    const antes=rows.slice(0,r).map(x=>(x||[]).join(" ")).join(" ");
     const mp=h.includes("release date")||h.includes("partial balance")||/mercado\s*pago|\bmp\b/i.test(String(nome));
-    let bank=mp?"Mercado Pago":(nuConta?"Nubank":"");
+    let bank=mp?"Mercado Pago":(nuConta?"Nubank":(/\bC6\b/.test(antes)||(h.includes("data contabil")&&ti>=0)?"C6":""));
     if(!bank) bank=bancoDoNome(nome);
     if(!bank && typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(re.test(String(nome))){ bank=n; break; } }
     const entries=[];
     for(const row of rows.slice(r+1)){
       if(!row||!row.some(c=>String(c??"").trim())) continue;
-      const d=parseDate(row[dc]), v=parseValue(row[va],false);
+      const num=x=>{ const t=String(x??"").trim(); return t? parseValue(t,false) : 0; };
+      const d=parseDate(row[dc]), v=es? Math.abs(num(row[en]))-Math.abs(num(row[sai])) : parseValue(row[va],false);
       if(!d||isNaN(v)||!v) continue;
-      entries.push({day:isoD(d),amount:Math.round(v*100),description:String(row[de]??"Movimentação").trim().slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT"});
+      const desc=[ti>=0?row[ti]:"",row[de]].map(x=>String(x??"").trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(" - ");
+      entries.push({day:isoD(d),amount:Math.round(v*100),description:desc.slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT"});
     }
-    if(!entries.length) continue;
     return {card:false,explicitAccount:"",account:(bank||"conta")+":"+String(nome).split("/").pop().replace(/20\d{2}[-_.]\d{2}(?:[-_.]\d{2})?/g,"").replace(/\.(csv|xlsx|xls|txt)$/i,""),bank:bank||"Extrato",entries};
   }
   return null;
@@ -2592,6 +2598,20 @@ function limparCartoesFalsos(){
   let n=0; for(const k of Object.keys(state.cartoes||{})){ const fin=k.split("|").slice(1).join("|"); if(finFalso(fin) && !state.cartoes[k].manual){ delete state.cartoes[k]; n++; } }
   for(const a of Object.keys(state.arqFinal||{})) if(finFalso(state.arqFinal[a])) delete state.arqFinal[a];
   return n;
+}
+// Extratos de conta: o que é só dinheiro mudando de lugar não é renda nem gasto.
+// 1) Caixinhas do Mercado Pago ("Dinheiro retirado Casa" / "Dinheiro reservado Casa"), aplicação/resgate automático.
+// 2) Transferência entre contas suas: sai de um extrato e entra em outro com o mesmo valor em até 3 dias.
+const RX_INTERNO=/^dinheiro (retirado|reservado)\b|^(aplica[cç][aã]o|resgate)( autom[aá]tic[ao])?\b|^(resgate|aplica[cç][aã]o) (rdb|cdb|caixinha|porquinho)/i;
+function transfInternas(items){
+  const ext=items.filter(i=>i.kind==="extrato" && !i.ign && !(state.edicoes[i.id]||{}).naoTransf);
+  for(const i of ext) if(RX_INTERNO.test(String(i.desc).trim())){ i.ign=true; i.transf="interna"; }
+  const DAY=864e5, cents=i=>Math.round(i.val*100), used=new Set();
+  const outs=ext.filter(i=>!i.ign && i.tipo==="Saída"), ins=ext.filter(i=>!i.ign && i.tipo==="Entrada");
+  for(const o of outs){
+    const par=ins.filter(e=>!used.has(e) && e.file!==o.file && e.bank!==o.bank && cents(e)===cents(o) && Math.abs(e.date-o.date)<=3*DAY).sort((a,b)=>Math.abs(a.date-o.date)-Math.abs(b.date-o.date))[0];
+    if(par){ used.add(par); for(const x of [o,par]){ x.ign=true; x.transf="contas"; x.transfPar=(x===o?par:o); } }
+  }
 }
 function build(){
   let items=[]; INFO=[]; const ofxIds=new Set(); limparCartoesFalsos();
@@ -2633,6 +2653,7 @@ function build(){
     it.catEd=!!e.cat; it.mesEd=e.mes!=null&&e.mes!==""; it.naoEst=!!e.naoEst; });
   // cartão pago por outra pessoa: nada dele entra na sua conta
   items.forEach(it=>{ const c=isCardItem(it) && state.cartoes[it.cardKey]; if(c && c.terceiro && !it.ign){ it.ign=true; it.terc=true; } });
+  transfInternas(items);
   // estornos: compra devolvida e o estorno ficam zerados
   matchEstornos(items);
   for(const item of items){
@@ -4045,7 +4066,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
         const row=document.createElement("div");row.className="row";row.style.margin="10px 0";
         const job=value.jobs.filter(j=>j.agent===agent.id).at(-1);
         const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":job?.status||"espera")+" · última execução "+(agent.last||"ausente")+" · próxima "+(agent.nextExecution||"manual / por evento");
-        const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras",agent.plannedPurchase||""):undefined;if(product===null)return;await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
+        const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras",agent.plannedPurchase||""):undefined;if(product===null)return;await enviarDados();await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
         const pause=document.createElement("button");pause.textContent=agent.paused?"Ativar":"Pausar";pause.onclick=()=>act(async()=>{await api("pause",{agent:agent.id,paused:!agent.paused});await refresh();});
         const configure=document.createElement("button");configure.textContent=agent.id===10?"Monitoramento":"Frequência";configure.onclick=()=>act(async()=>{if(agent.id===10){document.querySelector('[data-intel="overview"]').click();el("watchProduct").focus();return;}const input=prompt(agent.id===2?"Intervalo de leitura do Drive em minutos (15 a 1440).":"Intervalo em minutos. Use 0 para execução manual.",agent.id===2?value.settings.driveMinutes:agent.minutes??(agent.id===12?1440:0));if(input===null)return;await api("settings",agent.id===2?{driveMinutes:Number(input)}:{agent:agent.id,minutes:Number(input)});refresh();});
         row.append(name,run,pause,configure);
@@ -4067,6 +4088,16 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
       }
     }catch(error){connection.textContent="Servidor desconectado";el("finanStatus").textContent=error.message;}
   }
+  // Os agentes trabalham com os dados do servidor. Antes de executar, envia o que este aparelho tem a mais
+  // (arquivos, lançamentos ou correções que o servidor ainda não recebeu). Assim o agente não fica "sem dados".
+  async function enviarDados(){
+    const v=await api("state"),srv=v.state||{},nomes=x=>new Set((x.arquivos||[]).map(f=>f.nome+"|"+(f.mod||f.size||"")));
+    const a=nomes(state),b=nomes(srv),falta=[...a].some(n=>!b.has(n)),mais=(state.manuais||[]).length>(srv.manuais||[]).length||Object.keys(state.edicoes||{}).length>Object.keys(srv.edicoes||{}).length;
+    if(!falta&&!mais){rev=v.rev;return false;}
+    const result=await api("state",{state,rev:v.rev,confirm:true});rev=result.rev;
+    el("finanStatus").textContent="Enviei os dados deste aparelho para o servidor ("+(state.arquivos||[]).length+" arquivo(s)).";return true;
+  }
+  window.finanEnviarDados=enviarDados;
   async function act(fn){try{await fn();}catch(e){el("finanStatus").textContent=e.message;}}
   function show(){closeCoverNow();el("finanPanel").hidden=false;el("finanPanel").scrollIntoView({block:"start"});}
   open.onclick=show;
@@ -4181,7 +4212,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
     if(!result.revoked)el("finanStatus").textContent="Conexão local removida. Confira a revogação na sua conta Google, pois o serviço não confirmou a solicitação.";
   });
   el("driveToggle").onclick=()=>act(async()=>{if(confirm("Alterar a sincronização da pasta configurada no servidor?")){await api("drive",{enabled:!latest.drive.enabled,confirm:true});refresh();}});
-  el("driveSync").onclick=()=>act(async()=>{await api("run",{agent:2});refresh();});
+  el("driveSync").onclick=()=>act(async()=>{await enviarDados();await api("run",{agent:2});refresh();});
   el("serverSettings").onclick=()=>act(async()=>{const input=prompt("Concorrência de 1 a 2",latest.settings.concurrency);if(input===null)return;const economic=confirm("Ativar modo econômico com uma tarefa por vez?");await api("settings",{concurrency:Number(input),economic});refresh();});
   el("freezeForecast").onclick=()=>act(async()=>{await api("forecast",{action:"freeze",month:selMonth});refresh();});
   el("reminderAdd").onclick=()=>act(async()=>{
@@ -5005,7 +5036,7 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  }
  function subscriptions(){const target=body('assinaturas');target.replaceChildren();const d=diagCalc(selMonth),shared=FinanSharing.summary(state,RAW_ITEMS,{month:selMonth}),items=d.ass||[],grid=n('div',{class:'fx-grid'});for(const item of items){const name=item.label||item.k||item.n||item.nome||item.sub||'Recorrência observada',value=item.v||0,history=RAW_ITEMS.filter(i=>C.norm(i.desc).includes(C.norm(name))).sort((a,b)=>a.m-b.m).slice(-12);grid.append(U.card(name,[U.brand(name,'Assinatura'),n('p',{class:'fx-money',text:BRL.format(value)+'/mês · '+BRL.format(value*12)+'/ano se mantido'}),n('small',{text:'Estimativa anual, não uma cobrança confirmada.'}),U.chart('Preços registrados de '+name,history.map(i=>({label:fmtM(i.m),value:cent(i.val)}))),b('Consultar lançamentos',()=>{navigate('transacoes');el('fx-transacoes-company').value=name;el('fx-transacoes-company').dispatchEvent(new Event('input'));}),b('Compartilhar',()=>{navigate('compartilhamentos');el('shExpenseDetails').open=true;el('shTitle').value=name;el('shAmount').value=fmtNum(value);})]));}for(const expense of shared.expenses.filter(e=>e.versions.at(-1).type==='subscription')){const version=expense.versions.at(-1),cycles=shared.cycles.filter(c=>c.expenseId===expense.id);grid.append(U.card(expense.title,[U.brand(expense.title,'Assinatura'),n('p',{class:'fx-money',text:'Cobrança '+money(version.amount)+' · '+version.periodicity}),n('p',{text:expense.cancelFrom?'Cancelamento agendado: '+expense.cancelFrom:'Assinatura compartilhada ativa'}),U.chart('Histórico de valores',cycles.map(c=>({label:fmtM(c.month),value:c.total}))),b('Editar e acompanhar',()=>{navigate('compartilhamentos');el('shExpenseFilter').value=expense.id;el('shExpenseFilter').dispatchEvent(new Event('change'));el('shTabs').querySelector('[data-sh-tab="subscription"]')?.click();})]));}if(!grid.children.length)grid.append(U.empty('Nenhuma assinatura identificada','Importe seu histórico ou cadastre uma assinatura compartilhada.',b('Cadastrar assinatura',()=>navigate('compartilhamentos'))));target.append(grid,U.card('Economia efetivamente acompanhada',[(latest?.savingsOutcomes||[]).length?n('div',{},latest.savingsOutcomes.map(s=>n('p',{class:'fx-money',text:(s.name||s.reference||'Economia')+' · '+(Number.isSafeInteger(s.actual)&&Number.isSafeInteger(s.baseline)?money(s.baseline-s.actual)+' de redução observada, sem comprovação de causalidade':'resultado não informado')}))):U.empty('Sem resultados de economia registrados','O A5 separa recomendações de resultados confirmados.'),b('Consultar recomendações do A5',()=>runAgent(5))]));target.append(analysisSection(5,'Recomendações do Agente de Economia'));movePanel('serviceCompare',target);connectionNote(target);}
  async function refreshStatus(){try{latest=await window.finanAPI('status');window.dispatchEvent(new CustomEvent('finan:status',{detail:latest}));return latest;}catch(e){toast(e.message);}}
- async function runAgent(id){if(!session()){navigate('servidor');return;}try{const product=id===10?prompt('Produto público para pesquisar, sem dados financeiros pessoais',latest?.agents.find(a=>a.id===10)?.plannedPurchase||''):undefined;if(product===null)return;await window.finanAPI('run',{agent:id,month:selMonth,product});intel('agents');toast('Análise adicionada à fila.');setTimeout(()=>el('finanRefresh').click(),500);}catch(e){toast(e.message);}}
+ async function runAgent(id){if(!session()){navigate('servidor');return;}try{const product=id===10?prompt('Produto público para pesquisar, sem dados financeiros pessoais',latest?.agents.find(a=>a.id===10)?.plannedPurchase||''):undefined;if(product===null)return;try{await window.finanEnviarDados?.();}catch(e){toast('Não consegui enviar os dados deste aparelho: '+e.message);}await window.finanAPI('run',{agent:id,month:selMonth,product});intel('agents');toast('Análise adicionada à fila.');setTimeout(()=>el('finanRefresh').click(),500);}catch(e){toast(e.message);}}
  const agentDetail=n('dialog',{id:'fxAgentDetail'});document.body.append(agentDetail);
  function showAgent(agent){const jobs=latest.jobs.filter(j=>j.agent===agent.id);agentDetail.replaceChildren(U.heading('A'+agent.id+' · '+agent.name,'Competências, configurações e resultados reais.'),b('Fechar',()=>agentDetail.close()),n('p',{text:'Estado: '+(agent.paused?'pausado':jobs.at(-1)?.status||'aguardando')+' · última execução '+(agent.last||'ainda não executado')}));const actions=n('div',{class:'row'});actions.append(b('Executar agora',()=>{agentDetail.close();runAgent(agent.id);}),b(agent.paused?'Ativar agente':'Pausar agente',async()=>{try{await window.finanAPI('pause',{agent:agent.id,paused:!agent.paused});agentDetail.close();el('finanRefresh').click();}catch(e){toast(e.message);}}),b('Configurar frequência',()=>{agentDetail.close();intel('agents');const row=[...el('finanAgents').children].find(r=>r.dataset.agent===String(agent.id));[...row.querySelectorAll('button')].find(b=>['Frequência','Monitoramento'].includes(b.textContent))?.click();}));agentDetail.append(actions,U.card('Competências e skills',(agent.skills||[]).map(s=>n('p',{text:s.name+(s.entryPoint?' · implementação vinculada':'')}))));for(const job of jobs.slice(-15).reverse()){const item=U.card((job.month===undefined?'':fmtMLong(job.month)+' · ')+job.status,[n('p',{text:job.created||job.started||''}),n('pre',{text:job.error||window.finanFormatResult(job.output||{}),style:'white-space:pre-wrap;overflow-wrap:anywhere;font:inherit'})]);if(['fila','executando'].includes(job.status))item.append(b('Cancelar tarefa',async()=>{await window.finanAPI('cancel',{id:job.id});agentDetail.close();el('finanRefresh').click();}));agentDetail.append(item);}if(!jobs.length)agentDetail.append(U.empty('Nenhuma execução registrada','Execute o agente para produzir uma análise com seus dados.'));agentDetail.showModal();}
  const intelTitle=el('finanPanel').querySelector('header h2');const intelH1=n('h1',{text:'Inteligência financeira'});intelTitle.replaceWith(intelH1);el('finanPanel').querySelector('header').classList.add('fx-pagehead');

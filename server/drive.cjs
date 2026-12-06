@@ -110,9 +110,27 @@ async function* sourceFiles(signal, store) {
   }
 }
 
+// Sem pasta/Drive: o agente confere os arquivos que vieram do aparelho (enviados pelo app) em vez de dar erro.
+function importSummary(store) {
+  const v = store.read(), core = require("./core.cjs");
+  const arquivos = v.state?.arquivos || [];
+  if (!arquivos.length) return { Situação: "Nenhum arquivo no servidor ainda. Importe as faturas e extratos no app; ao executar os agentes, os dados deste aparelho são enviados ao servidor.", Arquivos: 0 };
+  const snap = core.snapshot(v.state, core.monthIndex(new Date()));
+  const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"], fm = d => MES[d.getMonth()] + "/" + d.getFullYear();
+  const porArquivo = snap.info.map(info => {
+    const its = info.p?.items || [];
+    if (info.erro) return { Arquivo: info.nome, Situação: "erro: " + info.erro };
+    const ds = its.map(i => +i.date).filter(Boolean);
+    const tipo = its.some(i => i.kind === "extrato") ? "extrato da conta" : its.length ? "fatura do cartão" : "sem lançamentos";
+    return { Arquivo: info.nome, Banco: its[0]?.bank || "não identificado", Tipo: tipo, Lançamentos: its.length, Período: ds.length ? fm(new Date(Math.min(...ds))) + " a " + fm(new Date(Math.max(...ds))) : "sem datas" };
+  });
+  const meses = [...new Set(snap.rawItems.filter(i => !i.ign).map(i => i.m))].sort((a, b) => a - b).map(m => MES[m % 12] + "/" + Math.floor(m / 12));
+  return { Fonte: "Arquivos enviados pelo app (sem pasta sincronizada configurada)", Arquivos: arquivos.length, "Meses com lançamentos": meses.join(", ") || "nenhum", "Por arquivo": porArquivo };
+}
+
 async function sync(store, signal) {
-  if (!providerFor(store)) throw Error("Configure uma pasta sincronizada ou uma pasta do Drive.");
-  if (!store.read().drive.enabled) throw Error("Sincronização desligada.");
+  if (!providerFor(store)) return importSummary(store);
+  if (!store.read().drive.enabled) return importSummary(store);
   const counts = {processado:0,repetido:0,revisão:0,erro:0};
   let handled = 0;
   try {

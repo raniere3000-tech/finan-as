@@ -78,7 +78,7 @@
         const row=document.createElement("div");row.className="row";row.style.margin="10px 0";
         const job=value.jobs.filter(j=>j.agent===agent.id).at(-1);
         const name=document.createElement("span");name.textContent=agent.id+" · "+agent.name+" · "+(agent.paused?"pausado":job?.status||"espera")+" · última execução "+(agent.last||"ausente")+" · próxima "+(agent.nextExecution||"manual / por evento");
-        const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras",agent.plannedPurchase||""):undefined;if(product===null)return;await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
+        const run=document.createElement("button");run.textContent="Executar";run.onclick=()=>act(async()=>{const product=agent.id===10?prompt("Nome público do produto, sem informações financeiras",agent.plannedPurchase||""):undefined;if(product===null)return;await enviarDados();await api("run",{agent:agent.id,month:selMonth,product});setTimeout(refresh,800);});
         const pause=document.createElement("button");pause.textContent=agent.paused?"Ativar":"Pausar";pause.onclick=()=>act(async()=>{await api("pause",{agent:agent.id,paused:!agent.paused});await refresh();});
         const configure=document.createElement("button");configure.textContent=agent.id===10?"Monitoramento":"Frequência";configure.onclick=()=>act(async()=>{if(agent.id===10){document.querySelector('[data-intel="overview"]').click();el("watchProduct").focus();return;}const input=prompt(agent.id===2?"Intervalo de leitura do Drive em minutos (15 a 1440).":"Intervalo em minutos. Use 0 para execução manual.",agent.id===2?value.settings.driveMinutes:agent.minutes??(agent.id===12?1440:0));if(input===null)return;await api("settings",agent.id===2?{driveMinutes:Number(input)}:{agent:agent.id,minutes:Number(input)});refresh();});
         row.append(name,run,pause,configure);
@@ -100,6 +100,16 @@
       }
     }catch(error){connection.textContent="Servidor desconectado";el("finanStatus").textContent=error.message;}
   }
+  // Os agentes trabalham com os dados do servidor. Antes de executar, envia o que este aparelho tem a mais
+  // (arquivos, lançamentos ou correções que o servidor ainda não recebeu). Assim o agente não fica "sem dados".
+  async function enviarDados(){
+    const v=await api("state"),srv=v.state||{},nomes=x=>new Set((x.arquivos||[]).map(f=>f.nome+"|"+(f.mod||f.size||"")));
+    const a=nomes(state),b=nomes(srv),falta=[...a].some(n=>!b.has(n)),mais=(state.manuais||[]).length>(srv.manuais||[]).length||Object.keys(state.edicoes||{}).length>Object.keys(srv.edicoes||{}).length;
+    if(!falta&&!mais){rev=v.rev;return false;}
+    const result=await api("state",{state,rev:v.rev,confirm:true});rev=result.rev;
+    el("finanStatus").textContent="Enviei os dados deste aparelho para o servidor ("+(state.arquivos||[]).length+" arquivo(s)).";return true;
+  }
+  window.finanEnviarDados=enviarDados;
   async function act(fn){try{await fn();}catch(e){el("finanStatus").textContent=e.message;}}
   function show(){closeCoverNow();el("finanPanel").hidden=false;el("finanPanel").scrollIntoView({block:"start"});}
   open.onclick=show;
@@ -214,7 +224,7 @@
     if(!result.revoked)el("finanStatus").textContent="Conexão local removida. Confira a revogação na sua conta Google, pois o serviço não confirmou a solicitação.";
   });
   el("driveToggle").onclick=()=>act(async()=>{if(confirm("Alterar a sincronização da pasta configurada no servidor?")){await api("drive",{enabled:!latest.drive.enabled,confirm:true});refresh();}});
-  el("driveSync").onclick=()=>act(async()=>{await api("run",{agent:2});refresh();});
+  el("driveSync").onclick=()=>act(async()=>{await enviarDados();await api("run",{agent:2});refresh();});
   el("serverSettings").onclick=()=>act(async()=>{const input=prompt("Concorrência de 1 a 2",latest.settings.concurrency);if(input===null)return;const economic=confirm("Ativar modo econômico com uma tarefa por vez?");await api("settings",{concurrency:Number(input),economic});refresh();});
   el("freezeForecast").onclick=()=>act(async()=>{await api("forecast",{action:"freeze",month:selMonth});refresh();});
   el("reminderAdd").onclick=()=>act(async()=>{
