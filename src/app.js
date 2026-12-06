@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.2.0";
+const VERSAO="7.3.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -66,6 +66,15 @@ function setFolder(txt, cls){ $("folderTxt").textContent=txt; $("folderPill").cl
 // salvoCmp = o que está gravado no JSON da pasta; lsCmp = o que está no navegador. A cada 5 s a nuvem confere
 // se o estado atual é igual ao gravado: ✓ tudo salvo, ✗ falta salvar (e grava sozinha), toque = gravar agora.
 let salvoCmp=null, lsCmp=null, salvando=null, erroSalvar=false, salvoHora="";
+// Começar do zero: apaga o que veio dos arquivos (e o que foi corrigido/aprendido em cima deles)
+async function zerarDados(){
+  if(!confirm("Apagar os arquivos lidos, correções, lançamentos à mão, cartões e regras aprendidas? Metas, investimentos, orçamento e perfil ficam. Uma cópia de segurança será baixada antes.")) return;
+  try{ const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="copia-antes-de-zerar-"+isoD(new Date())+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000); }catch(e){}
+  Object.assign(state,{arquivos:[],edicoes:{},manuais:[],cartoes:{},arqFinal:{},regras:[],meusNomes:[]}); delete state.lastStatementImport;
+  applyCfg(); save(); render();
+  let srv=""; try{ if(window.finanEnviarDados) srv=await window.finanEnviarDados(true)? " O servidor também foi zerado." : ""; }catch(e){ srv=" Não consegui zerar o servidor: "+e.message; }
+  toast("Tudo zerado. Importe os arquivos de novo (ou reconecte a pasta) para a leitura começar limpa."+srv);
+}
 function save(){
   state.atualizado=new Date().toISOString();
   clearTimeout(saveTimer); saveTimer=setTimeout(()=>gravarAgora(), dirHandle?500:0); nuvem();
@@ -1446,6 +1455,7 @@ function cellOut(c){ if(typeof c==="number"){ if(c>20000&&c<80000&&Number.isInte
 async function copy(text,msg){ const st=$("copyStatus"), ta=$("out");
   try{ await navigator.clipboard.writeText(text); st.textContent=msg; st.style.color="var(--in)"; ta.hidden=true; }
   catch(e){ ta.hidden=false; ta.value=text; ta.focus(); ta.select(); st.textContent="Não consegui copiar sozinho. O texto está selecionado abaixo: use Ctrl+C."; st.style.color="var(--out)"; } }
+$("bZerar").onclick=()=>zerarDados();
 $("bCopyPlan").onclick=()=>{ const out=[]; state.arquivos.forEach(f=>{ if(f.erro) return; if(!f.colMode&&f.text) out.push(...f.text.replace(/\r/g,"").split("\n").filter(l=>l.trim())); else (f.rows||[]).forEach(r=>{ if(r.some(c=>String(c??"").trim())) out.push(r.map(cellOut).join(";")); }); });
   copy(out.join("\n"),"Copiado. Na planilha, clique na primeira linha vazia da aba Faturas (a partir de A6) e cole."); };
 $("bCopyTable").onclick=()=>{ const head=["Data","Tipo","Onde / como","Descrição","Parcela","Valor","Categoria","Subcategoria","Mês","Até"];

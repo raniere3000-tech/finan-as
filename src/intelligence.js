@@ -102,10 +102,11 @@
   }
   // Os agentes trabalham com os dados do servidor. Antes de executar, envia o que este aparelho tem a mais
   // (arquivos, lançamentos ou correções que o servidor ainda não recebeu). Assim o agente não fica "sem dados".
-  async function enviarDados(){
+  async function enviarDados(forcar){
+    if(!key)return false;
     const v=await api("state"),srv=v.state||{},nomes=x=>new Set((x.arquivos||[]).map(f=>f.nome+"|"+(f.mod||f.size||"")));
     const a=nomes(state),b=nomes(srv),falta=[...a].some(n=>!b.has(n)),mais=(state.manuais||[]).length>(srv.manuais||[]).length||Object.keys(state.edicoes||{}).length>Object.keys(srv.edicoes||{}).length;
-    if(!falta&&!mais){rev=v.rev;return false;}
+    if(!forcar&&!falta&&!mais){rev=v.rev;return false;}
     const result=await api("state",{state,rev:v.rev,confirm:true});rev=result.rev;
     el("finanStatus").textContent="Enviei os dados deste aparelho para o servidor ("+(state.arquivos||[]).length+" arquivo(s)).";return true;
   }

@@ -63,6 +63,9 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       const env = its.find(i => /Pix enviado/.test(i.desc)); state.edicoes[env.id] = { transfOk: true }; build(); const conta = RAW_ITEMS.find(i => i.id === env.id);
       state.arquivos = antes; state.edicoes = JSON.parse(ed0); build();
       return n1 === 4 && pend === 3 && !pad.ign && conta && !conta.ign && conta.transfOk; }), `${nome}: extratos repetidos não duplicam e Pix com o seu nome espera confirmação para contar`);
+    ok(await page.evaluate(async () => { const bak = JSON.stringify(state), c0 = window.confirm; window.confirm = () => true; const clk = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {};
+      await zerarDados(); const ok1 = state.arquivos.length === 0 && !Object.keys(state.cartoes).length && ITEMS.length === 0 && !!document.getElementById("bZerar");
+      window.confirm = c0; HTMLAnchorElement.prototype.click = clk; state = JSON.parse(bak); applyCfg(); build(); render(); return ok1; }), `${nome}: Começar do zero apaga os arquivos lidos e os cartões`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);
