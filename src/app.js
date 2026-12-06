@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.1.0";
+const VERSAO="7.2.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -310,7 +310,10 @@ function contaExtrato(rows,nome){
       const desc=[ti>=0?row[ti]:"",row[de]].map(x=>String(x??"").trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(" - ");
       entries.push({day:isoD(d),amount:Math.round(v*100),description:desc.slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT"});
     }
-    return {card:false,explicitAccount:"",account:(bank||"conta")+":"+String(nome).split("/").pop().replace(/20\d{2}[-_.]\d{2}(?:[-_.]\d{2})?/g,"").replace(/\.(csv|xlsx|xls|txt)$/i,""),bank:bank||"Extrato",entries};
+    // mesma conta = mesmo banco (e número da conta, quando o nome do arquivo traz). Não depende do nome do arquivo,
+    // assim o mesmo extrato baixado duas vezes, ou com períodos que se sobrepõem, não duplica lançamentos.
+    const nconta=(base.match(/^NU_(\d+)_/i)||[])[1]||(antes.match(/conta:?\s*([\d.-]{5,})/i)||[])[1]||"";
+    return {card:false,explicitAccount:"",account:"conta:"+(bank||base.replace(/\.(csv|xlsx|xls|txt)$/i,""))+(nconta?":"+nconta:""),bank:bank||"Extrato",entries};
   }
   return null;
 }
@@ -329,31 +332,49 @@ function limparCartoesFalsos(){
 // 2) Transferência entre contas suas: sai de um extrato e entra em outro com o mesmo valor em até 3 dias.
 const RX_INTERNO=/^dinheiro (retirado|reservado)\b|^(aplica[cç][aã]o|resgate)( autom[aá]tic[ao])?\b|^(resgate|aplica[cç][aã]o) (rdb|cdb|caixinha|porquinho)/i;
 function transfInternas(items){
-  const ext=items.filter(i=>i.kind==="extrato" && !i.ign && !(state.edicoes[i.id]||{}).naoTransf);
-  for(const i of ext) if(RX_INTERNO.test(String(i.desc).trim())){ i.ign=true; i.transf="interna"; }
+  const ext=items.filter(i=>i.kind==="extrato" && !i.ign);
+  for(const i of ext) if(RX_INTERNO.test(String(i.desc).trim()) && !(state.edicoes[i.id]||{}).transfOk){ i.ign=true; i.transf="interna"; }
   const DAY=864e5, cents=i=>Math.round(i.val*100), used=new Set();
+  const ok=i=>!!(state.edicoes[i.id]||{}).transfOk;
   const outs=ext.filter(i=>!i.ign && i.tipo==="Saída"), ins=ext.filter(i=>!i.ign && i.tipo==="Entrada");
   for(const o of outs){
     const par=ins.filter(e=>!used.has(e) && e.file!==o.file && e.bank!==o.bank && cents(e)===cents(o) && Math.abs(e.date-o.date)<=3*DAY).sort((a,b)=>Math.abs(a.date-o.date)-Math.abs(b.date-o.date))[0];
-    if(par){ used.add(par); for(const x of [o,par]){ x.ign=true; x.transf="contas"; x.transfPar=(x===o?par:o); } }
+    if(par && !ok(o) && !ok(par)){ used.add(par); for(const x of [o,par]){ x.ign=true; x.transf="contas"; x.transfPar=(x===o?par:o); } }
   }
+  // Pix/transferência com o seu próprio nome (sem o outro lado importado): fica fora até você confirmar
+  const eu=meusNomes(ext);
+  for(const i of ext){ if(i.ign) continue; const k=nomeChave(contraparte(i.desc)); if(k && eu.has(k)){ if(ok(i)){ i.transfOk=true; continue; } i.ign=true; i.transf="pendente"; } }
 }
+// nome de quem enviou/recebeu, a partir da descrição do extrato
+function contraparte(d){ d=String(d||"").trim();
+  let m=d.match(/^pix (?:enviado|recebido)(?: de| para)?\s+(.+)$/i)||d.match(/^transfer[eê]ncia (?:recebida|enviada)(?: pelo pix)?\s*-\s*([^-]+)/i)||d.match(/^transfer[eê]ncia (?:recebida|enviada)\s+(?!-)(.+)$/i);
+  return m? m[1].trim() : ""; }
+const NOME_STOP=new Set(["de","da","do","das","dos","e"]);
+function nomeChave(n){ const t=norm(n).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z\s]/g," ").split(/\s+/).filter(w=>w.length>1&&!NOME_STOP.has(w)); return t.length>=2? t[0]+" "+t[1] : ""; }
+// seus nomes: os que você cadastrou + quem aparece enviando E recebendo dinheiro em extratos de 2 bancos ou mais
+function meusNomes(ext){ const set=new Set((state.meusNomes||[]).map(nomeChave).filter(Boolean)), dir={};
+  for(const i of ext){ const k=nomeChave(contraparte(i.desc)); if(!k) continue; const d=dir[k]=dir[k]||{e:0,s:0,b:new Set()}; d[i.tipo==="Entrada"?"e":"s"]++; d.b.add(i.bank); }
+  for(const [k,d] of Object.entries(dir)) if(d.e&&d.s&&d.b.size>=2) set.add(k);
+  return set; }
 function build(){
   let items=[]; INFO=[]; const ofxIds=new Set(); limparCartoesFalsos();
   for(const f of state.arquivos){
     if(f.erro){ INFO.push({nome:f.nome,erro:f.erro,origem:f.origem}); continue; }
     let bankStatement=f.ofx;try{if(!bankStatement)bankStatement=contaExtrato(f.colMode?f.rows:linesToRows(f.text||""),f.nome);if(!bankStatement)bankStatement=FinanSharing.bankRows(f.colMode?f.rows:linesToRows(f.text||""),f.nome);}catch(error){INFO.push({nome:f.nome,erro:"Extrato inválido: "+error.message,origem:f.origem});continue;}
     if(bankStatement){
+      const vezes={}; let repetidos=0;
       const entries=bankStatement.entries.flatMap((row,index)=>{
-        const id=row.fitid ? ["ofx",bankStatement.account,row.fitid].join("|") : ["ofx",f.nome,index].join("|");
-        if(ofxIds.has(id)) return [];
+        // sem identificador do banco: mesma conta, dia, valor e descrição (contando repetições dentro do arquivo)
+        const sem=[bankStatement.account,row.day,row.amount,String(row.description).trim().toLowerCase()].join("|"); vezes[sem]=(vezes[sem]||0)+1;
+        const id=row.fitid ? ["ofx",bankStatement.account,row.fitid].join("|") : (f.ofx||bankStatement.account.startsWith("csv:") ? ["ofx",f.nome,index].join("|") : ["ext",sem,vezes[sem]].join("|"));
+        if(ofxIds.has(id)){ repetidos++; return []; }
         ofxIds.add(id);
         const incoming=!bankStatement.card && row.amount>0;
         const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
         const cardKey=bankStatement.card ? bankStatement.bank+"|"+bankStatement.account.slice(-4) : "OFX";
         return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card ? (row.amount>0 && /pagamento/i.test(row.description)) : (row.amount<0 && /pagamento d[ea] fatura/i.test(row.description)),transferHint:/XFER/i.test(row.type)}];
       });
-      items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0},origem:f.origem}); continue;
+      items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0,repetidos,banco:bankStatement.bank},origem:f.origem}); continue;
     }
     const p=parseRows(f.colMode? f.rows : linesToRows(f.text||""), cfg, f.colMode, f.nome, state.regras);
     const seen={}, fv=fileVenc(f.nome);

@@ -55,6 +55,14 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       const g = d => its.find(i => i.desc.includes(d));
       return c6 && c6.bank === "C6" && c6.entries.length === 2 && c6.entries[0].amount === 100000 && c6.entries[1].amount === -2550 && /Pix enviado - Padaria/.test(c6.entries[1].description)
         && g("Dinheiro retirado").transf === "interna" && g("Pix enviado Eu").transf === "contas" && g("Transferência recebida").transf === "contas" && !g("MERCADO TESTE").ign; }), `${nome}: extrato C6 (Entrada/Saída), caixinha do Mercado Pago e transferência entre suas contas não contam como renda/gasto`);
+    ok(await page.evaluate(() => { const mp = "RELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE\n06-10-2026;Pix recebido FULANO TESTE B S SOUZA;11;3.733,34;3.800,00\n07-10-2026;Pix enviado Fulano de Teste Souza;12;-500,00;3.300,00\n07-10-2026;Pagamento com QR Pix PADARIA;13;-20,00;3.280,00\n";
+      const nu = "Data,Valor,Identificador,Descrição\n08/10/2026,90.00,z1,Transferência recebida pelo Pix - Fulano de Teste Souza - MERCADO PAGO\n";
+      const antes = state.arquivos.slice(), ed0 = JSON.stringify(state.edicoes);
+      state.arquivos.push({ nome: "account_statement-aaa.csv", origem: "t", text: mp }, { nome: "account_statement-bbb.csv", origem: "t", text: mp }, { nome: "NU_777_01OUT2026_31OUT2026.csv", origem: "t", text: nu }, { nome: "NU_777_01OUT2026_31OUT2026 (1).csv", origem: "t", text: nu });
+      build(); let its = RAW_ITEMS.filter(i => /account_statement-|NU_777/.test(i.file)); const n1 = its.length, pend = its.filter(i => i.transf === "pendente").length, pad = its.find(i => /PADARIA/.test(i.desc));
+      const env = its.find(i => /Pix enviado/.test(i.desc)); state.edicoes[env.id] = { transfOk: true }; build(); const conta = RAW_ITEMS.find(i => i.id === env.id);
+      state.arquivos = antes; state.edicoes = JSON.parse(ed0); build();
+      return n1 === 4 && pend === 3 && !pad.ign && conta && !conta.ign && conta.transfOk; }), `${nome}: extratos repetidos não duplicam e Pix com o seu nome espera confirmação para contar`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);
