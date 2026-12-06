@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.0.2";
+const VERSAO="7.0.3";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -290,9 +290,11 @@ function contaExtrato(rows,nome){
           va=col(h,["transaction net amount","valor liquido da transacao","valor","amount","valor (r$)","valor r$"]),
           sa=col(h,["partial balance","saldo parcial","saldo","balance","saldo (r$)"]),
           id=col(h,["reference id","id de referencia","id da operacao","identificador"]);
-    if(dc<0||de<0||va<0||sa<0) continue;
+    const base=String(nome).split("/").pop(), nuConta=/^NU_\d+_/i.test(base) && id>=0;
+    if(dc<0||de<0||va<0||(sa<0&&!nuConta)) continue;
     const mp=h.includes("release date")||h.includes("partial balance")||/mercado\s*pago|\bmp\b/i.test(String(nome));
-    let bank=mp?"Mercado Pago":"";
+    let bank=mp?"Mercado Pago":(nuConta?"Nubank":"");
+    if(!bank) bank=bancoDoNome(nome);
     if(!bank && typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(re.test(String(nome))){ bank=n; break; } }
     const entries=[];
     for(const row of rows.slice(r+1)){
@@ -306,6 +308,9 @@ function contaExtrato(rows,nome){
   }
   return null;
 }
+// banco pelo nome do arquivo (ex.: NU_123_01NOV2026.csv, Nubank_2026-10-18.csv, fatura-itau.pdf)
+function bancoDoNome(nome){ const b=String(nome).split("/").pop(); if(/^nu_\d|nubank/i.test(b)) return "Nubank"; if(/mercado\s*pago|^mp[_-]/i.test(b)) return "Mercado Pago";
+  if(typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(n!=="Nubank" && n!=="Mercado Pago" && re.test(b)) return n; } return ""; }
 // cartões criados por engano quando o saldo do extrato virou "final do cartão" (ex.: "Mercado Pago|3.759,07")
 const finFalso=f=>/^-?[\d.]*\d,\d{2}$/.test(String(f||"").trim());
 function limparCartoesFalsos(){
@@ -332,6 +337,7 @@ function build(){
     }
     const p=parseRows(f.colMode? f.rows : linesToRows(f.text||""), cfg, f.colMode, f.nome, state.regras);
     const seen={}, fv=fileVenc(f.nome);
+    const bn=bancoDoNome(f.nome); if(bn) p.items.forEach(it=>{ if(it.bank==="Banco novo"){ it.bank=bn; it.cardKey=bn+"|"+it.fin; } });
     p.items.forEach(it=>{ if(fv) it.mFat=monthIndex(fv); const base=[it.cardKey,isoD(it.date),it.desc,it.val,it.n+"/"+it.N].join("|"); seen[base]=(seen[base]||0)+1; it.id=base+"#"+seen[base]; it.kind="cartao"; it.tipo="Saída";
       // fatura sem número do cartão: usa o final que você informou para este arquivo
       const af=(state.arqFinal||{})[f.nome]; if(!it.fin && af){ it.fin=af; it.cardKey=it.bank+"|"+af; } });
@@ -833,6 +839,10 @@ function cardMissing(k){ const c=state.cartoes[k]||{}; const f=[]; if(c.terceiro
 const inpS='font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:7px';
 function fileLabel(n){ return String(n).split("/").pop(); }
 function cardFiles(k){ return [...new Set(ITEMS.filter(i=>i.kind==="cartao"&&i.cardKey===k&&i.file).map(i=>i.file))]; }
+// de onde veio o cartão: arquivos, quantas compras e período (para saber qual é)
+function cardOrigem(k){ const its=ITEMS.filter(i=>isCardItem(i)&&i.cardKey===k); if(!its.length) return "";
+  const fl=[...new Set(its.map(i=>i.file).filter(Boolean))], ds=its.map(i=>+i.date).filter(Boolean), d0=new Date(Math.min(...ds)), d1=new Date(Math.max(...ds)), fd=d=>String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getFullYear()).slice(2);
+  return `<div class="small muted" style="font-weight:400;max-width:16rem;overflow-wrap:anywhere">${its.length} lançamento(s) de ${fd(d0)} a ${fd(d1)}${fl.length?`<br>📄 ${fl.map(n=>`<span title="${esc(n)}">${esc(fileLabel(n))}</span>`).join(", ")}`:""}</div>`; }
 function filesRowHTML(k, cols){
   if(!k.endsWith("|")) return "";
   const fl=cardFiles(k); if(!fl.length) return "";
@@ -840,7 +850,7 @@ function filesRowHTML(k, cols){
 }
 function cardCfgHTML(keys, withStatus){
   return keys.map(k=>{ const c=state.cartoes[k]||{}; const [b,f]=k.split("|"); const miss=cardMissing(k);
-    return `<tr><td>${esc(b)} <span class="num">${esc(f||"")}</span></td><td data-l="Apelido"><input data-k="${esc(k)}" data-f="alias" value="${esc(c.alias||"")}" placeholder="${esc(b+(f?" "+f:""))}" style="width:9rem;${inpS}" aria-label="Apelido"></td>
+    return `<tr><td>${esc(b)} <span class="num">${esc(f||"")}</span>${cardOrigem(k)}</td><td data-l="Apelido"><input data-k="${esc(k)}" data-f="alias" value="${esc(c.alias||"")}" placeholder="${esc(b+(f?" "+f:""))}" style="width:9rem;${inpS}" aria-label="Apelido"></td>
       ${withStatus?`<td data-l="Responsável"><input data-k="${esc(k)}" data-f="resp" list="respList" value="${esc(c.resp||"")}" placeholder="quem usa" style="width:8rem;${inpS}" aria-label="Responsável"></td>`:""}
       <td class="r" data-l="Fecha dia"><input class="num${c.fech?"":" need"}" data-k="${esc(k)}" data-f="fech" inputmode="numeric" value="${esc(c.fech||"")}" placeholder="dia" style="width:3.6rem;${inpS}" aria-label="Fecha dia"></td>
       <td class="r" data-l="Vence dia"><input class="num${c.venc?"":" need"}" data-k="${esc(k)}" data-f="venc" inputmode="numeric" value="${esc(c.venc||"")}" placeholder="dia" style="width:3.6rem;${inpS}" aria-label="Vence dia"></td>
