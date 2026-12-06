@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.0.1";
+const VERSAO="7.0.2";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -326,7 +326,7 @@ function build(){
         const incoming=!bankStatement.card && row.amount>0;
         const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
         const cardKey=bankStatement.card ? bankStatement.bank+"|"+bankStatement.account.slice(-4) : "OFX";
-        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card && row.amount>0 && /pagamento/i.test(row.description),transferHint:/XFER/i.test(row.type)}];
+        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card ? (row.amount>0 && /pagamento/i.test(row.description)) : (row.amount<0 && /pagamento d[ea] fatura/i.test(row.description)),transferHint:/XFER/i.test(row.type)}];
       });
       items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0},origem:f.origem}); continue;
     }
