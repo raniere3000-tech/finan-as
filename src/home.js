@@ -25,7 +25,7 @@
   fatias.forEach((f,i)=>{const pct=total?f.v/total*100:0,c=document.createElementNS(ns,'circle');Object.entries({cx:21,cy:21,r:15.9,fill:'none',stroke:f.cor,'stroke-width':6,'stroke-dasharray':`${Math.max(0,pct-.6)} ${100-Math.max(0,pct-.6)}`,'stroke-dashoffset':String(25-acc),style:`--d:${i*70}ms`}).forEach(([k,v])=>c.setAttribute(k,v));acc+=pct;svg.append(c);});return svg;}
  function vazio(){return n('div',{class:'cx-card cx-empty'},[n('img',{src:FinanCharacters.sprite(state.journey?.characters?.selected==='capibella'?'capibella':'capi','anotando','revised'),alt:'',width:96,height:96}),n('div',{},[n('h2',{text:'Vamos começar?'}),n('p',{text:'Anote seu primeiro gasto ou traga a fatura do cartão. O resumo do mês aparece aqui.'}),n('div',{class:'cx-row'},[U.button('Anotar um gasto',()=>abrir('Saída'),'primary'),U.button('Trazer fatura',()=>el('bDir')?.click())])])]);}
  function paint(){
-  if(!view.isConnected)return;const m=selMonth,cur=doMes(m),ant=doMes(m-1);
+  if(!view.isConnected||view.hidden)return;const m=selMonth,cur=doMes(m),ant=doMes(m-1);
   const entrou=soma(cur,i=>!isOut(i)),saiu=soma(cur,isOut),sobrou=entrou-saiu,sobrouAnt=soma(ant,i=>!isOut(i))-soma(ant,isOut);
   const nome=state.journey?.answers?.perfil01?.value;
   home.replaceChildren(n('p',{class:'cx-hello',text:(nome?'Oi, '+nome+'! ':'')+'Seu mês de '+mesNome(m)+':'}));
@@ -47,6 +47,8 @@
   if(SK){try{const r=SK.spendingPace(ITEMS,m,new Date());if(r.status==='acima')avisos.push(['atencao','No ritmo atual, você gasta '+valor(r.projectedCents/100)+' em '+mesNome(m)+': '+valor(r.differenceCents/100)+' acima da sua média.',r.dailyAverageToMatchCents?'Para ficar na média, o limite é '+valor(r.dailyAverageToMatchCents/100)+' por dia até o fim do mês.':'Você já passou da sua média do mês: segure os gastos que não são essenciais até virar o mês.']);else if(r.status==='abaixo'&&r.day>=10)avisos.push(['comemoracao','Você está gastando menos que a sua média neste mês. Continue assim!','Projeção: '+valor(r.projectedCents/100)+' (média '+valor(r.averageCents/100)+').']);}catch(e){}
    try{for(const h of SK.priceHikes(ITEMS,m,merchant).slice(0,2))avisos.push(['investigacao',nomeBonito(h.merchant)+' ficou mais caro: '+valor(h.previousCents/100)+' → '+valor(h.currentCents/100)+'.','São '+valor(h.annualImpactCents/100)+' a mais por ano. Vale conferir o plano ou renegociar.']);}catch(e){}}
   if(avisos.length){const quem=state.journey?.characters?.selected==='capibella'?'capibella':'capi';home.append(n('div',{class:'cx-card cx-alerts',role:'status'},[n('h2',{text:'Avisos dos agentes'}),...avisos.map(([e,t,d])=>n('div',{class:'cx-alert'},[n('img',{src:FinanCharacters.sprite(quem,e,'revised'),alt:'',width:44,height:44}),n('p',{},[n('b',{text:t}),d?n('small',{text:d}):null])]))]));}
+  // painel: gasto mês a mês e orçamento comprometido
+  try{home.append(cardMeses(m),cardComprometido(m));}catch(e){console.warn(e);}
   // para onde foi
   const porCat={};for(const i of cur.filter(isOut))porCat[i.cat||'OUTROS']=(porCat[i.cat||'OUTROS']||0)+(+i.val||0);
   let fat=Object.entries(porCat).sort((a,b)=>b[1]-a[1]).map(([c,v],k)=>({c,v,cor:CORES[k%CORES.length]}));
@@ -55,13 +57,75 @@
    const centro=n('div',{class:'cx-donutbox'},[rosca(fat,saiu),n('div',{class:'cx-donutc'},[n('b',{text:Math.round(fat[0].v/saiu*100)+'%'}),n('small',{text:nomeBonito(fat[0].c)})])]);
    const lista=n('ul',{class:'cx-cats'});fat.forEach((f,k)=>lista.append(n('li',{style:'--d:'+(k*60)+'ms'},[n('i',{style:'background:'+f.cor}),n('span',{text:nomeBonito(f.c)}),n('b',{class:'cx-money',text:valor(f.v)}),n('em',{},[n('u',{style:'width:'+Math.max(3,Math.round(f.v/fat[0].v*100))+'%;background:'+f.cor})])])));
    wrap.append(centro,lista);card.append(wrap);home.append(card);}
+  try{home.append(cardEconomia(m));}catch(e){console.warn(e);}
   // últimas movimentações
   const ult=cur.slice().sort((a,b)=>(b.date?.getTime?.()||Date.parse(b.date)||0)-(a.date?.getTime?.()||Date.parse(a.date)||0)).slice(0,5);
   const lista=n('ul',{class:'cx-moves'});ult.forEach((i,k)=>{const sai=isOut(i),cor=sai?(fat.find(f=>f.c===i.cat)?.cor||'#9AA39A'):'#2F7A3B',d=i.date instanceof Date?i.date:new Date(i.date);
    lista.append(n('li',{style:'--d:'+(k*50)+'ms'},[n('span',{class:'cx-ico',style:'background:'+cor,text:(i.desc||'?').trim().charAt(0).toUpperCase()}),n('div',{},[n('b',{text:i.desc||'Sem descrição'}),n('small',{text:(isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})+' · ')+nomeBonito(i.sub||i.cat)})]),n('strong',{class:'cx-money '+(sai?'out':'in'),text:(sai?'−':'+')+valor(+i.val||0)})]));});
-  home.append(n('button',{type:'button',class:'cx-card cx-save-tip',onclick:()=>{if(view.classList.contains('cx-compact'))toggle.click();const d=el('rDiag');d?.scrollIntoView({behavior:calmo()?'auto':'smooth',block:'start'});setTimeout(()=>el('dgRun')?.click(),calmo()?0:400);}},[n('img',{src:FinanCharacters.sprite(state.journey?.characters?.selected==='capibella'?'capibella':'capi','economia','revised'),alt:'',width:56,height:56}),n('span',{},[n('b',{text:'Onde dá para economizar?'}),n('small',{text:'Rode o diagnóstico do mês: assinaturas, gastos repetidos e o que subiu.'})]),n('i',{'aria-hidden':'true',text:'›'})]));
-  home.append(posso());
+   home.append(posso());
   home.append(n('div',{class:'cx-card'},[n('div',{class:'cx-head'},[n('h2',{text:'Últimas movimentações'}),U.button('Ver todas',()=>finanNavigate('transacoes'),'cx-link')]),lista]),toggle);
+ }
+
+ // ---------- painel: gasto mês a mês ----------
+ const NS='http://www.w3.org/2000/svg';
+ const svgEl=(t,a={},txt)=>{const e=document.createElementNS(NS,t);for(const[k,v]of Object.entries(a))e.setAttribute(k,v);if(txt!=null)e.textContent=txt;return e;};
+ const curto=v=>v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(v).toLocaleString('pt-BR');
+ const gastoMes=x=>soma(doMes(x),isOut),entradaMes=x=>soma(doMes(x),i=>!isOut(i));
+ const abrevMes=x=>(typeof fmtM==='function'?fmtM(x):String(x)).split('/')[0];
+ function cardMeses(m){
+  const todos=typeof monthsAll==='function'?monthsAll():[];const comDado=todos.filter(x=>x<=m&&(gastoMes(x)>0||entradaMes(x)>0));
+  const ini=Math.max(comDado.length?Math.min(...comDado):m,m-5);const futuros=[1,2,3].map(k=>m+k).filter(x=>gastoMes(x)>0);
+  const ms=[];for(let x=ini;x<=m;x++)ms.push(x);ms.push(...futuros);
+  const outs=ms.map(gastoMes),ins=ms.map(entradaMes),temIn=ins.some(v=>v>0);
+  const passados=ms.map((x,k)=>({x,v:outs[k]})).filter(o=>o.x<=m&&o.v>0),media=passados.length>=2?passados.reduce((s,o)=>s+o.v,0)/passados.length:0;
+  const largo=innerWidth>=900,W=largo?720:340,H=largo?230:200,pl=8,pr=8,pt=26,pb=26,ih=H-pt-pb,bw=(W-pl-pr)/ms.length,max=Math.max(...outs,...ins,media,1)*1.1,y=v=>pt+ih*(1-v/max);
+  const nb=temIn?2:1,w=Math.max(6,Math.min(temIn?16:28,bw*.74/nb)),gap=temIn?3:0;
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'cx-chart',role:'img','aria-label':'Entradas e gastos dos últimos meses'});
+  const kSel=ms.indexOf(m);if(kSel>=0)svg.append(svgEl('rect',{x:pl+kSel*bw+1,y:4,width:bw-2,height:H-8,rx:10,fill:'var(--soft)'}));
+  svg.append(svgEl('line',{x1:pl,x2:W-pr,y1:y(0),y2:y(0),stroke:'var(--line)'}));
+  const barra=(X,v,cor)=>{const h=ih*v/max;if(h<=0)return null;const r=Math.min(4,w/2,h);return svgEl('path',{d:`M${X},${y(0)}V${y(v)+r}Q${X},${y(v)} ${X+r},${y(v)}H${X+w-r}Q${X+w},${y(v)} ${X+w},${y(v)+r}V${y(0)}Z`,fill:cor});};
+  ms.forEach((x,k)=>{const fut=x>m,cx=pl+k*bw+bw/2;let X=cx-(nb*w+(nb-1)*gap)/2;const g=svgEl('g',{class:'cx-col','data-m':String(x)});
+   if(temIn){const b=barra(X,ins[k],'var(--in)');if(b)g.append(b);X+=w+gap;}
+   const b=barra(X,outs[k],fut?'var(--out-soft)':'var(--out)');if(b)g.append(b);
+   if(x===m&&outs[k]>0)g.append(svgEl('text',{x:X+w/2,y:Math.max(12,y(outs[k])-5),'text-anchor':'middle','font-size':11,'font-weight':700,fill:'var(--out)'},curto(outs[k])));
+   g.append(svgEl('text',{x:cx,y:H-8,'text-anchor':'middle','font-size':11,fill:x===m?'var(--ink)':'var(--muted)','font-weight':x===m?700:400},abrevMes(x)));
+   const alvo=svgEl('rect',{x:pl+k*bw,y:0,width:bw,height:H,fill:'transparent'});alvo.append(svgEl('title',{},`${typeof fmtMLong==='function'?fmtMLong(x):x}${fut?' (já comprometido)':''}: gastos ${valor(outs[k])}${temIn&&!fut?', entradas '+valor(ins[k]):''}`));g.append(alvo);
+   g.addEventListener('click',()=>{if(x!==selMonth){selMonth=x;render();}});svg.append(g);});
+  if(media>0){svg.append(svgEl('line',{x1:pl,x2:W-pr,y1:y(media),y2:y(media),stroke:'var(--ink)','stroke-width':1,'stroke-dasharray':'4 4',opacity:.6}));svg.append(svgEl('text',{x:W-pr,y:y(media)-4,'text-anchor':'end','font-size':10,fill:'var(--muted)'},'média'));}
+  const gAt=gastoMes(m),dif=media>0?gAt-media:0;
+  const leg=n('div',{class:'cx-legend'},[temIn?n('span',{},[n('i',{style:'background:var(--in)'}),'Entradas']):null,n('span',{},[n('i',{style:'background:var(--out)'}),'Gastos']),futuros.length?n('span',{},[n('i',{style:'background:var(--out-soft)'}),'Já comprometido']):null,media>0?n('span',{},[n('i',{class:'dash'}),'Média '+valor(media)]):null]);
+  return n('div',{class:'cx-card cx-wide',id:'cxMeses'},[n('div',{class:'cx-head'},[n('h2',{text:'Gasto mês a mês'}),n('span',{class:'cx-muted',text:valor(gAt)})]),
+   media>0?n('p',{class:'cx-note '+(dif>0?'down':'up'),text:dif>0?`Em ${mesNome(m)} você gastou ${valor(dif)} acima da sua média.`:`Em ${mesNome(m)} você gastou ${valor(-dif)} abaixo da sua média.`}):null,
+   svg,leg]);
+ }
+ // ---------- painel: orçamento comprometido ----------
+ function cardComprometido(m){
+  const fut=ITEMS.filter(i=>!i.ign&&isOut(i)&&(i.mEnd!=null?i.mEnd:i.m)>m),ult=fut.reduce((x,i)=>Math.max(x,i.mEnd!=null?i.mEnd:i.m),m);
+  const meses=[];for(let x=m+1;x<=ult;x++){const v=gastoMes(x);if(v>0)meses.push({x,v});}
+  const total=meses.reduce((s,o)=>s+o.v,0),card=n('div',{class:'cx-card cx-com',id:'cxCom'},[n('div',{class:'cx-head'},[n('h2',{text:'Orçamento comprometido'}),total>0?U.button('Detalhes',()=>{try{dwAbrir('kCom');}catch(e){}},'cx-link'):null])]);
+  if(!total){card.append(n('p',{class:'cx-muted',text:'Nada comprometido nos próximos meses. Nenhuma parcela por vir.'}));return card;}
+  card.append(n('strong',{class:'cx-money cx-mid',text:valor(total)}),n('p',{class:'cx-sub',text:`em parcelas e lançamentos que já caem de ${mesNome(m+1)} até ${mesNome(ult)}${Math.floor(ult/12)!==Math.floor(m/12)?' de '+Math.floor(ult/12):''}.`}));
+  const max=Math.max(...meses.map(o=>o.v)),lista=n('ul',{class:'cx-fut'});
+  meses.slice(0,6).forEach((o,k)=>lista.append(n('li',{style:'--d:'+(k*60)+'ms'},[n('span',{text:abrevMes(o.x)}),n('em',{},[n('u',{style:'width:'+Math.max(3,Math.round(o.v/max*100))+'%'})]),n('b',{class:'cx-money',text:valor(o.v)})])));
+  if(meses.length>6)lista.append(n('li',{class:'cx-more-row'},[n('small',{text:`e mais ${meses.length-6} ${meses.length-6===1?'mês':'meses'}`})]));
+  card.append(lista);
+  try{const D=diagCalc(m),lib=D.lib.filter(o=>o.x>m);if(lib.length){const pr=lib[0];card.append(n('p',{class:'cx-free'},['🎉 Em ',n('b',{text:mesNome(pr.x)}),` acabam parcelas e sobram `,n('b',{text:valor(pr.v)+' a mais por mês'}),'.']));}}catch(e){}
+  return card;
+ }
+ // ---------- painel: sugestões de economia ----------
+ function cardEconomia(m){
+  const quem=state.journey?.characters?.selected==='capibella'?'capibella':'capi';
+  const D=diagCalc(m),tot=D.sugs.reduce((s,o)=>s+o.v,0),ass=D.ass.reduce((s,o)=>s+o.v,0);
+  const abrirDiag=()=>{if(view.classList.contains('cx-compact'))toggle.click();diagOn=true;rDiag(selMonth);el('rDiag')?.scrollIntoView({behavior:calmo()?'auto':'smooth',block:'start'});};
+  const card=n('div',{class:'cx-card cx-eco',id:'cxEco'},[n('div',{class:'cx-head'},[n('h2',{text:'Onde dá para economizar'}),n('img',{src:FinanCharacters.sprite(quem,'economia','revised'),alt:'',width:44,height:44})])]);
+  if(tot>=1){card.append(n('p',{class:'cx-sub'},['Dá para sobrar até ',n('b',{class:'cx-money in',text:valor(tot)+' por mês'}),` (${valor(tot*12)} no ano):`]));
+   const lista=n('ol',{class:'cx-sugs'});D.sugs.slice(0,4).forEach(o=>lista.append(n('li',{},[n('span',{},[n('b',{text:nomeBonito(o.sub||o.cat)}),n('small',{text:o.why+(o.nv==='facil'?' · fácil':o.nv==='medio'?' · médio':'')})]),n('strong',{class:'cx-money in',text:valor(o.v)})])));card.append(lista);}
+  else card.append(n('p',{class:'cx-sub',text:'Não achei cortes claros neste mês. Seus gastos estão parecidos com os meses anteriores.'}));
+  const extras=[];if(ass>0)extras.push(`Assinaturas e cobranças todo mês: ${valor(ass)} (${valor(ass*12)} no ano).`);
+  if(D.evit6>0)extras.push(`Juros, multas e tarifas nos últimos 6 meses: ${valor(D.evit6)}.`);
+  if(extras.length)card.append(n('ul',{class:'cx-eco-extra'},extras.map(t=>n('li',{text:t}))));
+  card.append(U.button('Ver diagnóstico completo e simulador',abrirDiag,'cx-link'));
+  return card;
  }
  function posso(){
   const preco=n('input',{id:'cxPreco',inputmode:'decimal',placeholder:'Preço, ex.: 1.200,00','aria-label':'Preço da compra',autocomplete:'off'}),parc=n('select',{id:'cxParcelas','aria-label':'Parcelas'});for(let k=1;k<=24;k++)parc.append(n('option',{value:String(k),text:k===1?'À vista':k+'x'}));

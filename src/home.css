@@ -79,3 +79,25 @@ button:active{transform:scale(.97)}
 .cx-answer:empty{display:none}.cx-answer{border-radius:14px;padding:12px 14px;background:var(--soft)}.cx-answer p{margin:4px 0}.cx-answer small{color:var(--muted)}
 .cx-answer.cabe{background:var(--accent-soft)}.cx-answer.cabe b{color:var(--in)}.cx-answer.aperta{background:var(--sun-soft)}.cx-answer.aperta b{color:var(--gold-ink)}.cx-answer.nao-cabe{background:var(--pink-soft)}.cx-answer.nao-cabe b{color:var(--out)}
 @media(min-width:900px){#cxHome>.cx-alerts{grid-column:1/-1}}
+/* v7.4 — painel do Início: gasto mês a mês, comprometido, economia */
+@media(min-width:900px){#cxHome>.cx-wide{grid-column:1/-1}}
+.cx-chart{width:100%;height:auto;display:block;max-height:260px}.cx-col{cursor:pointer}.cx-col:hover path{filter:brightness(1.08)}
+.cx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.78rem;color:var(--muted);margin-top:6px}.cx-legend span{display:inline-flex;align-items:center;gap:6px}
+.cx-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}.cx-legend i.dash{width:16px;height:0;border-top:2px dashed var(--ink);opacity:.6;border-radius:0}
+.cx-note{margin:-4px 0 6px;font-size:.85rem;font-weight:600}.cx-note.down{color:var(--out)}.cx-note.up{color:var(--in)}
+.cx-mid{display:block;font-size:1.7rem;font-weight:800;letter-spacing:-.02em;color:var(--out);font-variant-numeric:tabular-nums}
+.cx-sub{margin:4px 0 10px;color:var(--muted);font-size:.88rem}.cx-sub b{color:var(--ink)}.cx-sub .in{color:var(--in)}
+.cx-fut{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cx-fut li{display:grid;grid-template-columns:42px 1fr auto;gap:10px;align-items:center;font-size:.86rem;animation:cx-in .4s ease-out var(--d,0ms) both}
+.cx-fut li>span{color:var(--muted);font-weight:600;text-transform:capitalize}.cx-fut em{height:8px;border-radius:8px;background:var(--soft);overflow:hidden;display:block}
+.cx-fut u{display:block;height:100%;border-radius:8px;background:var(--out-soft);border:1px solid var(--out);box-sizing:border-box;transform-origin:left;animation:cx-grow .7s ease-out var(--d,0ms) both}
+.cx-fut .cx-more-row{display:block;color:var(--muted)}
+.cx-free{margin:12px 0 0;padding:10px 12px;border-radius:14px;background:var(--accent-soft);font-size:.86rem}
+.cx-eco{background:var(--sun-soft);border-color:#F0DFA4}.cx-eco .cx-head img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
+.cx-sugs{margin:0 0 8px;padding-left:20px;display:grid;gap:8px}.cx-sugs li{font-size:.88rem}
+.cx-sugs li{display:list-item}.cx-sugs li>span{display:inline-flex;flex-direction:column;max-width:calc(100% - 110px);vertical-align:top}.cx-sugs small{color:var(--muted);font-size:.76rem}
+.cx-sugs li>strong{float:right;font-size:.88rem}
+.cx-eco-extra{margin:4px 0 8px;padding-left:18px;font-size:.84rem;color:var(--muted)}
+:root[data-theme=dark] .cx-eco{border-color:var(--line)}
+@media(prefers-reduced-motion:reduce){.cx-fut li,.cx-fut u{animation:none!important}}
+#cxHome>.cx-buy{align-self:start}
