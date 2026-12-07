@@ -129,6 +129,8 @@ function importSummary(store) {
 }
 
 async function sync(store, signal) {
+  const pluggy = require("./pluggy.cjs");
+  if (pluggy.configured(store)) { const r = await pluggy.sync(store, signal); if (!providerFor(store) || !store.read().drive.enabled) return { ...r, Resumo: importSummary(store) }; }
   if (!providerFor(store)) return importSummary(store);
   if (!store.read().drive.enabled) return importSummary(store);
   const counts = {processado:0,repetido:0,revisão:0,erro:0};

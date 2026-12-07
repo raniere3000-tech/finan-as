@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.5.0";
+const VERSAO="7.6.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -307,7 +307,8 @@ function contaExtrato(rows,nome){
     if(dc<0||de<0||(va<0&&!es)||(sa<0&&!nuConta&&!es)) continue;
     const antes=rows.slice(0,r).map(x=>(x||[]).join(" ")).join(" ");
     const mp=h.includes("release date")||h.includes("partial balance")||/mercado\s*pago|\bmp\b/i.test(String(nome));
-    let bank=mp?"Mercado Pago":(nuConta?"Nubank":(/\bC6\b/.test(antes)||(h.includes("data contabil")&&ti>=0)?"C6":""));
+    const pl=(base.match(/^Pluggy - (.+?) conta /)||[])[1];
+    let bank=pl?pl:mp?"Mercado Pago":(nuConta?"Nubank":(/\bC6\b/.test(antes)||(h.includes("data contabil")&&ti>=0)?"C6":""));
     if(!bank) bank=bancoDoNome(nome);
     if(!bank && typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(re.test(String(nome))){ bank=n; break; } }
     const entries=[];

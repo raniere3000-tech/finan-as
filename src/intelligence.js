@@ -69,6 +69,7 @@
     try{
       const value=await api("status");
       if(rev===null)rev=value.rev;
+      const pl=value.drive?.pluggy;if(pl?.lastRead&&pl.lastRead!==ultimoPluggy){ultimoPluggy=pl.lastRead;try{const v=await api("state");trazerPluggy(v.state||{});}catch(e){}}
       el("finanStatus").textContent="Servidor conectado · última importação "+(value.lastImport||"ausente");
       connection.textContent="Servidor conectado";connection.title="Última importação "+(value.lastImport||"ausente");
       el("finanTools").hidden=false;
@@ -102,9 +103,17 @@
   }
   // Os agentes trabalham com os dados do servidor. Antes de executar, envia o que este aparelho tem a mais
   // (arquivos, lançamentos ou correções que o servidor ainda não recebeu). Assim o agente não fica "sem dados".
+  // extratos e faturas que o servidor puxou do Open Finance (Meu Pluggy) entram também neste aparelho
+  let ultimoPluggy=null;
+  function trazerPluggy(srv){
+    const sp=(srv.arquivos||[]).filter(f=>f.origem==="pluggy"),bp=(state.arquivos||[]).filter(f=>f.origem==="pluggy"),sig=l=>l.map(f=>f.nome+"|"+f.mod).sort().join(",");
+    if(!sp.length||sig(sp)===sig(bp))return false;
+    state.arquivos=(state.arquivos||[]).filter(f=>f.origem!=="pluggy").concat(sp);save();render();
+    el("finanStatus").textContent="Open Finance: "+sp.length+" arquivo(s) atualizados do servidor.";return true;
+  }
   async function enviarDados(forcar){
     if(!key)return false;
-    const v=await api("state"),srv=v.state||{},nomes=x=>new Set((x.arquivos||[]).map(f=>f.nome+"|"+(f.mod||f.size||"")));
+    const v=await api("state");trazerPluggy(v.state||{});const srv=v.state||{},nomes=x=>new Set((x.arquivos||[]).map(f=>f.nome+"|"+(f.mod||f.size||"")));
     const a=nomes(state),b=nomes(srv),falta=[...a].some(n=>!b.has(n)),mais=(state.manuais||[]).length>(srv.manuais||[]).length||Object.keys(state.edicoes||{}).length>Object.keys(srv.edicoes||{}).length;
     if(!forcar&&!falta&&!mais){rev=v.rev;return false;}
     const result=await api("state",{state,rev:v.rev,confirm:true});rev=result.rev;
