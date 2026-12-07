@@ -2296,6 +2296,15 @@ function pdfLinesToCsv(lines){
     const val=(neg?"-":"")+vtxt;
     out.push([String(dd).padStart(2,"0")+"/"+String(mm).padStart(2,"0")+"/"+y, desc.replace(/;/g,","), n?`${n} de ${N}`:"", val, fin, bank].join(";"));
   }
+  // extrato de CONTA (não é fatura): tem saldo e não fala de fatura. Vira "Data;Descrição;Identificador;Valor;Saldo;Banco",
+  // com o sinal pelo texto (Entrada/recebido = +, Saída/débito/pagamento = −), para o app ler como extrato.
+  if(/extrato/i.test(all) && /saldo/i.test(all) && !/fatura|limite (total|dispon)/i.test(all) && out.length){
+    const conta=out.map(l=>{ const c=l.split(";"); let d=c[1].replace(/^\d{2}\/\d{2}(\/\d{2,4})?\s+/,"").trim(); let v=c[3];
+      const neg=v.startsWith("-"); v=v.replace(/^-/,"");
+      const sinal= neg? "-" : /^(entrada|cr[eé]dito|pix recebido|recebid|transfer[eê]ncia recebida|estorno|rendimento|resgate|dep[oó]sito)/i.test(d)? "" : /sa[ií]da|d[eé]bito|pagamento|enviad|compra|tarifa|saque|aplica[cç]|transfer[eê]ncia enviada/i.test(d)? "-" : /recebid|entrada/i.test(d)? "" : "-";
+      return [c[0], d, "", sinal+v, "", bank].join(";"); });
+    return {bank, ref, count:conta.length, conta:true, text:"Data;Descrição;Identificador;Valor;Saldo;Banco\n"+conta.join("\n")};
+  }
   const head = bank==="Mercado Pago" ? "Data;Movimentações;Parcela;Valor em R$;Final do cartão;Banco" : "Data;Descrição;Parcela;Valor;Final do cartão;Banco";
   return {bank, ref, count:out.length, text: out.length? head+"\n"+out.join("\n") : ""};
 }
@@ -2322,7 +2331,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.6.0";
+const VERSAO="7.7.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -2605,13 +2614,13 @@ function contaExtrato(rows,nome){
           id=col(h,["reference id","id de referencia","id da operacao","identificador"]),
           en=col(h,["entrada(r$)","entrada (r$)","entrada","entradas","credito","credito (r$)"]),
           sai=col(h,["saida(r$)","saida (r$)","saida","saidas","debito","debito (r$)"]),
-          ti=col(h,["titulo"]);
+          ti=col(h,["titulo"]), bk=col(h,["banco","bank"]);
     const base=String(nome).split("/").pop(), nuConta=/^NU_\d+_/i.test(base) && id>=0;
     const es=en>=0&&sai>=0;
     if(dc<0||de<0||(va<0&&!es)||(sa<0&&!nuConta&&!es)) continue;
     const antes=rows.slice(0,r).map(x=>(x||[]).join(" ")).join(" ");
     const mp=h.includes("release date")||h.includes("partial balance")||/mercado\s*pago|\bmp\b/i.test(String(nome));
-    const pl=(base.match(/^Pluggy - (.+?) conta /)||[])[1];
+    const pl=(base.match(/^Pluggy - (.+?) conta /)||[])[1] || (bk>=0? String((rows[r+1]||[])[bk]??"").trim() : "") || "";
     let bank=pl?pl:mp?"Mercado Pago":(nuConta?"Nubank":(/\bC6\b/.test(antes)||(h.includes("data contabil")&&ti>=0)?"C6":""));
     if(!bank) bank=bancoDoNome(nome);
     if(!bank && typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(re.test(String(nome))){ bank=n; break; } }
@@ -2728,7 +2737,8 @@ function build(){
   items.forEach(it=>{ const e=state.edicoes[it.id]; if(e&&e.card) it.cardKey=e.card; });
   computeMonths(items, state.cartoes);
   items.forEach(it=>{ it.desc0=it.desc; it.val0=it.val; const e=state.edicoes[it.id]; if(!e) return;
-    if(e.cat){ it.cat=e.cat; it.sub=e.sub||""; } if(e.ign!=null) it.ign=!!e.ign; if(e.desc) it.desc=e.desc; if(e.val!=null&&e.val!=="") it.val=+e.val;
+    if(e.tipo==="Entrada"||e.tipo==="Saída"){ it.tipo=e.tipo; it.tipoEd=true; if(it.val<0) it.val=-it.val; }
+    if(e.cat){ it.cat=e.cat; it.sub=e.sub||""; } if(e.ign!=null) it.ign=!!e.ign; if(e.desc) it.desc=e.desc; if(e.val!=null&&e.val!=="") it.val=+e.val; if(it.tipoEd&&it.val<0) it.val=-it.val;
     if(e.mes!=null&&e.mes!==""){ const sp=it.mEnd-it.m; it.m=+e.mes; it.mEnd=it.m+sp; } it.edited=true;
     it.catEd=!!e.cat; it.mesEd=e.mes!=null&&e.mes!==""; it.naoEst=!!e.naoEst; });
   // cartão pago por outra pessoa: nada dele entra na sua conta
@@ -5107,8 +5117,8 @@ document.body.classList.toggle("oculto",oculto); $("bEye").setAttribute("aria-pr
  }
  const detailDialog=n('dialog',{id:'fxTransactionDetail'});detailDialog.style.cssText='width:min(780px,calc(100vw - 28px));max-height:90dvh;overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:24px;padding:26px';document.body.append(detailDialog);
  function detail(i){detailDialog.replaceChildren();const c=C.recognize(i.desc,state,i.cat);detailDialog.append(U.brand(i.desc,i.cat),U.heading(c.recognized?c.name:merchant(i.desc),'Descrição bancária original: '+(i.desc0||i.desc)),b('Fechar',()=>detailDialog.close()));const attrs=[['Data',fmtD(i.date)],['Valor',BRL.format(i.val)],['Instituição',i.bank||ondeDe(i)],['Categoria',i.cat],['Subcategoria',i.sub||'Não informada'],['Parcela',parcDe(i,selMonth)||'À vista'],['Arquivo',i.file||'Registro manual'],['Identificador',i.transactionId||i.id]];for(const [key,value]of attrs)detailDialog.append(n('p',{},[n('strong',{text:key+': '}),n('span',{text:value,class:key==='Valor'?'fx-money':''})]));
- const form=n('form',{class:'form',id:'fxTransactionForm'}),cat=n('select',{'aria-label':'Classificação da transação'});cat.innerHTML=catOptions(i.cat,i.sub||'',i.tipo==='Entrada');const name=n('input',{value:i.desc,required:true,maxlength:300}),value=n('input',{class:'fx-money',value:fmtNum(i.val),inputmode:'decimal',required:true}),company=n('select',{'aria-label':'Empresa reconhecida'});company.append(n('option',{value:'',text:'Manter reconhecimento atual'}));for(const co of C.catalog(state))company.append(n('option',{value:co.id,text:co.name}));for(const [label,input]of [['Descrição para exibição',name],['Valor corrigido (R$)',value],['Categoria e subcategoria',cat],['Ensinar identificação da empresa',company]])form.append(n('label',{},[label,input]));form.append(n('button',{text:'Salvar correção com confirmação'}));
- form.onsubmit=e=>{e.preventDefault();const amount=parseValue(value.value,false);if(!Number.isFinite(amount)||Math.abs(amount)>1e10){toast('Confira o valor.');return;}if(!confirm('Salvar esta correção? O arquivo bancário original será preservado.'))return;const [category,sub]=cat.value.split('||'),before=JSON.parse(JSON.stringify(state.edicoes[i.id]||{}));state.edicoes[i.id]={...before,desc:name.value.trim(),val:Math.round(amount*100)/100,cat:category,sub};if(company.value)C.correct(state,company.value,i.desc0||i.desc);state.visualAudit=state.visualAudit||[];state.visualAudit.push({id:i.id,date:new Date().toISOString(),before,after:JSON.parse(JSON.stringify(state.edicoes[i.id]))});state.visualAudit=state.visualAudit.slice(-1000);save();detailDialog.close();render();};
+ const form=n('form',{class:'form',id:'fxTransactionForm'}),cat=n('select',{'aria-label':'Classificação da transação'});cat.innerHTML=catOptions(i.cat,i.sub||'',i.tipo==='Entrada');const tipo=n('select',{'aria-label':'Despesa ou entrada'});tipo.append(n('option',{value:'Saída',text:'Despesa (saiu dinheiro)'}),n('option',{value:'Entrada',text:'Entrada (entrou dinheiro)'}));tipo.value=i.tipo==='Entrada'?'Entrada':'Saída';tipo.onchange=()=>{const [c0,s0]=cat.value.split('||');cat.innerHTML=catOptions(c0,s0||'',tipo.value==='Entrada');};const name=n('input',{value:i.desc,required:true,maxlength:300}),value=n('input',{class:'fx-money',value:fmtNum(i.val),inputmode:'decimal',required:true}),company=n('select',{'aria-label':'Empresa reconhecida'});company.append(n('option',{value:'',text:'Manter reconhecimento atual'}));for(const co of C.catalog(state))company.append(n('option',{value:co.id,text:co.name}));for(const [label,input]of [['Despesa ou entrada',tipo],['Descrição para exibição',name],['Valor corrigido (R$)',value],['Categoria e subcategoria',cat],['Ensinar identificação da empresa',company]])form.append(n('label',{},[label,input]));form.append(n('button',{text:'Salvar correção com confirmação'}));
+ form.onsubmit=e=>{e.preventDefault();const amount=parseValue(value.value,false);if(!Number.isFinite(amount)||Math.abs(amount)>1e10){toast('Confira o valor.');return;}if(!confirm('Salvar esta correção? O arquivo bancário original será preservado.'))return;const [category,sub]=cat.value.split('||'),before=JSON.parse(JSON.stringify(state.edicoes[i.id]||{}));state.edicoes[i.id]={...before,desc:name.value.trim(),val:Math.round(amount*100)/100,cat:category,sub};if(tipo.value!==i.tipo||before.tipo)state.edicoes[i.id].tipo=tipo.value;if(company.value)C.correct(state,company.value,i.desc0||i.desc);state.visualAudit=state.visualAudit||[];state.visualAudit.push({id:i.id,date:new Date().toISOString(),before,after:JSON.parse(JSON.stringify(state.edicoes[i.id]))});state.visualAudit=state.visualAudit.slice(-1000);save();detailDialog.close();render();};
  if(i.kind==='extrato'){const ed=()=>state.edicoes[i.id]=state.edicoes[i.id]||{},box=n('div',{class:'fx-card'});
   if(i.transf==='pendente')box.append(n('p',{text:'Parece uma transferência entre suas contas (o nome é o seu), então está fora das entradas e saídas. Se foi um pagamento ou um recebimento de verdade, confirme abaixo.'}),b(i.tipo==='Entrada'?'Contar como entrada':'Contar como saída',()=>{ed().transfOk=true;save();detailDialog.close();render();toast('Confirmado: agora conta nas '+(i.tipo==='Entrada'?'entradas.':'saídas.'));},'primary'));
   else if(i.transf==='contas')box.append(n('p',{text:'Transferência entre suas contas: saiu de '+(i.transfPar?(i.tipo==='Entrada'?i.transfPar.bank+' e entrou aqui':'aqui e entrou em '+i.transfPar.bank):'uma conta e entrou em outra')+' com o mesmo valor. Não conta como entrada nem saída.'}),b(i.tipo==='Entrada'?'Não é transferência, contar como entrada':'Não é transferência, contar como saída',()=>{ed().transfOk=true;save();detailDialog.close();render();}));

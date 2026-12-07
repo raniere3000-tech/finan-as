@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.6.0";
+const VERSAO="7.7.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -301,13 +301,13 @@ function contaExtrato(rows,nome){
           id=col(h,["reference id","id de referencia","id da operacao","identificador"]),
           en=col(h,["entrada(r$)","entrada (r$)","entrada","entradas","credito","credito (r$)"]),
           sai=col(h,["saida(r$)","saida (r$)","saida","saidas","debito","debito (r$)"]),
-          ti=col(h,["titulo"]);
+          ti=col(h,["titulo"]), bk=col(h,["banco","bank"]);
     const base=String(nome).split("/").pop(), nuConta=/^NU_\d+_/i.test(base) && id>=0;
     const es=en>=0&&sai>=0;
     if(dc<0||de<0||(va<0&&!es)||(sa<0&&!nuConta&&!es)) continue;
     const antes=rows.slice(0,r).map(x=>(x||[]).join(" ")).join(" ");
     const mp=h.includes("release date")||h.includes("partial balance")||/mercado\s*pago|\bmp\b/i.test(String(nome));
-    const pl=(base.match(/^Pluggy - (.+?) conta /)||[])[1];
+    const pl=(base.match(/^Pluggy - (.+?) conta /)||[])[1] || (bk>=0? String((rows[r+1]||[])[bk]??"").trim() : "") || "";
     let bank=pl?pl:mp?"Mercado Pago":(nuConta?"Nubank":(/\bC6\b/.test(antes)||(h.includes("data contabil")&&ti>=0)?"C6":""));
     if(!bank) bank=bancoDoNome(nome);
     if(!bank && typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(re.test(String(nome))){ bank=n; break; } }
@@ -424,7 +424,8 @@ function build(){
   items.forEach(it=>{ const e=state.edicoes[it.id]; if(e&&e.card) it.cardKey=e.card; });
   computeMonths(items, state.cartoes);
   items.forEach(it=>{ it.desc0=it.desc; it.val0=it.val; const e=state.edicoes[it.id]; if(!e) return;
-    if(e.cat){ it.cat=e.cat; it.sub=e.sub||""; } if(e.ign!=null) it.ign=!!e.ign; if(e.desc) it.desc=e.desc; if(e.val!=null&&e.val!=="") it.val=+e.val;
+    if(e.tipo==="Entrada"||e.tipo==="Saída"){ it.tipo=e.tipo; it.tipoEd=true; if(it.val<0) it.val=-it.val; }
+    if(e.cat){ it.cat=e.cat; it.sub=e.sub||""; } if(e.ign!=null) it.ign=!!e.ign; if(e.desc) it.desc=e.desc; if(e.val!=null&&e.val!=="") it.val=+e.val; if(it.tipoEd&&it.val<0) it.val=-it.val;
     if(e.mes!=null&&e.mes!==""){ const sp=it.mEnd-it.m; it.m=+e.mes; it.mEnd=it.m+sp; } it.edited=true;
     it.catEd=!!e.cat; it.mesEd=e.mes!=null&&e.mes!==""; it.naoEst=!!e.naoEst; });
   // cartão pago por outra pessoa: nada dele entra na sua conta

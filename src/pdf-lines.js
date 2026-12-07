@@ -51,6 +51,15 @@ function pdfLinesToCsv(lines){
     const val=(neg?"-":"")+vtxt;
     out.push([String(dd).padStart(2,"0")+"/"+String(mm).padStart(2,"0")+"/"+y, desc.replace(/;/g,","), n?`${n} de ${N}`:"", val, fin, bank].join(";"));
   }
+  // extrato de CONTA (não é fatura): tem saldo e não fala de fatura. Vira "Data;Descrição;Identificador;Valor;Saldo;Banco",
+  // com o sinal pelo texto (Entrada/recebido = +, Saída/débito/pagamento = −), para o app ler como extrato.
+  if(/extrato/i.test(all) && /saldo/i.test(all) && !/fatura|limite (total|dispon)/i.test(all) && out.length){
+    const conta=out.map(l=>{ const c=l.split(";"); let d=c[1].replace(/^\d{2}\/\d{2}(\/\d{2,4})?\s+/,"").trim(); let v=c[3];
+      const neg=v.startsWith("-"); v=v.replace(/^-/,"");
+      const sinal= neg? "-" : /^(entrada|cr[eé]dito|pix recebido|recebid|transfer[eê]ncia recebida|estorno|rendimento|resgate|dep[oó]sito)/i.test(d)? "" : /sa[ií]da|d[eé]bito|pagamento|enviad|compra|tarifa|saque|aplica[cç]|transfer[eê]ncia enviada/i.test(d)? "-" : /recebid|entrada/i.test(d)? "" : "-";
+      return [c[0], d, "", sinal+v, "", bank].join(";"); });
+    return {bank, ref, count:conta.length, conta:true, text:"Data;Descrição;Identificador;Valor;Saldo;Banco\n"+conta.join("\n")};
+  }
   const head = bank==="Mercado Pago" ? "Data;Movimentações;Parcela;Valor em R$;Final do cartão;Banco" : "Data;Descrição;Parcela;Valor;Final do cartão;Banco";
   return {bank, ref, count:out.length, text: out.length? head+"\n"+out.join("\n") : ""};
 }

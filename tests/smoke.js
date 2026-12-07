@@ -71,6 +71,11 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       state.arquivos.push({ nome: "NU_5_01OUT2026_31OUT2026.csv", origem: "t", text: "Data,Valor,Identificador,Descrição\n18/10/2026,-" + tot.toFixed(2) + ",q1,Pagamento de fatura\n" }); build();
       const f = FATURAS.find(x => x.card === card && x.M === M); const tela = true;
       state.arquivos = antes; build(); render(); return f && f.situacao === "paga" && f.pagos.length === 1 && tela; }), `${nome}: cruza a fatura do cartão com o pagamento no extrato da conta`);
+    ok(await page.evaluate(() => { const r1 = pdfLinesToCsv(["C6 Bank", "Extrato de conta corrente", "Saldo do dia 100,00", "04/12 04/12   Entrada PIX   Pix recebido de Fulano   28,00", "30/11 30/11   Débito de Cartão   ACAI   18,00"]);
+      const antes = state.arquivos.slice(), ed0 = JSON.stringify(state.edicoes); state.arquivos.push({ nome: "Extrato C6 Bank.pdf", origem: "pdf", text: r1.text }); build();
+      const its = RAW_ITEMS.filter(i => i.file === "Extrato C6 Bank.pdf"), acai = its.find(i => /ACAI/.test(i.desc)); state.edicoes[acai.id] = { tipo: "Entrada" }; build();
+      const virou = RAW_ITEMS.find(i => i.id === acai.id); state.arquivos = antes; state.edicoes = JSON.parse(ed0); build();
+      return r1.conta && its.length === 2 && its.every(i => i.kind === "extrato" && i.bank === "C6") && its.find(i => /Fulano/.test(i.desc)).tipo === "Entrada" && acai.tipo === "Saída" && virou.tipo === "Entrada" && virou.val === 18; }), `${nome}: extrato da conta em PDF (C6) vira extrato e o lançamento pode virar despesa ou entrada`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);
