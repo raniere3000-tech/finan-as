@@ -936,6 +936,13 @@ button.nuvem[data-st="pend"] .nv-p{display:inline;animation:nvp 1s ease-in-out i
       <header><h2>Alertas de preenchimento</h2><span class="small muted" id="dAlertSum"></span></header>
       <div id="dAlert"></div>
     </div>
+    <div class="panel" id="zeroPanel" style="border:2px solid #e9c3b6">
+      <header><h2>🗑️ Zerar tudo e começar do zero</h2></header>
+      <p style="margin:0 0 6px">Use quando a leitura ficou bagunçada e você quer importar os arquivos de novo, do jeito certo.</p>
+      <p class="small" style="margin:0"><b>Apaga:</b> arquivos lidos, correções, lançamentos feitos à mão, cartões e regras aprendidas (aqui e no servidor).</p>
+      <p class="small" style="margin:0 0 8px"><b>Mantém:</b> metas, investimentos, orçamento e seu perfil. Antes de apagar, o app baixa uma cópia de segurança.</p>
+      <button id="bZerar" type="button" style="background:var(--out);color:#fff;border-color:var(--out);font-weight:700;font-size:1rem;padding:12px 18px;width:100%;max-width:360px">🗑️ Zerar tudo</button>
+    </div>
     <div class="panel">
       <header><h2>Cartões</h2><span class="small muted">Aparecem sozinhos quando uma fatura nova é lida</span></header>
       <div class="tablebox stack"><table><thead><tr><th>Cartão</th><th>Apelido</th><th>Responsável</th><th class="r">Fecha dia</th><th class="r">Vence dia</th><th>Quem paga</th><th>Situação</th></tr></thead><tbody id="dCards"></tbody></table></div><datalist id="respList"></datalist>
@@ -1006,11 +1013,6 @@ button.nuvem[data-st="pend"] .nv-p{display:inline;animation:nvp 1s ease-in-out i
     <div class="panel">
       <header><h2>O que foi encontrado</h2><span class="small muted" id="fSummary"></span></header>
       <div class="files" id="fList"></div>
-    </div>
-    <div class="panel" id="zeroPanel">
-      <header><h2>Começar do zero</h2></header>
-      <p class="small muted" style="margin:0">Apaga os arquivos lidos, as correções, as compras lançadas à mão, os cartões e as regras aprendidas, aqui e no servidor (se estiver conectado). Metas, investimentos, orçamento e seu perfil ficam. Antes de apagar, o app baixa uma cópia de segurança.</p>
-      <div class="row"><button id="bZerar" type="button" class="ghost">Apagar e ler os arquivos de novo</button></div>
     </div>
   </section>
 </main>

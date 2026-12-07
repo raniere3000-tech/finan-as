@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.3.0";
+const VERSAO="7.3.1";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -68,7 +68,7 @@ function setFolder(txt, cls){ $("folderTxt").textContent=txt; $("folderPill").cl
 let salvoCmp=null, lsCmp=null, salvando=null, erroSalvar=false, salvoHora="";
 // Começar do zero: apaga o que veio dos arquivos (e o que foi corrigido/aprendido em cima deles)
 async function zerarDados(){
-  if(!confirm("Apagar os arquivos lidos, correções, lançamentos à mão, cartões e regras aprendidas? Metas, investimentos, orçamento e perfil ficam. Uma cópia de segurança será baixada antes.")) return;
+  if(!confirm("Zerar tudo?\n\nApaga: arquivos lidos, correções, lançamentos à mão, cartões e regras aprendidas.\nMantém: metas, investimentos, orçamento e perfil.\n\nUma cópia de segurança será baixada antes.")) return;
   try{ const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="copia-antes-de-zerar-"+isoD(new Date())+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000); }catch(e){}
   Object.assign(state,{arquivos:[],edicoes:{},manuais:[],cartoes:{},arqFinal:{},regras:[],meusNomes:[]}); delete state.lastStatementImport;
   applyCfg(); save(); render();
@@ -1545,7 +1545,7 @@ $("pinEsqOk").onclick=async()=>{ pinPut(null); if(window.finanOffline?.privateMo
 $("bLock").onclick=()=>pinTrancar();
 // aba Dados: cada caixa vira um accordion, começando recolhida (toque no título abre/fecha)
 function dAbrir(p,abrir=true){ if(!p||!p.classList.contains("acc")) return; p.classList.toggle("fechado",!abrir); const h=p.querySelector(":scope > header"); if(h) h.setAttribute("aria-expanded",abrir); }
-document.querySelectorAll("#v-dados > .panel, #v-pasta .panel").forEach(p=>{ const h=p.querySelector(":scope > header"); if(!h) return;
+document.querySelectorAll("#v-dados > .panel:not(#zeroPanel), #v-pasta .panel").forEach(p=>{ const h=p.querySelector(":scope > header"); if(!h) return;
   p.classList.add("acc","fechado"); h.setAttribute("role","button"); h.tabIndex=0; h.setAttribute("aria-expanded","false");
   h.insertAdjacentHTML("beforeend",'<span class="accv" aria-hidden="true">▾</span>');
   const tg=e=>{ if(e.target.closest("button,input,select,a,label")) return; dAbrir(p,p.classList.contains("fechado")); };
