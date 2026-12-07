@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.3.1";
+const VERSAO="7.4.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -354,6 +354,26 @@ function transfInternas(items){
   const eu=meusNomes(ext);
   for(const i of ext){ if(i.ign) continue; const k=nomeChave(contraparte(i.desc)); if(k && eu.has(k)){ if(ok(i)){ i.transfOk=true; continue; } i.ign=true; i.transf="pendente"; } }
 }
+// Cruza a fatura do cartão com o pagamento que aparece no extrato da conta.
+// Total da fatura do mês M = parcelas/compras do cartão que caem em M. O pagamento ("Pagamento de fatura") é
+// procurado no extrato do mesmo banco no mês do vencimento (ou um mês antes/depois).
+let FATURAS=[];
+const RX_PAGFAT=/pagamento d[ea] fatura|pagto\.? fatura|fatura (do )?cart[aã]o/i;
+function conciliarFaturas(items){
+  const tot={}, banco=k=>String(k).split("|")[0];
+  for(const i of items){ if(i.kind!=="cartao" || i.ign) continue; for(let M=i.m; M<=i.mEnd; M++){ const k=i.cardKey+"#"+M; tot[k]=(tot[k]||0)+i.val; } }
+  const bills=Object.entries(tot).map(([k,v])=>{ const [card,M]=k.split("#"); return {card,M:+M,total:Math.round(v*100)/100,pagos:[]}; });
+  const pags=items.filter(i=>i.kind==="extrato" && i.tipo==="Saída" && RX_PAGFAT.test(i.desc));
+  const cobertura={}; for(const i of items) if(i.kind==="extrato") (cobertura[i.bank]=cobertura[i.bank]||new Set()).add(monthIndex(i.date));
+  for(const p of pags){ const Mp=monthIndex(p.date);
+    const cand=bills.filter(b=>Math.abs(b.M-Mp)<=1).map(b=>({b,mesmo:banco(b.card)===p.bank,dif:Math.abs(b.total-p.val),dist:Math.abs(b.M-Mp)}))
+      .filter(c=>c.mesmo || c.dif<=1).sort((a,c)=>(c.mesmo-a.mesmo)||(a.dif<=1?0:1)-(c.dif<=1?0:1)||a.dist-c.dist||a.dif-c.dif);
+    const c=cand[0]; p.fatura=c? c.b : null; if(c) c.b.pagos.push(p); }
+  for(const b of bills){ const pago=Math.round(b.pagos.reduce((s,p)=>s+p.val,0)*100)/100, dif=Math.round((pago-b.total)*100)/100, temExtrato=[...(cobertura[banco(b.card)]||[])].some(M=>Math.abs(M-b.M)<=1);
+    Object.assign(b,{pago,dif,situacao: b.pagos.length? (Math.abs(dif)<=1?"paga":dif<0?"paga em parte":"paga a mais") : temExtrato?"pagamento não encontrado":"sem extrato do banco"}); }
+  const semFatura=pags.filter(p=>!p.fatura).map(p=>({card:p.bank+"|",M:monthIndex(p.date),total:null,pagos:[p],pago:p.val,dif:null,situacao:"fatura não importada"}));
+  return bills.concat(semFatura).sort((a,b)=>b.M-a.M||String(a.card).localeCompare(b.card));
+}
 // nome de quem enviou/recebeu, a partir da descrição do extrato
 function contraparte(d){ d=String(d||"").trim();
   let m=d.match(/^pix (?:enviado|recebido)(?: de| para)?\s+(.+)$/i)||d.match(/^transfer[eê]ncia (?:recebida|enviada)(?: pelo pix)?\s*-\s*([^-]+)/i)||d.match(/^transfer[eê]ncia (?:recebida|enviada)\s+(?!-)(.+)$/i);
@@ -418,6 +438,7 @@ function build(){
       catch{item.allocationError="Revise a divisão após mudar o valor.";}
     }
   }
+  FATURAS=conciliarFaturas(items);
   RAW_ITEMS=items;
   ITEMS=FinanSharing.adjustItems(state,expandAllocations(items,state.edicoes),items);
 }

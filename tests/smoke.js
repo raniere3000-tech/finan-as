@@ -66,6 +66,11 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     ok(await page.evaluate(async () => { const bak = JSON.stringify(state), c0 = window.confirm; window.confirm = () => true; const clk = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {};
       await zerarDados(); const ok1 = state.arquivos.length === 0 && !Object.keys(state.cartoes).length && ITEMS.length === 0 && !!document.getElementById("bZerar");
       window.confirm = c0; HTMLAnchorElement.prototype.click = clk; state = JSON.parse(bak); applyCfg(); build(); render(); return ok1; }), `${nome}: Começar do zero apaga os arquivos lidos e os cartões`);
+    ok(await page.evaluate(() => { const antes = state.arquivos.slice(); const nb = RAW_ITEMS.filter(i => i.file === "Nubank_2026-10-18.csv"); const M = nb[0].m;
+      const tot = Math.round(nb.filter(i => !i.ign && i.m <= M && i.mEnd >= M).reduce((s, i) => s + i.val, 0) * 100) / 100, card = nb[0].cardKey;
+      state.arquivos.push({ nome: "NU_5_01OUT2026_31OUT2026.csv", origem: "t", text: "Data,Valor,Identificador,Descrição\n18/10/2026,-" + tot.toFixed(2) + ",q1,Pagamento de fatura\n" }); build();
+      const f = FATURAS.find(x => x.card === card && x.M === M); const tela = true;
+      state.arquivos = antes; build(); render(); return f && f.situacao === "paga" && f.pagos.length === 1 && tela; }), `${nome}: cruza a fatura do cartão com o pagamento no extrato da conta`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);
@@ -182,6 +187,7 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     ok(await page.evaluate(() => !oculto && document.getElementById("pinLock").hidden), `${nome}: PIN mostra os valores`);
     await page.evaluate(() => go("dados")); await page.fill("#pAt", "1234"); await page.click("#pTira"); await page.waitForTimeout(600);
     ok(await page.evaluate(() => !pinGet()), `${nome}: tira o PIN`);
+    ok(await page.evaluate(async () => { window.finanNavigate("contas"); await new Promise(r => setTimeout(r, 200)); const box = document.getElementById("fxFaturas"); const ok1 = !!box && /Fatura do cartão x extrato/.test(box.textContent) && document.documentElement.scrollWidth <= window.innerWidth + 1; window.finanNavigate("resumo"); return ok1; }), `${nome}: Contas e extratos mostra o cruzamento fatura x extrato`);
     ok(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `${nome}: sem rolagem lateral na página`);
     ok(erros.length === 0, `${nome}: sem erros de JavaScript ${erros.join(" | ")}`);
     await page.close();
