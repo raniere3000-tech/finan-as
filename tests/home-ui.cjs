@@ -9,6 +9,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   assert.equal((await page.textContent('#cxHome .cx-big')).replace(/\s/g,' '),'R$ 3.400,00','sobrou = entrou − saiu');
   assert.match(await page.textContent('#cxHome .cx-delta'),/600,00 a menos que outubro/);
   assert.equal(await page.locator('#cxHome .cx-cats li').count(),2);assert.equal(await page.locator('#cxHome .cx-moves li').count(),3);
+  assert(await page.isVisible('#cxMeses svg'),'gráfico mês a mês no Início');assert.equal(await page.locator('#cxMeses .cx-col').count(),2,'outubro e novembro no gráfico');
+  assert(await page.isVisible('#cxCom'),'orçamento comprometido no Início');assert(await page.isVisible('#cxEco'),'sugestões de economia no Início');
+  await page.click('#cxMeses .cx-col[data-m="24321"]');await page.waitForTimeout(400);assert.equal(await page.evaluate(()=>selMonth),24321,'tocar na barra troca o mês');await page.evaluate(()=>{selMonth=24322;render();});await page.waitForTimeout(400);
   assert(!(await page.isVisible('#fxDashboard')),'análise completa começa recolhida');
   await page.click('#cxFullToggle');assert(await page.isVisible('#fxDashboard'),'análise completa abre');await page.click('#cxFullToggle');
   await page.click('#cxHome .cx-buy summary');await page.fill('#cxPreco','1.200,00');await page.selectOption('#cxParcelas','12');assert(await page.isVisible('#cxHome .cx-answer.cabe'),'Posso comprar responde com a sobra média');
