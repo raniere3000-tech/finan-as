@@ -103,6 +103,14 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       const noFiltro = selCards.has(pag.cardKey), esperado = RAW_ITEMS.filter(i => isCardItem(i) && selCards.has(i.cardKey) && inM(i, pag.m) && !(i.ign && !i.terc)).reduce((s, i) => s + i.val, 0), tela = document.getElementById("cTot").textContent;
       state.arquivos = antes; selCard = sel0; selMonth = m0; build(); render();
       return pag.ign && noFiltro && tela === BRL.format(esperado) && esperado > 0; }), `${nome}: pagamento da fatura anterior ("Pagamento recebido") não desconta do total da fatura`);
+    ok(await page.evaluate(() => { const antes = state.arquivos.slice(), c0 = JSON.stringify(state.cartoes);
+      const ext = "Data;Descrição;Identificador;Valor;Saldo;Banco\n26/11/2026;LOJA ZETA TESTE (Débito de Cartão);;-11,80;;Zeta\n27/11/2026;OUTRA ZETA (Débito de Cartão);;-5,00;;Zeta\n";
+      state.arquivos.push({ nome: "Extrato Zeta.pdf", origem: "pdf", text: ext }); build();
+      const a = RAW_ITEMS.filter(i => i.file === "Extrato Zeta.pdf"), antesFat = a.every(i => i.viaCartao && isCardItem(i) && i.cardKey === "Zeta|" && !i.ign);
+      state.arquivos.push({ nome: "fatura-zeta.csv", origem: "t", text: "Data;Descrição;Parcela;Valor;Final do cartão;Banco\n26/11/2026;LOJA ZETA;;11,80;4321;Zeta\n" }); build();
+      const b = RAW_ITEMS.filter(i => i.file === "Extrato Zeta.pdf"), loja = b.find(i => /LOJA ZETA/.test(i.desc)), outra = b.find(i => /OUTRA/.test(i.desc));
+      state.arquivos = antes; state.cartoes = JSON.parse(c0); build(); render();
+      return a.length === 2 && antesFat && loja.ign && loja.naFatura && !outra.ign && outra.cardKey === "Zeta|4321"; }), `${nome}: compra no cartão que aparece no extrato conta no cartão do banco e some quando a fatura traz a mesma compra`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);

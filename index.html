@@ -2356,7 +2356,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.11.1";
+const VERSAO="7.12.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -2620,7 +2620,7 @@ function descM(i,m){ const d=String(i.desc||""); if(i.kind==="manual" && !(i.N>1
 function cardName(key){ const c=state.cartoes[key]||{}; if(c.alias) return c.alias; if(!String(key).includes("|")) return key; const [b,f]=key.split("|"); return b+(f?" "+f:""); }
 // cartão = chave "Banco|final"; lançamento manual pago com cartão conta na fatura dele
 const isCardKey=k=>String(k||"").includes("|");
-const isCardItem=i=>i.kind==="cartao" || (i.kind==="manual" && isCardKey(i.cardKey) && i.tipo!=="Entrada");
+const isCardItem=i=>i.kind==="cartao" || !!i.viaCartao || (i.kind==="manual" && isCardKey(i.cardKey) && i.tipo!=="Entrada");
 function catColor(cat){ const i=cfg.cats.findIndex(c=>c.nome===cat); return PALETTE[(i<0?11:i)%PALETTE.length]; }
 let ITEMS=[], RAW_ITEMS=[], INFO=[];
 // Extrato de CONTA (não é fatura de cartão): tem coluna de saldo. Ex.: Mercado Pago
@@ -2712,7 +2712,7 @@ function contasResumo(items){
       if(i.transf==="interna") m.caix+=c;
       else if(i.transf==="contas"||i.transf==="pendente"||ed.transfer) c<0? m.tEnv-=c : m.tRec+=c;
       else if(c<0 && RX_PAGFAT.test(i.desc0||i.desc)) m.fat-=c;
-      else if(i.ign) m.outros+=c;
+      else if(i.ign && !i.naFatura) m.outros+=c;
       else c<0? m.gas-=c : m.ent+=c; });
     const lista=Object.values(meses).sort((x,y)=>x.M-y.M).map(m=>({M:m.M,n:m.n,ini:bal(m.a-1,m.a),fim:bal(m.b),ent:m.ent/100,gas:m.gas/100,tEnv:m.tEnv/100,tRec:m.tRec/100,caix:m.caix/100,fat:m.fat/100,outros:m.outros/100}));
     out.push({bank,n:L.length,saldo:A?bal(L.length-1):null,fonte:A?A.fonte:null,ancora:A?A.d:null,ultimo:L.length?L[L.length-1].date:null,difs,lacunas,confere,meses:lista,contas:[...new Set(L.map(i=>i.conta))]});
@@ -2752,6 +2752,26 @@ function catEntrada(desc){
   if(fixa && /sal[aá]rio|folha de pag|proventos|pagamento de pessoal/i.test(desc)) return {cat:fixa.nome,sub:(cfg.subs.find(s=>s[1]===fixa.nome&&/sal[aá]rio/i.test(s[0]))||[""])[0],how:"palavra"};
   return {cat:(vari||rec[0]||{nome:"RECEITAS"}).nome,sub:"",how:"padrao"};
 }
+// Compra com cartão que aparece no EXTRATO da conta (C6: "Débito de Cartão"; Nubank: "Compra no débito") conta no cartão
+// do banco: vai somando na fatura dele mesmo antes de você importar a fatura. Só quando o banco tem um cartão só (ou nenhum
+// cadastrado ainda: aí vira "<Banco>|"). Continua sendo movimento da conta (saldo), mas aparece em Cartões.
+const RX_VIA_CARTAO=/d[eé]bito de cart[aã]o|compra no d[eé]bito|compra (com|no) cart[aã]o/i;
+function cartaoDoExtrato(items){
+  const porBanco={};
+  for(const k of Object.keys(state.cartoes||{})){ const c=state.cartoes[k]; if(!c||c.terceiro) continue; const b=k.split("|")[0]; (porBanco[b]=porBanco[b]||new Set()).add(k); }
+  for(const i of items) if(i.kind==="cartao") (porBanco[i.bank]=porBanco[i.bank]||new Set()).add(i.cardKey);
+  for(const i of items){ if(i.kind!=="extrato" || i.ign || i.tipo!=="Saída" || !RX_VIA_CARTAO.test(i.desc)) continue;
+    const ks=[...(porBanco[i.bank]||[])]; if(ks.length>1) continue;
+    i.viaCartao=true; i.cardKey=ks[0]||(i.bank+"|"); i.meio="Cartão"; }
+}
+// Quando a fatura do cartão chega, ela prevalece: a compra do extrato que também está na fatura (mesmo banco, mesmo valor,
+// até 3 dias de diferença) sai da conta para não contar duas vezes. A que não está na fatura continua contando.
+function extratoNaFatura(items){
+  const DIA=864e5, c=v=>Math.round(v*100), usados=new Set(), fat=items.filter(i=>i.kind==="cartao" && !i.ign);
+  for(const i of items){ if(!i.viaCartao || i.ign) continue;
+    const par=fat.find(f=>!usados.has(f) && f.bank===i.bank && c(f.val)===c(i.val) && Math.abs(f.date-i.date)<=3*DIA);
+    if(par){ usados.add(par); i.ign=true; i.naFatura=true; i.faturaPar=par.id; } }
+}
 // banco pelo nome do arquivo (ex.: NU_123_01NOV2026.csv, Nubank_2026-10-18.csv, fatura-itau.pdf)
 function bancoDoNome(nome){ const b=String(nome).split("/").pop(); if(/^nu_\d|nubank/i.test(b)) return "Nubank"; if(/mercado\s*pago|^mp[_-]/i.test(b)) return "Mercado Pago";
   if(typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(n!=="Nubank" && n!=="Mercado Pago" && re.test(b)) return n; } return ""; }
@@ -2787,7 +2807,7 @@ let FATURAS=[];
 const RX_PAGFAT=/pagamento d[ea] fatura|pagto\.? fatura|pgto\.? fat(ura)?\b|fatura (do )?cart[aã]o/i;
 function conciliarFaturas(items){
   const tot={}, banco=k=>String(k).split("|")[0];
-  for(const i of items){ if(i.kind!=="cartao" || i.ign) continue; for(let M=i.m; M<=i.mEnd; M++){ const k=i.cardKey+"#"+M; tot[k]=(tot[k]||0)+i.val; } }
+  for(const i of items){ if((i.kind!=="cartao"&&!i.viaCartao) || i.ign) continue; for(let M=i.m; M<=i.mEnd; M++){ const k=i.cardKey+"#"+M; tot[k]=(tot[k]||0)+i.val; } }
   const bills=Object.entries(tot).map(([k,v])=>{ const [card,M]=k.split("#"); return {card,M:+M,total:Math.round(v*100)/100,pagos:[]}; });
   const pags=items.filter(i=>i.kind==="extrato" && i.tipo==="Saída" && RX_PAGFAT.test(i.desc));
   const cobertura={}; for(const i of items) if(i.kind==="extrato") (cobertura[i.bank]=cobertura[i.bank]||new Set()).add(monthIndex(i.date));
@@ -2848,6 +2868,7 @@ function build(){
     // compra antiga lançada pela parcela atual: a parcela pAt cai na fatura do mês mesP
     const it=items[items.length-1]; if(+m.pAt>1 && m.mesP!=null){ it.n=Math.min(+m.pAt,it.N); it.mFat=+m.mesP; }
   }
+  cartaoDoExtrato(items);
   items.forEach(it=>{ const e=state.edicoes[it.id]; if(e&&e.card) it.cardKey=e.card; });
   computeMonths(items, state.cartoes);
   items.forEach(it=>{ it.desc0=it.desc; it.val0=it.val; const e=state.edicoes[it.id]; if(!e) return;
@@ -2857,6 +2878,7 @@ function build(){
     it.catEd=!!e.cat; it.mesEd=e.mes!=null&&e.mes!==""; it.naoEst=!!e.naoEst; });
   // cartão pago por outra pessoa: nada dele entra na sua conta
   items.forEach(it=>{ const c=isCardItem(it) && state.cartoes[it.cardKey]; if(c && c.terceiro && !it.ign){ it.ign=true; it.terc=true; } });
+  extratoNaFatura(items);
   transfInternas(items);
   // estornos: compra devolvida e o estorno ficam zerados
   matchEstornos(items);
@@ -3561,9 +3583,9 @@ function rCartoes(){
     const man= i.kind==="manual"? `<span class="tag man" title="Lançada por você">à mão</span><button type="button" class="ghost sm" data-mdel="${esc(i.id)}" title="Excluir este lançamento e todas as parcelas">Excluir</button>` : "";
     return `<tr class="${i.ign?"ign":proj?"proj":""}"><td class="stk"><div class="dsc" title="${esc(descM(i,selMonth))}">${dot}<span class="t">${esc(descM(i,selMonth))}</span></div></td>
     <td class="v">${i.ign? fmtNum(i.val) : `<input class="num${i.val!==i.val0?" part":""}" data-v="${esc(i.id)}" inputmode="decimal" value="${fmtNum(i.val)}" title="${i.val!==i.val0?`Sua parte. Valor na fatura: ${fmtNum(i.val0)}`:"Toque para mudar o valor (ex.: só a sua parte)"}" aria-label="Valor que você paga">`}</td>
-    <td>${i.terc?'<span class="sm">cartão de outra pessoa</span>':payIgn?'<span class="sm">pagamento da fatura</span>':i.est==="total"?`<div class="cs">${estTag}${naoEst}</div>`:`<div class="cs">${estTag}${catSubSelect(i)}${man}${naoEst}${needsReview(i)?`<button type="button" class="okb" data-ok="${esc(i.id)}" title="A categoria está certa: guardar como regra" aria-label="Confirmar categoria">✓</button>`:""}</div>`}</td>
+    <td>${i.terc?'<span class="sm">cartão de outra pessoa</span>':i.naFatura?'<span class="sm">já está na fatura do cartão</span>':payIgn?'<span class="sm">pagamento da fatura</span>':i.est==="total"?`<div class="cs">${estTag}${naoEst}</div>`:`<div class="cs">${estTag}${catSubSelect(i)}${man}${naoEst}${needsReview(i)?`<button type="button" class="okb" data-ok="${esc(i.id)}" title="A categoria está certa: guardar como regra" aria-label="Confirmar categoria">✓</button>`:""}</div>`}</td>
     <td class="ck"><input type="checkbox" data-ck="${esc(i.id)}" ${i.ign?"":"checked"} ${payIgn||i.terc||i.est==="total"?"disabled":""} aria-label="Eu pago esta compra"></td>
-    <td class="sm num">${fmtD(i.date)}</td><td class="sm" title="${esc(i.file||"")}">${esc(cardName(i.cardKey))}${i.cardKey.endsWith("|")&&i.file?` <span class="fn">· ${esc(fileLabel(i.file))}</span>`:""}</td><td class="sm num">${i.N>1?(i.n+(m-i.m))+"/"+i.N:"—"}</td></tr>`; }).join("")||`<tr><td colspan="7" class="empty">${revMode?"Nada para revisar.":estMode?"Nenhum estorno.":"Nenhuma compra para os cartões escolhidos neste mês."}</td></tr>`;
+    <td class="sm num">${fmtD(i.date)}</td><td class="sm" title="${esc(i.file||"")}">${esc(cardName(i.cardKey))}${i.viaCartao?` <span class="fn">· pelo extrato da conta</span>`:""}${i.cardKey.endsWith("|")&&i.file&&!i.viaCartao?` <span class="fn">· ${esc(fileLabel(i.file))}</span>`:""}</td><td class="sm num">${i.N>1?(i.n+(m-i.m))+"/"+i.N:"—"}</td></tr>`; }).join("")||`<tr><td colspan="7" class="empty">${revMode?"Nada para revisar.":estMode?"Nenhum estorno.":"Nenhuma compra para os cartões escolhidos neste mês."}</td></tr>`;
   if(nZer) $("cTx").insertAdjacentHTML("beforeend",`<tr class="zerinfo"><td colspan="7"><button type="button" class="linkbtn" id="cZerShow">↩ ${nZer} lançamento(s) zerados por estorno escondidos · ver</button></td></tr>`);
   if($("cZerShow")) $("cZerShow").onclick=()=>{ estMode=true; revMode=false; rCartoes(); };
   bindCatSelects($("cTx"));
