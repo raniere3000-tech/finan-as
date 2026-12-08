@@ -194,6 +194,17 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     ok(await page.evaluate(() => !pinGet()), `${nome}: tira o PIN`);
     ok(await page.evaluate(async () => { window.finanNavigate("contas"); await new Promise(r => setTimeout(r, 200)); const box = document.getElementById("fxFaturas"); const ok1 = !!box && /Fatura do cartão x extrato/.test(box.textContent) && document.documentElement.scrollWidth <= window.innerWidth + 1; window.finanNavigate("resumo"); return ok1; }), `${nome}: Contas e extratos mostra o cruzamento fatura x extrato`);
     ok(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `${nome}: sem rolagem lateral na página`);
+    ok(await page.evaluate(async () => {
+      const nm = contraparte("19/11 Entrada PIX Pix recebido de Fulano de Teste Souza");
+      const it = RAW_ITEMS.find(i => i.kind === "cartao" && !i.ign); const ed0 = JSON.stringify(state.edicoes), nomes0 = (state.meusNomes || []).slice();
+      it.desc0 = "Pix recebido de Fulano de Teste Souza"; window.finanExperience.detail(it);
+      const dlg = document.getElementById("fxTransactionDetail"), sel = dlg.querySelector('select[aria-label="Despesa ou entrada"]');
+      const temOpcao = [...sel.options].some(o => o.value === "Transf" && /mim mesmo/.test(o.text));
+      sel.value = "Transf"; sel.dispatchEvent(new Event("change")); dlg.querySelector("#fxTransactionForm").requestSubmit();
+      await new Promise(r => setTimeout(r, 300));
+      const e = state.edicoes[it.id] || {}, fora = RAW_ITEMS.find(i => i.id === it.id).ign, lembrou = (state.meusNomes || []).some(x => nomeChave(x) === "fulano teste");
+      state.edicoes = JSON.parse(ed0); state.meusNomes = nomes0; build(); window.finanExperience.render();
+      return nm === "Fulano de Teste Souza" && temOpcao && e.transfer && e.ign && fora && lembrou; }), `${nome}: detalhe tem "Pix para mim mesmo (não conta)" e tira o lançamento da conta`);
     ok(erros.length === 0, `${nome}: sem erros de JavaScript ${erros.join(" | ")}`);
     await page.close();
   }
