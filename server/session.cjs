@@ -1,5 +1,7 @@
 const fs=require("node:fs"),path=require("node:path"),c=require("node:crypto");
 const SITE="https://raniere3000-tech.github.io",PAGE=SITE+"/finan-as/";
+// Aparelho "lembrado": vale 1 ano e se renova a cada uso; só cai se ficar 90 dias sem conectar ou for revogado.
+const REMEMBER_MAX=365*86400000,REMEMBER_IDLE=90*86400000;
 const hash=value=>c.createHash("sha256").update(value).digest("hex");
 const equal=(a,b)=>{const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&c.timingSafeEqual(x,y);};
 function readPrivate(file,fallback){
@@ -70,7 +72,7 @@ function createSessions({home,master,port,clock=Date.now,authenticate=null,isUse
   const candidate=isMaster?"owner":identifyUser(b),userGeneration=candidate?authState.userGeneration(candidate):"initial";
   let userId="owner";if(!isMaster){try{userId=authenticate(b).id;}catch{return {status:401,error:"Identidade, senha ou convite inválidos."};}}
   const session=c.randomBytes(32).toString("hex"),now=clock(),remember=b.remember===true;
-  const device={id:c.randomUUID(),userId,authGeneration:authorizationGeneration,masterGeneration:hash(masterSnapshot),userGeneration,sessionHash:hash(session),name:b.name.trim(),publicKey:{kty:j.kty,crv:j.crv,x:j.x,y:j.y},origin:ctx.origin,created:now,lastSeen:now,expires:now+(remember?30*86400000:8*3600000),idle:remember?7*86400000:2*3600000,remember};
+  const device={id:c.randomUUID(),userId,authGeneration:authorizationGeneration,masterGeneration:hash(masterSnapshot),userGeneration,sessionHash:hash(session),name:b.name.trim(),publicKey:{kty:j.kty,crv:j.crv,x:j.x,y:j.y},origin:ctx.origin,created:now,lastSeen:now,expires:now+(remember?REMEMBER_MAX:8*3600000),idle:remember?REMEMBER_IDLE:2*3600000,remember};
   data.devices.push(device);writePrivate(file,data);if(ctx.remote&&gate.validating)writePrivate(remoteFile,{...gate,validationDeviceId:device.id});return {status:201,session,id:device.id,userId,expires:device.expires,serverId:data.serverId,serverTime:now};
  }
  function precheck(req){
@@ -103,7 +105,7 @@ function createSessions({home,master,port,clock=Date.now,authenticate=null,isUse
   const failedBucket=buckets.get("invalid:"+ctx.ip);if(failedBucket)failedBucket.count=Math.max(0,failedBucket.count-1);
   if(!rate("device:"+device.id,600))return {status:429,error:"Limite de uso do dispositivo atingido."};
   nonces.set(replay,clock()+180000);
-  if(clock()-device.lastSeen>=60000){device.lastSeen=clock();writePrivate(file,data);}return {id:device.id,userId:device.userId||"owner"};
+  if(clock()-device.lastSeen>=60000){device.lastSeen=clock();if(device.remember){device.expires=Math.max(device.expires,clock()+REMEMBER_MAX);device.idle=Math.max(device.idle,REMEMBER_IDLE);}writePrivate(file,data);}return {id:device.id,userId:device.userId||"owner"};
  }
  function devices(current,userId="owner"){sync();return data.devices.filter(d=>(d.userId||"owner")===userId).map(d=>{const {id,name,origin,created,lastSeen,expires,idle,remember}=d;return {id,name,origin,created,lastSeen,expires:Math.min(expires,lastSeen+idle),absoluteExpires:expires,remember,revoked:!validDevice(d),expired:Math.min(expires,lastSeen+idle)<=clock(),current:id===current};});}
  function revoke(id,userId="owner"){sync();const d=data.devices.find(d=>d.id===id&&(d.userId||"owner")===userId);if(!d)throw Error("Dispositivo ausente.");authState.revoke(d.id);d.revoked=true;writePrivate(file,data);}

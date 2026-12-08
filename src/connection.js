@@ -85,7 +85,7 @@
   catch(e){error=e;}finally{credential=null;meta=null;generation++;clearTimeout(retry);await db("delete").catch(()=>{});emit("disconnected",error?"Dispositivo esquecido neste navegador. Revogue-o no servidor quando a conexão voltar.":"Dispositivo revogado e desconectado.");window.finanOffline?.lock();}if(error)throw error;
  }
  const ready=(async()=>{
-  try{base=window.FINAN_SERVER?location.origin:localStorage.getItem(URL_KEY)||"";if(base)base=normalize(base);credential=await db("get")||null;if(credential&&credential.expires<=Date.now()){credential=null;await db("delete");}return !!credential;}catch{return false;}
+  try{base=window.FINAN_SERVER?location.origin:localStorage.getItem(URL_KEY)||"";if(base)base=normalize(base);credential=await db("get")||null;if(credential&&!credential.remember&&credential.expires<=Date.now()){credential=null;await db("delete");}return !!credential;}catch{return false;}
  })();
  async function ensureCacheKey(){
   if(!credential)throw Error("Entre no perfil para acessar o cache.");if(credential.cacheKey)return;
