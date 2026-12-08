@@ -24,7 +24,7 @@ const code = [
   snippet("function orc()", "function rOrc"),
   snippet("function invs()", "function ivChart"),
   snippet("const GRP=", "let selGrp=null"),
-  'globalThis.core = { blank, parseValue, parseRows, linesToRows, parseOfx, pdfItemsToLines, pdfLinesToCsv, merchant, monthIndex, isoD, snapshot(s, m) { state=JSON.parse(JSON.stringify(s)); applyCfg(); build(); return {items:ITEMS, rawItems:RAW_ITEMS, configuration:{cats:cfg.cats,subs:cfg.subs}, info:INFO, budget:calcMetas(m), limits:obGasto(m), economy:diagCalc(m), investments:ivTotal(m), contributions:ivAportes(m), holdings:invs().map(iv=>({name:iv.nome,type:iv.tipo,institution:iv.inst||null,goal:iv.meta,maturity:iv.maturity||null,liquidityDays:iv.liquidityDays??null,declaredRisk:iv.declaredRisk||null,...ivAt(iv,m)}))}; } };'
+  'globalThis.core = { blank, parseValue, parseRows, linesToRows, parseOfx, pdfItemsToLines, pdfLinesToCsv, merchant, monthIndex, isoD, snapshot(s, m) { state=JSON.parse(JSON.stringify(s)); applyCfg(); build(); return {items:ITEMS, rawItems:RAW_ITEMS, accounts:CONTAS, configuration:{cats:cfg.cats,subs:cfg.subs}, info:INFO, budget:calcMetas(m), limits:obGasto(m), economy:diagCalc(m), investments:ivTotal(m), contributions:ivAportes(m), holdings:invs().map(iv=>({name:iv.nome,type:iv.tipo,institution:iv.inst||null,goal:iv.meta,maturity:iv.maturity||null,liquidityDays:iv.liquidityDays??null,declaredRisk:iv.declaredRisk||null,...ivAt(iv,m)}))}; } };'
 ].join("\n");
 vm.runInContext(code, context, { filename: "núcleo-compatível.js" });
 

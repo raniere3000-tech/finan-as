@@ -31,7 +31,7 @@ function pdfLinesToCsv(lines){
   let m=all.match(/venc(?:imento|e em)[^\d\n]{0,25}(\d{2})\/(\d{2})\/(\d{4})/i) || all.match(/emitida em[^\d\n]{0,10}(\d{2})\/(\d{2})\/(\d{4})/i);
   if(m) ref=new Date(+m[3],+m[2]-1,+m[1]);
   if(!ref){ let best=null; for(const d of all.matchAll(/(\d{2})\/(\d{2})\/(20\d{2})/g)){ const dt=new Date(+d[3],+d[2]-1,+d[1]); if(!best||dt>best) best=dt; } ref=best||new Date(); }
-  const out=[]; let fin="";
+  const out=[], raw2=[]; let fin="", sinalExplicito=false;
   const RX=/^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?\s+(.+?)\s+(?:parcela\s+(\d+)\s*(?:de|\/)\s*(\d+)\s+)?([-+]?\s*R\$\s*[-+]?\s*[\d.]+,\d{2}|[-+]?\s*[\d.]+,\d{2})\s*(-)?$/i;
   for(const raw of lines){
     const line=raw.trim();
@@ -46,17 +46,27 @@ function pdfLinesToCsv(lines){
     const dd=+t[1], mm=+t[2]; let y=t[3]? +t[3] : ref.getFullYear(); if(y<100) y+=2000;
     if(!t[3] && mm>ref.getMonth()+1) y-=1;
     let vtxt=t[7].replace(/R\$/i,"").replace(/\s/g,""); let neg=vtxt.includes("-")||!!t[8];
+    if(neg) sinalExplicito=true;
+    raw2.push({desc, neg});
     vtxt=vtxt.replace(/[-+]/g,"");
     if(/pagamento|pagto\.?\s|pgto/i.test(desc)) neg=true;
     const val=(neg?"-":"")+vtxt;
     out.push([String(dd).padStart(2,"0")+"/"+String(mm).padStart(2,"0")+"/"+y, desc.replace(/;/g,","), n?`${n} de ${N}`:"", val, fin, bank].join(";"));
   }
-  // extrato de CONTA (não é fatura): tem saldo e não fala de fatura. Vira "Data;Descrição;Identificador;Valor;Saldo;Banco",
-  // com o sinal pelo texto (Entrada/recebido = +, Saída/débito/pagamento = −), para o app ler como extrato.
-  if(/extrato/i.test(all) && /saldo/i.test(all) && !/fatura|limite (total|dispon)/i.test(all) && out.length){
-    const conta=out.map(l=>{ const c=l.split(";"); let d=c[1].replace(/^\d{2}\/\d{2}(\/\d{2,4})?\s+/,"").trim(); let v=c[3];
+  // extrato de CONTA (não é fatura): fala em extrato e tem saldo, ou é o "Extrato personalizado" do C6 (Entradas/Saídas por mês,
+  // data de lançamento e contábil). Vira "Data;Descrição;Identificador;Valor;Saldo;Banco" para o app ler como extrato.
+  // O sinal vem do próprio PDF quando ele mostra "-R$"; senão, pelo texto (Entrada/recebido = +, Saída/débito/pagamento = −).
+  const ehConta=/extrato/i.test(all) && !/fatura|limite (total|dispon)/i.test(all) &&
+    (/saldo/i.test(all) || /entradas:\s*R\$/i.test(all) || /lan[cç]amento\s+cont[aá]bil|data\s+cont[aá]bil/i.test(all));
+  if(ehConta && out.length){
+    const conta=out.map((l,i)=>{ const c=l.split(";"); let v=c[3];
       const neg=v.startsWith("-"); v=v.replace(/^-/,"");
-      const sinal= neg? "-" : /^(entrada|cr[eé]dito|pix recebido|recebid|transfer[eê]ncia recebida|estorno|rendimento|resgate|dep[oó]sito)/i.test(d)? "" : /sa[ií]da|d[eé]bito|pagamento|enviad|compra|tarifa|saque|aplica[cç]|transfer[eê]ncia enviada/i.test(d)? "-" : /recebid|entrada/i.test(d)? "" : "-";
+      // tira a 2ª data (contábil) e separa "Tipo   Descrição" (colunas do C6)
+      const partes=raw2[i].desc.replace(/^\d{2}\/\d{2}(\/\d{2,4})?\s+/,"").trim().split(/\s{3,}/).map(x=>x.trim()).filter(Boolean);
+      const tipo=partes.length>1? partes[0] : "", desc=partes.length>1? partes.slice(1).join(" ") : partes[0]||"";
+      const d=(tipo && !/^pix\b/i.test(desc) && !/^(entrada|sa[ií]da)\b/i.test(tipo) ? desc+" ("+tipo+")" : desc).replace(/;/g,",");
+      const txt=tipo+" "+desc;
+      const sinal= neg? "-" : sinalExplicito? "" : /^(entrada|cr[eé]dito|pix recebido|recebid|transfer[eê]ncia recebida|estorno|rendimento|resgate|dep[oó]sito)/i.test(txt)? "" : /sa[ií]da|d[eé]bito|pagamento|enviad|compra|tarifa|saque|aplica[cç]|transfer[eê]ncia enviada/i.test(txt)? "-" : /recebid|entrada/i.test(txt)? "" : "-";
       return [c[0], d, "", sinal+v, "", bank].join(";"); });
     return {bank, ref, count:conta.length, conta:true, text:"Data;Descrição;Identificador;Valor;Saldo;Banco\n"+conta.join("\n")};
   }

@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.7.0";
+const VERSAO="7.8.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -70,7 +70,7 @@ let salvoCmp=null, lsCmp=null, salvando=null, erroSalvar=false, salvoHora="";
 async function zerarDados(){
   if(!confirm("Zerar tudo?\n\nApaga: arquivos lidos, correções, lançamentos à mão, cartões e regras aprendidas.\nMantém: metas, investimentos, orçamento e perfil.\n\nUma cópia de segurança será baixada antes.")) return;
   try{ const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,1)],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="copia-antes-de-zerar-"+isoD(new Date())+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),2000); }catch(e){}
-  Object.assign(state,{arquivos:[],edicoes:{},manuais:[],cartoes:{},arqFinal:{},regras:[],meusNomes:[]}); delete state.lastStatementImport;
+  Object.assign(state,{arquivos:[],edicoes:{},manuais:[],cartoes:{},arqFinal:{},regras:[],meusNomes:[],contas:{}}); delete state.lastStatementImport;
   applyCfg(); save(); render();
   let srv=""; try{ if(window.finanEnviarDados) srv=await window.finanEnviarDados(true)? " O servidor também foi zerado." : ""; }catch(e){ srv=" Não consegui zerar o servidor: "+e.message; }
   toast("Tudo zerado. Importe os arquivos de novo (ou reconecte a pasta) para a leitura começar limpa."+srv);
@@ -318,7 +318,8 @@ function contaExtrato(rows,nome){
       const d=parseDate(row[dc]), v=es? Math.abs(num(row[en]))-Math.abs(num(row[sai])) : parseValue(row[va],false);
       if(!d||isNaN(v)||!v) continue;
       const desc=[ti>=0?row[ti]:"",row[de]].map(x=>String(x??"").trim()).filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(" - ");
-      entries.push({day:isoD(d),amount:Math.round(v*100),description:desc.slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT"});
+      const sv=sa>=0? String(row[sa]??"").trim() : "", bal=sv? parseValue(sv,false) : NaN;
+      entries.push({day:isoD(d),amount:Math.round(v*100),description:desc.slice(0,300)||"Movimentação",payer:"",fitid:id>=0?String(row[id]??"").trim().slice(0,150):"",type:v>0?"CREDIT":"DEBIT",balance:isNaN(bal)?null:Math.round(bal*100)});
     }
     // mesma conta = mesmo banco (e número da conta, quando o nome do arquivo traz). Não depende do nome do arquivo,
     // assim o mesmo extrato baixado duas vezes, ou com períodos que se sobrepõem, não duplica lançamentos.
@@ -326,6 +327,46 @@ function contaExtrato(rows,nome){
     return {card:false,explicitAccount:"",account:"conta:"+(bank||base.replace(/\.(csv|xlsx|xls|txt)$/i,""))+(nconta?":"+nconta:""),bank:bank||"Extrato",entries};
   }
   return null;
+}
+// Saldo e movimentações de cada CONTA (extratos), separado do cartão. O saldo parte de uma âncora:
+// o saldo mais recente que o próprio extrato traz (coluna de saldo, ex.: PARTIAL_BALANCE do Mercado Pago; saldo do OFX)
+// ou o saldo que você informou (state.contas[banco]={saldo,data:"AAAA-MM-DD"}, saldo no FIM desse dia).
+// Daí o saldo anda para frente e para trás com cada movimento (todos, mesmo os que não contam como gasto).
+let CONTAS=[];
+function contasResumo(items){
+  const por={}, cents=v=>Math.round(v*100);
+  for(const i of items) if(i.kind==="extrato" && i.amt!=null && i.date) (por[i.bank]=por[i.bank]||[]).push(i);
+  const ofx={}; for(const f of state.arquivos||[]){ const o=f.ofx; if(o && !o.card && Number.isSafeInteger(o.balance)){ const d=parseDate(o.balanceDate); if(d && (!ofx[o.bank]||d>ofx[o.bank].d)) ofx[o.bank]={d,c:o.balance}; } }
+  const bancos=new Set([...Object.keys(por),...Object.keys(state.contas||{}),...Object.keys(ofx)]);
+  const out=[];
+  for(const bank of bancos){
+    const L=(por[bank]||[]).slice();
+    // ordem dentro do arquivo: extrato do mais novo para o mais antigo é invertido
+    const desc={}; for(const f of new Set(L.map(i=>i.file))){ const r=L.filter(i=>i.file===f).sort((a,b)=>a.ord-b.ord); desc[f]=r.length>1 && r[0].date>r[r.length-1].date; }
+    L.sort((a,b)=>a.date-b.date || String(a.file).localeCompare(String(b.file)) || (desc[a.file]? b.ord-a.ord : a.ord-b.ord));
+    const P=[]; let acc=0; for(const i of L){ acc+=cents(i.amt); P.push(acc); }
+    const pre=j=>j<0?0:P[j], ultimoAte=d=>{ let k=-1; for(let j=0;j<L.length;j++) if(L[j].date<=d) k=j; return k; };
+    // âncoras: linha com saldo (a mais recente), OFX, e o saldo que você informou
+    const anc=[]; for(let j=L.length-1;j>=0;j--) if(L[j].saldo!=null){ anc.push({k:j,c:cents(L[j].saldo),d:L[j].date,fonte:"extrato"}); break; }
+    if(ofx[bank]) anc.push({k:ultimoAte(ofx[bank].d),c:ofx[bank].c,d:ofx[bank].d,fonte:"OFX"});
+    const inf=(state.contas||{})[bank], dInf=inf&&parseDate(inf.data);
+    if(inf && dInf && Number.isFinite(+inf.saldo)){ const d=new Date(dInf); d.setHours(23,59,59); anc.push({k:ultimoAte(d),c:cents(+inf.saldo),d:dInf,fonte:"informado"}); }
+    anc.sort((a,b)=>b.d-a.d || (a.fonte==="informado"?-1:b.fonte==="informado"?1:0));
+    const A=anc[0]||null, bal=j=>A? (A.c+pre(j)-pre(A.k))/100 : null;
+    // conferência: saldo que o extrato traz x saldo calculado (diferença = falta arquivo/movimento no meio)
+    let difs=0; if(A) for(let j=0;j<L.length;j++) if(L[j].saldo!=null && Math.abs(cents(L[j].saldo)-(A.c+pre(j)-pre(A.k)))>1) difs++;
+    const meses={};
+    L.forEach((i,j)=>{ const M=monthIndex(i.date), m=meses[M]=meses[M]||{M,a:j,b:j,ent:0,gas:0,tEnv:0,tRec:0,caix:0,fat:0,outros:0,n:0}; m.b=j; m.n++;
+      const c=cents(i.amt), ed=state.edicoes[i.id]||{};
+      if(i.transf==="interna") m.caix+=c;
+      else if(i.transf==="contas"||i.transf==="pendente"||ed.transfer) c<0? m.tEnv-=c : m.tRec+=c;
+      else if(c<0 && RX_PAGFAT.test(i.desc0||i.desc)) m.fat-=c;
+      else if(i.ign) m.outros+=c;
+      else c<0? m.gas-=c : m.ent+=c; });
+    const lista=Object.values(meses).sort((x,y)=>x.M-y.M).map(m=>({M:m.M,n:m.n,ini:bal(m.a-1),fim:bal(m.b),ent:m.ent/100,gas:m.gas/100,tEnv:m.tEnv/100,tRec:m.tRec/100,caix:m.caix/100,fat:m.fat/100,outros:m.outros/100}));
+    out.push({bank,n:L.length,saldo:A?bal(L.length-1):null,fonte:A?A.fonte:null,ancora:A?A.d:null,ultimo:L.length?L[L.length-1].date:null,difs,meses:lista,contas:[...new Set(L.map(i=>i.conta))]});
+  }
+  return out.sort((a,b)=>(b.n-a.n)||a.bank.localeCompare(b.bank));
 }
 // banco pelo nome do arquivo (ex.: NU_123_01NOV2026.csv, Nubank_2026-10-18.csv, fatura-itau.pdf)
 function bancoDoNome(nome){ const b=String(nome).split("/").pop(); if(/^nu_\d|nubank/i.test(b)) return "Nubank"; if(/mercado\s*pago|^mp[_-]/i.test(b)) return "Mercado Pago";
@@ -359,7 +400,7 @@ function transfInternas(items){
 // Total da fatura do mês M = parcelas/compras do cartão que caem em M. O pagamento ("Pagamento de fatura") é
 // procurado no extrato do mesmo banco no mês do vencimento (ou um mês antes/depois).
 let FATURAS=[];
-const RX_PAGFAT=/pagamento d[ea] fatura|pagto\.? fatura|fatura (do )?cart[aã]o/i;
+const RX_PAGFAT=/pagamento d[ea] fatura|pagto\.? fatura|pgto\.? fat(ura)?\b|fatura (do )?cart[aã]o/i;
 function conciliarFaturas(items){
   const tot={}, banco=k=>String(k).split("|")[0];
   for(const i of items){ if(i.kind!=="cartao" || i.ign) continue; for(let M=i.m; M<=i.mEnd; M++){ const k=i.cardKey+"#"+M; tot[k]=(tot[k]||0)+i.val; } }
@@ -402,7 +443,7 @@ function build(){
         const incoming=!bankStatement.card && row.amount>0;
         const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
         const cardKey=bankStatement.card ? bankStatement.bank+"|"+bankStatement.account.slice(-4) : "OFX";
-        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card ? (row.amount>0 && /pagamento/i.test(row.description)) : (row.amount<0 && /pagamento d[ea] fatura/i.test(row.description)),transferHint:/XFER/i.test(row.type)}];
+        return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card ? (row.amount>0 && /pagamento/i.test(row.description)) : (row.amount<0 && RX_PAGFAT.test(row.description)),transferHint:/XFER/i.test(row.type),...(bankStatement.card?{}:{amt:row.amount/100,saldo:row.balance!=null?row.balance/100:null,ord:index,conta:bankStatement.account})}];
       });
       items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0,repetidos,banco:bankStatement.bank},origem:f.origem}); continue;
     }
@@ -440,7 +481,7 @@ function build(){
       catch{item.allocationError="Revise a divisão após mudar o valor.";}
     }
   }
-  FATURAS=conciliarFaturas(items);
+  FATURAS=conciliarFaturas(items); CONTAS=contasResumo(items);
   RAW_ITEMS=items;
   ITEMS=FinanSharing.adjustItems(state,expandAllocations(items,state.edicoes),items);
 }

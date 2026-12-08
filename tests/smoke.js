@@ -76,6 +76,14 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       const its = RAW_ITEMS.filter(i => i.file === "Extrato C6 Bank.pdf"), acai = its.find(i => /ACAI/.test(i.desc)); state.edicoes[acai.id] = { tipo: "Entrada" }; build();
       const virou = RAW_ITEMS.find(i => i.id === acai.id); state.arquivos = antes; state.edicoes = JSON.parse(ed0); build();
       return r1.conta && its.length === 2 && its.every(i => i.kind === "extrato" && i.bank === "C6") && its.find(i => /Fulano/.test(i.desc)).tipo === "Entrada" && acai.tipo === "Saída" && virou.tipo === "Entrada" && virou.val === 18; }), `${nome}: extrato da conta em PDF (C6) vira extrato e o lançamento pode virar despesa ou entrada`);
+    ok(await page.evaluate(() => { const r2 = pdfLinesToCsv(["Extrato personalizado", "Agência: 1 • Conta: 000", "Novembro 2026 ( 01/11/2026 - 30/11/2026 )   Entradas: R$ 50,00   •   Saídas: R$ 30,00", "Data   Data", "lançamento   contábil   Tipo   Descrição   Valor", "19/11   19/11   Entrada PIX   Pix recebido de Fulano Teste   R$ 50,00", "19/11   19/11   Pagamento   PGTO FAT CARTAO C6   -R$ 20,00", "26/11   26/11   Débito de Cartão   PADARIA TESTE   -R$ 10,00", "C6 Bank • Av. Teste"]);
+      const mp = "RELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE\n01-11-2026;Pix recebido FULANO;71;1.000,00;1.000,00\n02-11-2026;Pix enviado Ciclano;72;-803,00;197,00\n03-12-2026;Pagamento com QR Pix PADARIA;73;-7,00;190,00\n";
+      const antes = state.arquivos.slice(), c0 = JSON.stringify(state.contas || {});
+      state.arquivos.push({ nome: "Extrato C6 Bank.pdf", origem: "pdf", text: r2.text }, { nome: "account_statement-ccc.csv", origem: "t", text: mp }); build();
+      const c6 = RAW_ITEMS.filter(i => i.file === "Extrato C6 Bank.pdf"), fat = c6.find(i => /PGTO FAT/.test(i.desc)), mpc = CONTAS.find(c => c.bank === "Mercado Pago"), sem = CONTAS.find(c => c.bank === "C6");
+      state.contas = { C6: { saldo: 25, data: "2026-11-30" } }; build(); const com = CONTAS.find(c => c.bank === "C6"), nov = com.meses.find(m => m.M === 2026 * 12 + 10);
+      state.arquivos = antes; state.contas = JSON.parse(c0); build();
+      return r2.conta && c6.length === 3 && fat.ign && fat.amt === -20 && c6.find(i => /PADARIA/.test(i.desc)).tipo === "Saída" && mpc.saldo === 190 && mpc.fonte === "extrato" && !mpc.difs && sem.saldo === null && com.saldo === 25 && nov.ini === 5 && nov.fat === 20 && nov.gas === 10 && nov.ent === 50 && nov.fim === 25; }), `${nome}: extrato personalizado do C6 em PDF, pagamento de fatura fora do gasto e saldo de cada conta (pelo extrato ou informado)`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);
@@ -192,7 +200,7 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
     ok(await page.evaluate(() => !oculto && document.getElementById("pinLock").hidden), `${nome}: PIN mostra os valores`);
     await page.evaluate(() => go("dados")); await page.fill("#pAt", "1234"); await page.click("#pTira"); await page.waitForTimeout(600);
     ok(await page.evaluate(() => !pinGet()), `${nome}: tira o PIN`);
-    ok(await page.evaluate(async () => { window.finanNavigate("contas"); await new Promise(r => setTimeout(r, 200)); const box = document.getElementById("fxFaturas"); const ok1 = !!box && /Fatura do cartão x extrato/.test(box.textContent) && document.documentElement.scrollWidth <= window.innerWidth + 1; window.finanNavigate("resumo"); return ok1; }), `${nome}: Contas e extratos mostra o cruzamento fatura x extrato`);
+    ok(await page.evaluate(async () => { window.finanNavigate("contas"); await new Promise(r => setTimeout(r, 200)); const box = document.getElementById("fxFaturas"), cx = document.getElementById("fxContas"); const ok1 = !!box && /Fatura do cartão x extrato/.test(box.textContent) && !!cx && /Saldo e movimentos das contas/.test(cx.textContent) && document.documentElement.scrollWidth <= window.innerWidth + 1; window.finanNavigate("resumo"); return ok1; }), `${nome}: Contas e extratos mostra o saldo das contas e o cruzamento fatura x extrato`);
     ok(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `${nome}: sem rolagem lateral na página`);
     ok(erros.length === 0, `${nome}: sem erros de JavaScript ${erros.join(" | ")}`);
     await page.close();
