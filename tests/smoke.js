@@ -97,6 +97,12 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       const mp = CONTAS.find(c => c.bank === "Mercado Pago"), ago = mp.meses.find(m => m.M === 2026 * 12 + 7), dez = mp.meses.find(m => m.M === 2026 * 12 + 11);
       state.arquivos = antes; build();
       return mp.lacunas.length === 1 && Math.abs(mp.lacunas[0].dif + 120) < 0.01 && ago.ini === 100 && ago.fim === 120 && dez.ini === 0 && dez.fim === 10 && mp.confere.length === 2 && mp.confere.every(x => x.ok) && pdf.totais && pdf.totais.meses[0].ent === 5000 && pdf.totais.meses[0].sai === 1000; }), `${nome}: saldo usa o saldo de cada linha, avisa período faltando e confere a leitura com os totais do banco`);
+    ok(await page.evaluate(() => { const antes = state.arquivos.slice(), sel0 = selCard, m0 = selMonth;
+      state.arquivos.push({ nome: "Nubank_2026-10-18 (pag).csv", origem: "t", text: "date,title,amount\n2026-10-01,Pagamento recebido,\"- 1.243,83\"\n2026-10-02,Loja Teste Pag,\"10,00\"\n" }); build();
+      const pag = RAW_ITEMS.find(i => i.desc === "Pagamento recebido"); selMonth = pag.m; selCard = ""; rCartoes();
+      const noFiltro = selCards.has(pag.cardKey), esperado = RAW_ITEMS.filter(i => isCardItem(i) && selCards.has(i.cardKey) && inM(i, pag.m) && !(i.ign && !i.terc)).reduce((s, i) => s + i.val, 0), tela = document.getElementById("cTot").textContent;
+      state.arquivos = antes; selCard = sel0; selMonth = m0; build(); render();
+      return pag.ign && noFiltro && tela === BRL.format(esperado) && esperado > 0; }), `${nome}: pagamento da fatura anterior ("Pagamento recebido") não desconta do total da fatura`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);

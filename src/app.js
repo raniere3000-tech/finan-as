@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.11.0";
+const VERSAO="7.11.1";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -1191,12 +1191,14 @@ function rCartoes(){
   $("cFiltNote").textContent= resps.length? "Escolha o responsável e o cartão" : "Para filtrar por pessoa, preencha o responsável em Dados › Cartões";
   $("cResp").onchange=()=>{ selResp=$("cResp").value; selCard=""; render(); };
   $("cCard").onchange=()=>{ selCard=$("cCard").value; render(); };
-  const list=RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m));
+  // pagamento da fatura anterior ("Pagamento recebido") e o que você desconsiderou não entram no total da fatura
+  const conta=i=>!(i.ign&&!i.terc);
+  const list=RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m)&&conta(i));
   const tot=list.reduce((s,i)=>s+i.val,0);
   $("cTot").textContent=BRL.format(tot); $("cTotSub").textContent=selCards.size===keys.length?"todos os cartões":[...selCards].map(cardName).join(", ")||"nenhum cartão escolhido";
   $("cQtd").textContent=list.filter(i=>i.m===m && i.val>0).length;
   $("cParc").textContent=BRL.format(list.filter(i=>i.N>1).reduce((s,i)=>s+i.val,0));
-  $("cNext").textContent=BRL.format(RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m+1)).reduce((s,i)=>s+i.val,0));
+  $("cNext").textContent=BRL.format(RAW_ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m+1)&&conta(i)).reduce((s,i)=>s+i.val,0));
   const ccats=group(ITEMS.filter(i=>isCardItem(i)&&selCards.has(i.cardKey)&&inM(i,m)),i=>i.cat,null,i=>catColor(i.cat));
   $("cCats").innerHTML=barsHTML(ccats, tot);
   $("cDonut").innerHTML=donutSVG(ccats.map(c=>Object.assign({},c,{k:c.k,label:c.label||c.k,c:c.c||catColor(c.k)})), tot).replace("total de saídas","fatura do mês");
