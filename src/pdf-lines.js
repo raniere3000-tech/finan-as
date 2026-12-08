@@ -58,7 +58,12 @@ function pdfLinesToCsv(lines){
   // O sinal vem do próprio PDF quando ele mostra "-R$"; senão, pelo texto (Entrada/recebido = +, Saída/débito/pagamento = −).
   const ehConta=/extrato/i.test(all) && !/fatura|limite (total|dispon)/i.test(all) &&
     (/saldo/i.test(all) || /entradas:\s*R\$/i.test(all) || /lan[cç]amento\s+cont[aá]bil|data\s+cont[aá]bil/i.test(all));
-  if(ehConta && out.length) return pdfContaCsv(out.map((l,i)=>{ const c=l.split(";"); return [c[0], raw2[i].desc, c[3]]; }), bank, sinalExplicito, ref);
+  if(ehConta && out.length){ const r=pdfContaCsv(out.map((l,i)=>{ const c=l.split(";"); return [c[0], raw2[i].desc, c[3]]; }), bank, sinalExplicito, ref);
+    // totais do mês que o C6 escreve: "Novembro 2026 ( 01/11/2026 - 30/11/2026 ) Entradas: R$ 935,17 • Saídas: R$ 920,75"
+    const cv=x=>Math.round(parseFloat(x.replace(/\./g,"").replace(",","."))*100), meses=[];
+    for(const l of lines){ const m=l.match(/\(\s*\d{2}\/(\d{2})\/(\d{4})\s*-[^)]*\)\s*Entradas:\s*R\$\s*([\d.]+,\d{2}).*?Sa[ií]das:\s*R\$\s*([\d.]+,\d{2})/i); if(m) meses.push({M:+m[2]*12+(+m[1]-1),ent:cv(m[3]),sai:cv(m[4])}); }
+    if(meses.length) r.totais={meses};
+    return r; }
   const head = bank==="Mercado Pago" ? "Data;Movimentações;Parcela;Valor em R$;Final do cartão;Banco" : "Data;Descrição;Parcela;Valor;Final do cartão;Banco";
   return {bank, ref, count:out.length, text: out.length? head+"\n"+out.join("\n") : ""};
 }

@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.10.1";
+const VERSAO="7.11.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -209,7 +209,7 @@ async function readAny(file, nome){
       return {nome, origem:"xlsx", colMode:true, rows:XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""})};
     }
     if(low.endsWith(".ofx")) return {nome, origem:"ofx", ofx:parseOfx(decodeFinancialText(buf))};
-    if(low.endsWith(".pdf")){ const r=await pdfToText(buf); return r.count? {nome, origem:"pdf", colMode:false, text:r.text} : {nome, origem:"pdf", erro:"Não encontrei lançamentos neste PDF."}; }
+    if(low.endsWith(".pdf")){ const r=await pdfToText(buf); return r.count? {nome, origem:"pdf", colMode:false, text:r.text, ...(r.totais?{totais:r.totais}:{})} : {nome, origem:"pdf", erro:"Não encontrei lançamentos neste PDF."}; }
     const text=decodeFinancialText(buf);
     return {nome, origem:"csv", colMode:false, text};
   }catch(e){ return {nome, origem:"?", erro:"Não consegui ler este arquivo."}; }
@@ -324,7 +324,11 @@ function contaExtrato(rows,nome){
     // mesma conta = mesmo banco (e número da conta, quando o nome do arquivo traz). Não depende do nome do arquivo,
     // assim o mesmo extrato baixado duas vezes, ou com períodos que se sobrepõem, não duplica lançamentos.
     const nconta=(base.match(/^NU_(\d+)_/i)||[])[1]||(antes.match(/conta:?\s*([\d.-]{5,})/i)||[])[1]||"";
-    return {card:false,explicitAccount:"",account:"conta:"+(bank||base.replace(/\.(csv|xlsx|xls|txt)$/i,""))+(nconta?":"+nconta:""),bank:bank||"Extrato",entries};
+    // totais que o banco escreve no começo do arquivo (Mercado Pago: INITIAL_BALANCE;CREDITS;DEBITS;FINAL_BALANCE)
+    let totais=null; for(let t=0;t<r;t++){ const ht=(rows[t]||[]).map(nh), ci=ht.indexOf("credits"), di=ht.indexOf("debits");
+      if(ci>=0&&di>=0){ const v=rows[t+1]||[], cv=k=>{ const x=parseValue(String(v[k]??""),false); return isNaN(x)?null:Math.round(x*100); };
+        totais={ini:cv(ht.indexOf("initial balance")),ent:cv(ci),sai:cv(di),fim:cv(ht.indexOf("final balance"))}; break; } }
+    return {card:false,totais,explicitAccount:"",account:"conta:"+(bank||base.replace(/\.(csv|xlsx|xls|txt)$/i,""))+(nconta?":"+nconta:""),bank:bank||"Extrato",entries};
   }
   return null;
 }
@@ -346,15 +350,24 @@ function contasResumo(items){
     L.sort((a,b)=>a.date-b.date || String(a.file).localeCompare(String(b.file)) || (desc[a.file]? b.ord-a.ord : a.ord-b.ord));
     const P=[]; let acc=0; for(const i of L){ acc+=cents(i.amt); P.push(acc); }
     const pre=j=>j<0?0:P[j], ultimoAte=d=>{ let k=-1; for(let j=0;j<L.length;j++) if(L[j].date<=d) k=j; return k; };
-    // âncoras: linha com saldo (a mais recente), OFX, e o saldo que você informou
-    const anc=[]; for(let j=L.length-1;j>=0;j--) if(L[j].saldo!=null){ anc.push({k:j,c:cents(L[j].saldo),d:L[j].date,fonte:"extrato"}); break; }
+    // âncoras: cada linha que traz o saldo (ex.: Mercado Pago), o saldo do OFX e o saldo que você informou.
+    // O saldo de qualquer ponto sai da âncora mais próxima; a principal (mostrada) é a mais recente.
+    const anc=[]; L.forEach((i,j)=>{ if(i.saldo!=null) anc.push({k:j,c:cents(i.saldo),d:i.date,fonte:"extrato"}); });
     if(ofx[bank]) anc.push({k:ultimoAte(ofx[bank].d),c:ofx[bank].c,d:ofx[bank].d,fonte:"OFX"});
     const inf=(state.contas||{})[bank], dInf=inf&&parseDate(inf.data);
     if(inf && dInf && Number.isFinite(+inf.saldo)){ const d=new Date(dInf); d.setHours(23,59,59); anc.push({k:ultimoAte(d),c:cents(+inf.saldo),d:dInf,fonte:"informado"}); }
-    anc.sort((a,b)=>b.d-a.d || (a.fonte==="informado"?-1:b.fonte==="informado"?1:0));
-    const A=anc[0]||null, bal=j=>A? (A.c+pre(j)-pre(A.k))/100 : null;
-    // conferência: saldo que o extrato traz x saldo calculado (diferença = falta arquivo/movimento no meio)
-    let difs=0; if(A) for(let j=0;j<L.length;j++) if(L[j].saldo!=null && Math.abs(cents(L[j].saldo)-(A.c+pre(j)-pre(A.k)))>1) difs++;
+    const pri=(a,b)=>(a.fonte==="informado"?0:1)-(b.fonte==="informado"?0:1);
+    const A=anc.slice().sort((a,b)=>b.d-a.d || b.k-a.k || pri(a,b))[0]||null;
+    const perto=j=>{ let m=null; for(const a of anc){ const dd=Math.abs(a.k-j); if(!m || dd<m.dd || (dd===m.dd && (a.k>m.a.k || (a.k===m.a.k && pri(a,m.a)<0)))) m={a,dd}; } return m&&m.a; };
+    // saldo depois do movimento j, usando a âncora mais perto de ref (para o início do mês, ref = 1º movimento do mês)
+    const bal=(j,ref=j)=>{ const a=perto(ref); return a? (a.c+pre(j)-pre(a.k))/100 : null; };
+    // conferência: de uma âncora para a seguinte, o saldo tem que bater com a soma dos movimentos.
+    // Se não bate, falta importar movimentos nesse intervalo (ou o saldo informado está diferente).
+    const lacunas=[], ord=anc.slice().sort((a,b)=>a.k-b.k || a.d-b.d);
+    for(let x=1;x<ord.length;x++){ const a=ord[x-1], z=ord[x], dif=z.c-(a.c+pre(z.k)-pre(a.k)); if(Math.abs(dif)>1) lacunas.push({de:a.k>=0&&L[a.k]?L[a.k].date:a.d,ate:z.k>=0&&L[z.k]&&z.fonte==="extrato"?L[z.k].date:z.d,dif:dif/100,informado:a.fonte==="informado"||z.fonte==="informado"}); }
+    const difs=lacunas.length;
+    // conferência de cada arquivo com os totais que o próprio banco escreve nele
+    const confere=(typeof INFO!=="undefined"?INFO:[]).filter(x=>x.p && x.p.banco===bank && x.p.confere).map(x=>({nome:x.nome,...x.p.confere}));
     const meses={};
     L.forEach((i,j)=>{ const M=monthIndex(i.date), m=meses[M]=meses[M]||{M,a:j,b:j,ent:0,gas:0,tEnv:0,tRec:0,caix:0,fat:0,outros:0,n:0}; m.b=j; m.n++;
       const c=cents(i.amt), ed=state.edicoes[i.id]||{};
@@ -363,8 +376,8 @@ function contasResumo(items){
       else if(c<0 && RX_PAGFAT.test(i.desc0||i.desc)) m.fat-=c;
       else if(i.ign) m.outros+=c;
       else c<0? m.gas-=c : m.ent+=c; });
-    const lista=Object.values(meses).sort((x,y)=>x.M-y.M).map(m=>({M:m.M,n:m.n,ini:bal(m.a-1),fim:bal(m.b),ent:m.ent/100,gas:m.gas/100,tEnv:m.tEnv/100,tRec:m.tRec/100,caix:m.caix/100,fat:m.fat/100,outros:m.outros/100}));
-    out.push({bank,n:L.length,saldo:A?bal(L.length-1):null,fonte:A?A.fonte:null,ancora:A?A.d:null,ultimo:L.length?L[L.length-1].date:null,difs,meses:lista,contas:[...new Set(L.map(i=>i.conta))]});
+    const lista=Object.values(meses).sort((x,y)=>x.M-y.M).map(m=>({M:m.M,n:m.n,ini:bal(m.a-1,m.a),fim:bal(m.b),ent:m.ent/100,gas:m.gas/100,tEnv:m.tEnv/100,tRec:m.tRec/100,caix:m.caix/100,fat:m.fat/100,outros:m.outros/100}));
+    out.push({bank,n:L.length,saldo:A?bal(L.length-1):null,fonte:A?A.fonte:null,ancora:A?A.d:null,ultimo:L.length?L[L.length-1].date:null,difs,lacunas,confere,meses:lista,contas:[...new Set(L.map(i=>i.conta))]});
   }
   return out.sort((a,b)=>(b.n-a.n)||a.bank.localeCompare(b.bank));
 }
@@ -380,6 +393,26 @@ function migrarPdfLegado(f){
     const k=eds.find(k=>{ const p=k.split("|"); return p.length>=6 && p[0]===bank && p[2]===day && sp(p[3])===sp(o[1]) && Math.abs(Math.abs(+p[4])-Math.abs(v))<0.005; });
     if(k){ state.edicoes[novo]=state.edicoes[k]; delete state.edicoes[k]; eds.splice(eds.indexOf(k),1); } });
   f.text=r.text;
+}
+// Compara o que o app leu do arquivo com os totais que o banco escreve nele.
+// t = {ent,sai,ini,fim} (centavos, arquivo inteiro) ou {meses:[{M,ent,sai}]} (C6 em PDF: Entradas/Saídas por mês).
+function conferirTotais(entries,t){
+  if(!t||!entries) return null; const soma=l=>({ent:l.filter(e=>e.amount>0).reduce((s,e)=>s+e.amount,0),sai:l.filter(e=>e.amount<0).reduce((s,e)=>s-e.amount,0)});
+  const itens=[], cmp=(rot,M,lido,banco)=>{ if(banco==null) return; banco=Math.abs(banco); itens.push({rot,M,lido:lido/100,banco:banco/100,ok:Math.abs(lido-banco)<=1}); };
+  if(t.meses){ for(const m of t.meses){ const g=soma(entries.filter(e=>monthIndex(parseDate(e.day))===m.M)); cmp("Entradas",m.M,g.ent,m.ent); cmp("Saídas",m.M,g.sai,m.sai); } }
+  else { const g=soma(entries); cmp("Entradas",null,g.ent,t.ent); cmp("Saídas",null,g.sai,t.sai); }
+  if(!itens.length) return null;
+  const saldo=t.ini!=null&&t.fim!=null? {ini:t.ini/100,fim:t.fim/100} : null;
+  return {ok:itens.every(x=>x.ok),itens,saldo};
+}
+// categoria de dinheiro que ENTRA na conta: regra que você ensinou (se for de receita) → salário = receita fixa →
+// o resto (Pix de pessoas, rendimentos, reembolsos) = receita variável
+function catEntrada(desc){
+  const rec=cfg.cats.filter(c=>c.tipo!=="Despesa"), nomes=new Set(rec.map(c=>c.nome));
+  const r=categorize(desc,"",cfg,state.regras); if(r.how==="regra" && nomes.has(r.cat)) return r;
+  const fixa=rec.find(c=>/fix/i.test(c.nome)), vari=rec.find(c=>/vari/i.test(c.nome))||rec[0];
+  if(fixa && /sal[aá]rio|folha de pag|proventos|pagamento de pessoal/i.test(desc)) return {cat:fixa.nome,sub:(cfg.subs.find(s=>s[1]===fixa.nome&&/sal[aá]rio/i.test(s[0]))||[""])[0],how:"palavra"};
+  return {cat:(vari||rec[0]||{nome:"RECEITAS"}).nome,sub:"",how:"padrao"};
 }
 // banco pelo nome do arquivo (ex.: NU_123_01NOV2026.csv, Nubank_2026-10-18.csv, fatura-itau.pdf)
 function bancoDoNome(nome){ const b=String(nome).split("/").pop(); if(/^nu_\d|nubank/i.test(b)) return "Nubank"; if(/mercado\s*pago|^mp[_-]/i.test(b)) return "Mercado Pago";
@@ -456,11 +489,11 @@ function build(){
         if(ofxIds.has(id)){ repetidos++; return []; }
         ofxIds.add(id);
         const incoming=!bankStatement.card && row.amount>0;
-        const c=incoming ? {cat:cfg.cats.find(c=>c.tipo!=="Despesa")?.nome||"RECEITAS",sub:"",how:"padrao"} : categorize(row.description,"",cfg,state.regras);
+        const c=incoming ? catEntrada(row.description) : categorize(row.description,"",cfg,state.regras);
         const cardKey=bankStatement.card ? bankStatement.bank+"|"+bankStatement.account.slice(-4) : "OFX";
         return [{...c,id,date:parseDate(row.day),desc:row.description,val:(bankStatement.card?-row.amount:Math.abs(row.amount))/100,bank:bankStatement.bank,bankAccount:f.ofx?bankStatement.account:(bankStatement.explicitAccount||""),payer:row.payer||"",transactionId:row.fitid||"",cardKey,meio:"OFX",file:f.nome,kind:bankStatement.card?"cartao":"extrato",tipo:incoming?"Entrada":"Saída",n:1,N:1,parcData:"N",ign:bankStatement.card ? (row.amount>0 && /pagamento/i.test(row.description)) : (row.amount<0 && RX_PAGFAT.test(row.description)),transferHint:/XFER/i.test(row.type),...(bankStatement.card?{}:{amt:row.amount/100,saldo:row.balance!=null?row.balance/100:null,ord:index,conta:bankStatement.account})}];
       });
-      items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0,repetidos,banco:bankStatement.bank},origem:f.origem}); continue;
+      items.push(...entries); INFO.push({nome:f.nome,p:{items:entries,layouts:[],warnings:0,repetidos,banco:bankStatement.bank,confere:conferirTotais(bankStatement.entries,bankStatement.totais||f.totais)},origem:f.origem}); continue;
     }
     const p=parseRows(f.colMode? f.rows : linesToRows(f.text||""), cfg, f.colMode, f.nome, state.regras);
     const seen={}, fv=fileVenc(f.nome);

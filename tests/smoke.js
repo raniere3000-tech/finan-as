@@ -90,6 +90,13 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       const its = RAW_ITEMS.filter(i => i.file === "Extrato antigo C6.pdf"), pix = its.find(i => /Fulano/.test(i.desc));
       state.arquivos = antes; state.edicoes = JSON.parse(ed0); build();
       return its.length === 2 && its.every(i => i.kind === "extrato") && pix.tipo === "Entrada" && pix.ign && its.find(i => /PADARIA/.test(i.desc)).tipo === "Saída"; }), `${nome}: PDF do C6 lido como fatura por versão antiga vira extrato sozinho (Pix recebido = entrada) e mantém as correções`);
+    ok(await page.evaluate(() => { const a = "INITIAL_BALANCE;CREDITS;DEBITS;FINAL_BALANCE\n100,00;50,00;-30,00;120,00\n\nRELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE\n01-08-2026;Pix recebido FULANO;81;50,00;150,00\n02-08-2026;Pagamento com QR Pix PADARIA;82;-30,00;120,00\n";
+      const b = "INITIAL_BALANCE;CREDITS;DEBITS;FINAL_BALANCE\n0,00;10,00;-0,00;10,00\n\nRELEASE_DATE;TRANSACTION_TYPE;REFERENCE_ID;TRANSACTION_NET_AMOUNT;PARTIAL_BALANCE\n04-12-2026;Pix recebido CICLANO;83;10,00;10,00\n";
+      const pdf = pdfLinesToCsv(["Extrato personalizado", "Novembro 2026 ( 01/11/2026 - 30/11/2026 )   Entradas: R$ 50,00   •   Saídas: R$ 10,00", "lançamento   contábil   Tipo   Descrição   Valor", "19/11   19/11   Entrada PIX   Pix recebido de Fulano   R$ 50,00", "26/11   26/11   Débito de Cartão   ACAI   -R$ 10,00", "C6 Bank"]);
+      const antes = state.arquivos.slice(); state.arquivos.push({ nome: "account_statement-g1.csv", origem: "t", text: a }, { nome: "account_statement-g2.csv", origem: "t", text: b }); build();
+      const mp = CONTAS.find(c => c.bank === "Mercado Pago"), ago = mp.meses.find(m => m.M === 2026 * 12 + 7), dez = mp.meses.find(m => m.M === 2026 * 12 + 11);
+      state.arquivos = antes; build();
+      return mp.lacunas.length === 1 && Math.abs(mp.lacunas[0].dif + 120) < 0.01 && ago.ini === 100 && ago.fim === 120 && dez.ini === 0 && dez.fim === 10 && mp.confere.length === 2 && mp.confere.every(x => x.ok) && pdf.totais && pdf.totais.meses[0].ent === 5000 && pdf.totais.meses[0].sai === 1000; }), `${nome}: saldo usa o saldo de cada linha, avisa período faltando e confere a leitura com os totais do banco`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);
