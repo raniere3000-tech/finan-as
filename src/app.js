@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.10.0";
+const VERSAO="7.10.1";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -368,6 +368,19 @@ function contasResumo(items){
   }
   return out.sort((a,b)=>(b.n-a.n)||a.bank.localeCompare(b.bank));
 }
+// PDF de extrato de conta que uma versão antiga leu como fatura: vira extrato e as correções feitas nos lançamentos antigos
+// (categoria, "Pix para mim mesmo", tipo...) passam para os novos.
+function migrarPdfLegado(f){
+  if(typeof pdfLegadoParaConta!=="function") return; const r=pdfLegadoParaConta(f.text); if(!r) return;
+  const linhas=t=>String(t).split(/\r?\n/).slice(1).filter(x=>x.trim()).map(l=>l.split(";")), velhas=linhas(f.text), novas=linhas(r.text);
+  const sp=x=>String(x||"").replace(/\s+/g," ").trim().toLowerCase(), vezes={}, eds=Object.keys(state.edicoes||{});
+  velhas.forEach((o,i)=>{ const nv=novas[i], d=parseDate(o[0]); if(!nv||!d) return; const day=isoD(d), v=parseValue(nv[3],false), bank=nv[5]||r.bank;
+    const sem=["conta:"+bank,day,Math.round(v*100),String(nv[1]).trim().toLowerCase()].join("|"); vezes[sem]=(vezes[sem]||0)+1;
+    const novo=["ext",sem,vezes[sem]].join("|"); if(state.edicoes[novo]) return;
+    const k=eds.find(k=>{ const p=k.split("|"); return p.length>=6 && p[0]===bank && p[2]===day && sp(p[3])===sp(o[1]) && Math.abs(Math.abs(+p[4])-Math.abs(v))<0.005; });
+    if(k){ state.edicoes[novo]=state.edicoes[k]; delete state.edicoes[k]; eds.splice(eds.indexOf(k),1); } });
+  f.text=r.text;
+}
 // banco pelo nome do arquivo (ex.: NU_123_01NOV2026.csv, Nubank_2026-10-18.csv, fatura-itau.pdf)
 function bancoDoNome(nome){ const b=String(nome).split("/").pop(); if(/^nu_\d|nubank/i.test(b)) return "Nubank"; if(/mercado\s*pago|^mp[_-]/i.test(b)) return "Mercado Pago";
   if(typeof PDF_BANKS!=="undefined") for(const [re,n] of PDF_BANKS){ if(n!=="Nubank" && n!=="Mercado Pago" && re.test(b)) return n; } return ""; }
@@ -432,6 +445,7 @@ function build(){
   let items=[]; INFO=[]; const ofxIds=new Set(); limparCartoesFalsos();
   for(const f of state.arquivos){
     if(f.erro){ INFO.push({nome:f.nome,erro:f.erro,origem:f.origem}); continue; }
+    if(f.origem==="pdf" && !f.ofx && !f.colMode) migrarPdfLegado(f);
     let bankStatement=f.ofx;try{if(!bankStatement)bankStatement=contaExtrato(f.colMode?f.rows:linesToRows(f.text||""),f.nome);if(!bankStatement)bankStatement=FinanSharing.bankRows(f.colMode?f.rows:linesToRows(f.text||""),f.nome);}catch(error){INFO.push({nome:f.nome,erro:"Extrato inválido: "+error.message,origem:f.origem});continue;}
     if(bankStatement){
       const vezes={}; let repetidos=0;

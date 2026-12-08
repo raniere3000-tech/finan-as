@@ -84,6 +84,12 @@ try { local["pdf.min.js"] = require.resolve("pdfjs-dist/build/pdf.min.js"); loca
       state.contas = { C6: { saldo: 25, data: "2026-11-30" } }; build(); const com = CONTAS.find(c => c.bank === "C6"), nov = com.meses.find(m => m.M === 2026 * 12 + 10);
       state.arquivos = antes; state.contas = JSON.parse(c0); build();
       return r2.conta && c6.length === 3 && fat.ign && fat.amt === -20 && c6.find(i => /PADARIA/.test(i.desc)).tipo === "Saída" && mpc.saldo === 190 && mpc.fonte === "extrato" && !mpc.difs && sem.saldo === null && com.saldo === 25 && nov.ini === 5 && nov.fat === 20 && nov.gas === 10 && nov.ent === 50 && nov.fim === 25; }), `${nome}: extrato personalizado do C6 em PDF, pagamento de fatura fora do gasto e saldo de cada conta (pelo extrato ou informado)`);
+    ok(await page.evaluate(() => { const velho = "Data;Descrição;Parcela;Valor;Final do cartão;Banco\n19/11/2026;19/11   Entrada PIX   Pix recebido de Fulano Teste;;50,00;;C6\n26/11/2026;26/11   Débito de Cartão   PADARIA TESTE;;-10,00;;C6\n";
+      const antes = state.arquivos.slice(), ed0 = JSON.stringify(state.edicoes); state.edicoes["C6||2026-11-19|19/11 Entrada PIX Pix recebido de Fulano Teste|50|1/1#1"] = { ign: true, transfer: true };
+      state.arquivos.push({ nome: "Extrato antigo C6.pdf", origem: "pdf", colMode: false, text: velho }); build();
+      const its = RAW_ITEMS.filter(i => i.file === "Extrato antigo C6.pdf"), pix = its.find(i => /Fulano/.test(i.desc));
+      state.arquivos = antes; state.edicoes = JSON.parse(ed0); build();
+      return its.length === 2 && its.every(i => i.kind === "extrato") && pix.tipo === "Entrada" && pix.ign && its.find(i => /PADARIA/.test(i.desc)).tipo === "Saída"; }), `${nome}: PDF do C6 lido como fatura por versão antiga vira extrato sozinho (Pix recebido = entrada) e mantém as correções`);
     ok(r.estornos === 2, `${nome}: compra estornada e o estorno ficaram zerados (${r.estornos})`);
     ok(r.uber === "Uber / 99", `${nome}: categorizou Uber como "Uber / 99" (${r.uber})`);
     ok(r.json, `${nome}: gravou leitor-faturas-dados.json na pasta`);

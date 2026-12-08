@@ -58,20 +58,30 @@ function pdfLinesToCsv(lines){
   // O sinal vem do próprio PDF quando ele mostra "-R$"; senão, pelo texto (Entrada/recebido = +, Saída/débito/pagamento = −).
   const ehConta=/extrato/i.test(all) && !/fatura|limite (total|dispon)/i.test(all) &&
     (/saldo/i.test(all) || /entradas:\s*R\$/i.test(all) || /lan[cç]amento\s+cont[aá]bil|data\s+cont[aá]bil/i.test(all));
-  if(ehConta && out.length){
-    const conta=out.map((l,i)=>{ const c=l.split(";"); let v=c[3];
-      const neg=v.startsWith("-"); v=v.replace(/^-/,"");
-      // tira a 2ª data (contábil) e separa "Tipo   Descrição" (colunas do C6)
-      const partes=raw2[i].desc.replace(/^\d{2}\/\d{2}(\/\d{2,4})?\s+/,"").trim().split(/\s{3,}/).map(x=>x.trim()).filter(Boolean);
-      const tipo=partes.length>1? partes[0] : "", desc=partes.length>1? partes.slice(1).join(" ") : partes[0]||"";
-      const d=(tipo && !/^pix\b/i.test(desc) && !/^(entrada|sa[ií]da)\b/i.test(tipo) ? desc+" ("+tipo+")" : desc).replace(/;/g,",");
-      const txt=tipo+" "+desc;
-      const sinal= neg? "-" : sinalExplicito? "" : /^(entrada|cr[eé]dito|pix recebido|recebid|transfer[eê]ncia recebida|estorno|rendimento|resgate|dep[oó]sito)/i.test(txt)? "" : /sa[ií]da|d[eé]bito|pagamento|enviad|compra|tarifa|saque|aplica[cç]|transfer[eê]ncia enviada/i.test(txt)? "-" : /recebid|entrada/i.test(txt)? "" : "-";
-      return [c[0], d, "", sinal+v, "", bank].join(";"); });
-    return {bank, ref, count:conta.length, conta:true, text:"Data;Descrição;Identificador;Valor;Saldo;Banco\n"+conta.join("\n")};
-  }
+  if(ehConta && out.length) return pdfContaCsv(out.map((l,i)=>{ const c=l.split(";"); return [c[0], raw2[i].desc, c[3]]; }), bank, sinalExplicito, ref);
   const head = bank==="Mercado Pago" ? "Data;Movimentações;Parcela;Valor em R$;Final do cartão;Banco" : "Data;Descrição;Parcela;Valor;Final do cartão;Banco";
   return {bank, ref, count:out.length, text: out.length? head+"\n"+out.join("\n") : ""};
 }
+// linhas [data, descrição (pode começar com a data contábil e "Tipo   Descrição"), valor] -> CSV de extrato de conta
+function pdfContaCsv(rows, bank, sinalExplicito, ref){
+  const conta=rows.map(([data,bruta,val])=>{ let v=String(val); const neg=v.startsWith("-"); v=v.replace(/^-/,"");
+    // tira a 2ª data (contábil) e separa "Tipo   Descrição" (colunas do C6)
+    const partes=String(bruta).replace(/^\d{2}\/\d{2}(\/\d{2,4})?\s+/,"").trim().split(/\s{3,}/).map(x=>x.trim()).filter(Boolean);
+    const tipo=partes.length>1? partes[0] : "", desc=partes.length>1? partes.slice(1).join(" ") : partes[0]||"";
+    const d=(tipo && !/^pix\b/i.test(desc) && !/^(entrada|sa[ií]da)\b/i.test(tipo) ? desc+" ("+tipo+")" : desc).replace(/;/g,",");
+    const txt=tipo+" "+desc;
+    const sinal= neg? "-" : sinalExplicito? "" : /^(entrada|cr[eé]dito|pix recebido|recebid|transfer[eê]ncia recebida|estorno|rendimento|resgate|dep[oó]sito)/i.test(txt)? "" : /sa[ií]da|d[eé]bito|pagamento|enviad|compra|tarifa|saque|aplica[cç]|transfer[eê]ncia enviada/i.test(txt)? "-" : /recebid|entrada/i.test(txt)? "" : "-";
+    return [data, d, "", sinal+v, "", bank].join(";"); });
+  return {bank, ref, count:conta.length, conta:true, text:"Data;Descrição;Identificador;Valor;Saldo;Banco\n"+conta.join("\n")};
+}
+// PDF de extrato de conta lido como FATURA por versões antigas (ex.: C6 "19/11 Entrada PIX Pix recebido de ...").
+// Converte o texto guardado para extrato, sem precisar importar o PDF de novo. Devolve null se não for o caso.
+const RX_TIPO_CONTA=/^\d{2}\/\d{2}\s+(entrada|sa[ií]da|pix|pagamento|d[eé]bito|cr[eé]dito|transfer[eê]ncia|estorno|tarifa|saque|resgate|aplica[cç][aã]o|dep[oó]sito|boleto)/i;
+function pdfLegadoParaConta(text){
+  const L=String(text||"").split(/\r?\n/).filter(x=>x.trim()); if(L.length<2 || !/;Final do cart[aã]o;Banco$/i.test(L[0])) return null;
+  const rows=L.slice(1).map(l=>l.split(";")); if(rows.some(r=>r.length<6)) return null;
+  const tipados=rows.filter(r=>RX_TIPO_CONTA.test(r[1].trim())).length; if(tipados<Math.max(1,rows.length*0.6)) return null;
+  return pdfContaCsv(rows.map(r=>[r[0],r[1],r[3]]), rows[0][5]||"Banco novo", rows.some(r=>String(r[3]).trim().startsWith("-")), null);
+}
 /*PDF-END*/
-if(typeof module!=="undefined") module.exports={pdfItemsToLines,pdfLinesToCsv};
+if(typeof module!=="undefined") module.exports={pdfItemsToLines,pdfLinesToCsv,pdfLegadoParaConta};
