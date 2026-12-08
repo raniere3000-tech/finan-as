@@ -18,7 +18,7 @@
   box.dataset.tone=tone;el('srvTitle').textContent=title;el('srvText').textContent=text;
   el('srvURL').textContent=c.url||el('finanServerURL')?.value||'Nenhum endereço salvo';
   el('srvDevice').textContent=el('finanDeviceName')?.value||'Meu dispositivo';
-  el('srvKeep').textContent=c.hasSession?(el('finanRemember')?.checked?'Até 30 dias neste aparelho':'Até 8 horas ou até fechar a aba'):'—';
+  el('srvKeep').textContent=c.hasSession?(el('finanRemember')?.checked?'Lembrado: não pede autorização de novo (sai só se ficar 90 dias sem usar ou for desconectado)':'Até 8 horas ou até fechar a aba'):'—';
   el('srvData').textContent=c.hasSession?'Neste aparelho e no servidor':'Só neste aparelho';
  }
  window.addEventListener('finan:connection',e=>{last=e.detail;paintStatus();});
@@ -30,7 +30,7 @@
   label('finanServerURL','Endereço do túnel','Aparece no Termux depois de "npm run tunnel:start". Começa com https://');
   label('finanDeviceName','Nome deste aparelho','Ajuda a reconhecer o aparelho na lista de acessos. Ex.: Meu celular');
   label('finanKey','Chave inicial','Só na primeira vez. Está no arquivo access.key do Termux. Não fica guardada.');
-  label('finanRemember','Manter este aparelho conectado (até 30 dias)');
+  label('finanRemember','Lembrar este aparelho (não pedir autorização de novo)');
   const submit=form.querySelector('button:not([type])');if(submit){submit.textContent='Conectar servidor';submit.classList.add('primary','srv-main');}
   const set=(id,text,cls)=>{const x=el(id);if(x){x.textContent=text;if(cls)x.classList.add(cls);}};
   set('finanSaveURL','Só salvar o endereço');set('finanReconnect','Reconectar');set('finanLogout','Desconectar e tirar o acesso deste aparelho','srv-danger');

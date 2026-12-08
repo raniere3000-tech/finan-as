@@ -18,7 +18,7 @@ const PALETTE=["var(--in)","var(--info)","var(--out)","var(--rose-ink)","var(--g
 
 // ---------------- state ----------------
 // versão do leitor (mude aqui a cada atualização)
-const VERSAO="7.8.0";
+const VERSAO="7.10.0";
 document.querySelectorAll("[data-ver]").forEach(e=>e.textContent="v"+VERSAO);
 const blank=()=>({versao:3, atualizado:null, cfg:null, cartoes:JSON.parse(JSON.stringify(DEFAULTS.cards)), arquivos:[], edicoes:{}, manuais:[], regras:[], extras:defaultExtras(), metas:{pct:{nec:50,des:30,pou:20},renda:"",map:{}}, pasta:null, seed:false});
 let state=blank(), cfg=DEFAULTS, dirHandle=null, saveTimer=null;
@@ -418,7 +418,8 @@ function conciliarFaturas(items){
 }
 // nome de quem enviou/recebeu, a partir da descrição do extrato
 function contraparte(d){ d=String(d||"").trim();
-  let m=d.match(/^pix (?:enviado|recebido)(?: de| para)?\s+(.+)$/i)||d.match(/^transfer[eê]ncia (?:recebida|enviada)(?: pelo pix)?\s*-\s*([^-]+)/i)||d.match(/^transfer[eê]ncia (?:recebida|enviada)\s+(?!-)(.+)$/i);
+  // aceita prefixo antes (ex.: C6 em PDF: "19/11 Entrada PIX Pix recebido de Fulano")
+  let m=d.match(/(?:^|\s)pix (?:enviado|recebido)(?: de| para)?\s+(.+)$/i)||d.match(/(?:^|\s)transfer[eê]ncia (?:recebida|enviada)(?: pelo pix)?\s*-\s*([^-]+)/i)||d.match(/(?:^|\s)transfer[eê]ncia (?:recebida|enviada)\s+(?!-)(.+)$/i);
   return m? m[1].trim() : ""; }
 const NOME_STOP=new Set(["de","da","do","das","dos","e"]);
 function nomeChave(n){ const t=norm(n).normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z\s]/g," ").split(/\s+/).filter(w=>w.length>1&&!NOME_STOP.has(w)); return t.length>=2? t[0]+" "+t[1] : ""; }

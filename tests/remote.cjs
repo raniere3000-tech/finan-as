@@ -31,7 +31,7 @@ test("CORS, HTTPS obrigatório, identidade assinada, expiração e limitação d
   remote.headers["x-forwarded-proto"]="http";assert.equal(f.sessions.cors(remote,res).status,403);
   const challenge="f".repeat(32),meta=f.sessions.metadata({headers:{}},challenge);assert(c.verify("sha256",Buffer.from(identityMessage(meta,challenge)),{key:c.createPublicKey({key:meta.publicKey,format:"jwk"}),dsaEncoding:"ieee-p1363"},Buffer.from(meta.proof,"base64url")));
   assert(!c.verify("sha256",Buffer.from(identityMessage(meta,"e".repeat(32))),{key:c.createPublicKey({key:meta.publicKey,format:"jwk"}),dsaEncoding:"ieee-p1363"},Buffer.from(meta.proof,"base64url")));
-  f.setNow(f.now+8*86400000);assert.equal(f.sessions.authorize(f.request()).status,401);
+  f.setNow(f.now+91*86400000);assert.equal(f.sessions.authorize(f.request()).status,401);
   let result;for(let n=0;n<12;n++)result=f.sessions.pair({headers:{authorization:"Bearer errado"},socket:{}},{});assert.equal(result.status,429);
  }finally{f.cleanup();}
 });
@@ -62,3 +62,9 @@ test("HTTPS remoto: autenticação, CORS e comando de validação usam somente d
  }finally{await new Promise(resolve=>proxy?proxy.close(resolve):resolve());const exited=new Promise(r=>child.once("exit",r));child.kill("SIGTERM");await exited;fs.rmSync(home,{recursive:true,force:true});}
 });
 test('Uso autenticado não consome o limite de falhas; permanecem 600 chamadas por dispositivo e bloqueio de provas abusivas',()=>{const f=fixture();try{for(let n=0;n<600;n++)assert.equal(f.sessions.authorize(f.request()).id,f.pair.id);assert.equal(f.sessions.authorize(f.request()).status,429);f.setNow(f.now+60001);for(let n=0;n<120;n++){const req=f.request();req.headers['x-finan-proof']='A'.repeat(86);assert.equal(f.sessions.authorize(req).status,401);}const req=f.request();req.headers['x-finan-proof']='A'.repeat(86);assert.equal(f.sessions.authorize(req).status,429);f.setNow(f.now+120002);assert.equal(f.sessions.authorize(f.request()).id,f.pair.id);}finally{f.cleanup();}});
+test("Aparelho lembrado não pede autorização de novo enquanto for usado (renova a cada uso)",()=>{
+ const f=fixture();try{
+  let t=f.now;for(let i=0;i<6;i++){t+=80*86400000;f.setNow(t);assert.equal(f.sessions.authorize(f.request()).id,f.pair.id,"uso "+(i+1)+" após 80 dias");}
+  f.setNow(t+91*86400000);assert.equal(f.sessions.authorize(f.request()).status,401);
+ }finally{f.cleanup();}
+});
